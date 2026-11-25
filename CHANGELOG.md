@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0](https://github.com/janmilinds/ha-airfi/compare/v1.0.0...v1.1.0) (2026-11-25)
+
+
+### 🎉 What's new
+
+* Airfi now requires Home Assistant 2026.11 or newer. On Home Assistant 2026.4 to 2026.10, Airfi stays on 1.0.0, which keeps working; this update is not offered there. ([bbcca09](https://github.com/janmilinds/ha-airfi/commit/bbcca09ba6199b97c506d895ce70cf19bc078ccc))
+* Each release now includes an `airfi.zip` file, which Home Assistant installs the update from.
+
+
+### 🐛 Fixed
+
+* The **Device connection** and **Supply air temperature** entities show their attribute names instead of raw keys: *Update interval*, *Connection type* with the value *Modbus TCP*, and *Current supply air temperature*. ([07bf8a2](https://github.com/janmilinds/ha-airfi/commit/07bf8a2775f30c5d3a75297fb7e7aa322a3e7b34))
+
 ## [1.0.0] - 2026-04-26
 
 ### Added
