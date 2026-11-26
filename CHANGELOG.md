@@ -5,6 +5,45 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0](https://github.com/janmilinds/ha-airfi/compare/v1.1.0...v1.2.0) (2026-11-26)
+
+
+### 🎉 What's new
+
+* **diagnostics:** include the raw register values ([d98c348](https://github.com/janmilinds/ha-airfi/commit/d98c348c63570e44fde582d5b0176e2ae66506c1))
+
+
+### 🐛 Fixed
+
+* **api:** count a write the unit never answers as unreachable ([ff52f54](https://github.com/janmilinds/ha-airfi/commit/ff52f54ce0b5c89fd7f27708091daefb9a97102b))
+* **api:** free a waiting thread as soon as its request is abandoned ([e90decc](https://github.com/janmilinds/ha-airfi/commit/e90decc33c9d2ef7c3cb3b66743c3811621fece3))
+* **api:** keep a timed-out request from overlapping the next one ([80d0e98](https://github.com/janmilinds/ha-airfi/commit/80d0e985b8b2429d8723c6f206b5f61b5a88caad))
+* **api:** serialize Modbus access to the device ([9d3b578](https://github.com/janmilinds/ha-airfi/commit/9d3b578234d6e4ad167da1f6e92d6409e268159a))
+* **api:** share the connection lock between clients for the same unit ([1b1edde](https://github.com/janmilinds/ha-airfi/commit/1b1edde8c3f0fb1f3c27cb778cf5be18194a1f01))
+* **config-flow:** describe every setup field ([31779ee](https://github.com/janmilinds/ha-airfi/commit/31779eeab5b0c8733d53691395ce8cce72d3a6c7))
+* **config-flow:** keep the setup help true when the search cannot reach the device ([bc1c3ba](https://github.com/janmilinds/ha-airfi/commit/bc1c3bac79b53c2ac8f10d05aa639edff119200c))
+* **config-flow:** name the search option for what it does ([a5d871a](https://github.com/janmilinds/ha-airfi/commit/a5d871acf25f28ac589f00f94cb298275c7944a3))
+* **config-flow:** say the model forms the device name and entity IDs ([ff4a272](https://github.com/janmilinds/ha-airfi/commit/ff4a272c5b60f18aff4c1cc69c3339685dca281d))
+* **config-flow:** say the serial must match and explain the extra list entries ([185256b](https://github.com/janmilinds/ha-airfi/commit/185256b93666ee0fe48a690ce3387fab393e1c78))
+* **config-flow:** say what the model choice changes ([adf7f4d](https://github.com/janmilinds/ha-airfi/commit/adf7f4daca5ee9916fb1f1056f8607241f73f231))
+* **config-flow:** set the entry up once after reconfiguring ([bd74e79](https://github.com/janmilinds/ha-airfi/commit/bd74e79748300f3de62e28973deb8f152c4dbdb6))
+* **config-flow:** translate the device list options ([23f068b](https://github.com/janmilinds/ha-airfi/commit/23f068bdd7bf36e189fe02c7661bf084a5a5acee))
+* **config-flow:** word the manual option the same way everywhere in Swedish ([0b6edd4](https://github.com/janmilinds/ha-airfi/commit/0b6edd4a8ec7afe0f560e7654f7d98fc46801d32))
+* **coordinator:** mask the serial number in logs ([91f5814](https://github.com/janmilinds/ha-airfi/commit/91f581496bdd50d408044d90f08aa38789dd8749))
+* **coordinator:** mask the serial number in the startup log ([22e1276](https://github.com/janmilinds/ha-airfi/commit/22e127659745b21d8aea7dd4c5eb38e6d6663529))
+* **coordinator:** report failed writes as translated errors ([b5b6797](https://github.com/janmilinds/ha-airfi/commit/b5b6797481d1ce1c46b0532c387df03d83a22ad4))
+* **coordinator:** update the device firmware version when it changes ([6aad5c7](https://github.com/janmilinds/ha-airfi/commit/6aad5c7508b7f47e5a2fc3ccee28c0d34db7f526))
+* **diagnostics:** list each device's entities in a fixed order ([6a2d90a](https://github.com/janmilinds/ha-airfi/commit/6a2d90a17c6eccdfcd7c46570986ad2cb4278e8d))
+* **diagnostics:** list entities that are disabled by default ([a6dec11](https://github.com/janmilinds/ha-airfi/commit/a6dec1154d421dbf795af5ff30f3536f50cead25))
+* **discovery:** close the socket when its setup fails ([6dbaadb](https://github.com/janmilinds/ha-airfi/commit/6dbaadb4c1f30f9266d7c08a269b3a7ceaf507bc))
+* **discovery:** listen only to the multicast group ([f17bd9a](https://github.com/janmilinds/ha-airfi/commit/f17bd9afd0d82aa24712ac1ab4f5e45b972ab622))
+* **entity:** confirm writes promptly ([861b790](https://github.com/janmilinds/ha-airfi/commit/861b7903a66125e9e5704ef51ff7b657750c0fb5))
+* **manifest:** declare the integration category ([69c08b3](https://github.com/janmilinds/ha-airfi/commit/69c08b3739ed406e1cecfff95386e77aa0d5d23a))
+* **repairs:** open the address repair without an error ([546ff25](https://github.com/janmilinds/ha-airfi/commit/546ff25f70a33fa97f83571a4dfe7c18571cd0cf))
+* **repairs:** set the entry up once after the address is fixed ([22d77a1](https://github.com/janmilinds/ha-airfi/commit/22d77a135bb0d1fd0cf0b616a397d2e0cbc92c90))
+* **sensor:** swap the supply and extract air temperature icons ([176869a](https://github.com/janmilinds/ha-airfi/commit/176869aa1375fe57bc41e9e388facdb942add896))
+* **switch:** offer boosted cooling from register map 2.1 ([5212b12](https://github.com/janmilinds/ha-airfi/commit/5212b12728aecf2df6f15ebffcc6778eda3ae37e))
+
 ## [1.1.0](https://github.com/janmilinds/ha-airfi/compare/v1.0.0...v1.1.0) (2026-11-25)
 
 
