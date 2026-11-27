@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1](https://github.com/janmilinds/ha-airfi/compare/v1.2.0...v1.2.1) (2026-11-27)
+
+
+### 🐛 Fixed
+
+* **config-flow:** add the confirmed unit when several are found ([1cf1521](https://github.com/janmilinds/ha-airfi/commit/1cf1521f03eb81eb8bd4430c483c16567929b957))
+* **config-flow:** show the unit on the confirm form after a failed check ([f75c966](https://github.com/janmilinds/ha-airfi/commit/f75c966705593aac47bde443c84ff9e4d56a6f7f))
+
 ## [1.2.0](https://github.com/janmilinds/ha-airfi/compare/v1.1.0...v1.2.0) (2026-11-26)
 
 
