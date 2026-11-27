@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0-beta.1](https://github.com/janmilinds/ha-airfi/compare/v1.2.1...v2.0.0-beta.1) (2026-11-27)
+
+
+### ⚠ BREAKING CHANGES
+
+* **manifest:** the Marketplace cannot update from 1.x: delete every unit, uninstall Airfi and download it again, then add each unit again with the same name; see "Moving from version 1.x" in the README
+* **entity:** entities and the device are identified by the unit's serial number instead of the entry; this takes effect with the move to the new domain, where every unit is added again
+* the update interval option is gone and every unit is read every 10 seconds; to read it on your own schedule, turn off polling in the entry's system options and refresh the unit from an automation
+
+### 🎉 What's new
+
+* **config-flow:** ask for a name in manual setup and key the unit by its announced serial ([e9e4266](https://github.com/janmilinds/ha-airfi/commit/e9e4266e9d023f5cbefc80a73fac70ffbae8f540))
+* **config-flow:** discover Airfi units automatically ([1cc4a16](https://github.com/janmilinds/ha-airfi/commit/1cc4a169ebe8f7f1a64391635d77c8ae3478cbd8))
+* **entity:** key entities and the device by the unit's serial number ([8efcf18](https://github.com/janmilinds/ha-airfi/commit/8efcf18ce787a9d064f83a65ee553098c04773c7))
+* **manifest:** install into its own domain, airfi_home ([ff804b3](https://github.com/janmilinds/ha-airfi/commit/ff804b3dd67ba032948c54c33aeb7527c54bd64a))
+* poll the unit at a fixed interval ([113ff36](https://github.com/janmilinds/ha-airfi/commit/113ff360b50a2338b06360fa7b1a4e81ac110511))
+
+
+### 🐛 Fixed
+
+* **config-flow:** check a unit's serial number before storing its address ([6cc0e63](https://github.com/janmilinds/ha-airfi/commit/6cc0e637a3dfb44592ea741c38f4b7c665bb97d1))
+
+
 ## [1.2.1](https://github.com/janmilinds/ha-airfi/compare/v1.2.0...v1.2.1) (2026-11-27)
 
 
