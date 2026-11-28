@@ -2,7 +2,7 @@ import { LitElement, html, nothing, type PropertyValues, type TemplateResult } f
 
 import type { EntityNameConfig, HassEntity, HomeAssistant, LovelaceCardConfig } from "./hass";
 import ROLES from "./roles.json";
-import { CENTER_ITEMS, type CenterItem, strings } from "./strings";
+import { strings } from "./strings";
 import { cardStyles } from "./styles";
 
 const DOMAIN = "airfi_home";
@@ -37,7 +37,8 @@ interface AirfiPanelCardConfig extends LovelaceCardConfig {
   bottom?: string;
   bottom_name?: EntityNameConfig;
   labels?: boolean;
-  center?: CenterItem[];
+  show_name?: boolean;
+  show_status?: boolean;
   readouts?: ReadoutConfig[];
 }
 
@@ -46,15 +47,17 @@ interface ReadoutConfig {
   name?: EntityNameConfig;
 }
 
-const DEFAULT_CENTER: CenterItem[] = ["name", "status"];
-
 /** How the card names a slot or a reading the settings leave unnamed; the name picker shows it as the default. */
 const DEFAULT_ENTITY_NAME: EntityNameConfig = { type: "entity" };
 const NAME_SELECTOR = { entity_name: { default_name: DEFAULT_ENTITY_NAME } };
 
-/** The name to show; a name picker emptied by removing its parts stores "", which means the default. */
-function nameOrDefault(name: EntityNameConfig | undefined): EntityNameConfig {
-  return name || DEFAULT_ENTITY_NAME;
+/**
+ * The entity's name as the settings chose it, or its own name when that comes out empty.
+ *
+ * An emptied name picker stores "", and a name of parts the entity lacks, such as an area, formats to "".
+ */
+function entityLabel(hass: HomeAssistant, stateObj: HassEntity, name: EntityNameConfig | undefined): string {
+  return (name && hass.formatEntityName(stateObj, name)) || hass.formatEntityName(stateObj, DEFAULT_ENTITY_NAME);
 }
 
 /** The readings in the settings, dropping any without an entity; YAML may list a bare entity ID. */
@@ -88,7 +91,7 @@ class AirfiPanelCard extends LitElement {
   };
 
   hass?: HomeAssistant;
-  private _config?: AirfiPanelCardConfig & { center: CenterItem[] };
+  private _config?: AirfiPanelCardConfig;
   private _ticker?: number;
   private _roleIds: RoleIds = {};
   private _roleIdsFrom?: { entities: HomeAssistant["entities"]; device?: string };
@@ -105,16 +108,8 @@ class AirfiPanelCard extends LitElement {
         { name: "bottom", selector: { entity: { filter: { integration: DOMAIN, domain: SLOT_DOMAINS } } } },
         { name: "bottom_name", selector: NAME_SELECTOR, context: { entity: "bottom" } },
         { name: "labels", selector: { boolean: {} } },
-        {
-          name: "center",
-          selector: {
-            select: {
-              multiple: true,
-              mode: "list",
-              options: CENTER_ITEMS.map((item) => ({ value: item, label: t.center[item] })),
-            },
-          },
-        },
+        { name: "show_name", default: true, selector: { boolean: {} } },
+        { name: "show_status", default: true, selector: { boolean: {} } },
         {
           name: "readouts",
           selector: {
@@ -154,12 +149,11 @@ class AirfiPanelCard extends LitElement {
       device,
       ...(top ? { top } : {}),
       ...(bottom ? { bottom } : {}),
-      center: DEFAULT_CENTER,
     };
   }
 
   setConfig(config: AirfiPanelCardConfig): void {
-    this._config = { center: DEFAULT_CENTER, ...config, readouts: readoutConfigs(config.readouts) };
+    this._config = { ...config, readouts: readoutConfigs(config.readouts) };
   }
 
   getCardSize(): number {
@@ -408,7 +402,7 @@ class AirfiPanelCard extends LitElement {
     const stateObj = hass.states[entityId];
     const name = this._config?.[`${slot}_name`];
     const label = stateObj
-      ? hass.formatEntityName(stateObj, nameOrDefault(name))
+      ? entityLabel(hass, stateObj, name)
       : typeof name === "string" && name
         ? name
         : entityId;
@@ -441,27 +435,27 @@ class AirfiPanelCard extends LitElement {
 
   /** Whether the middle column has anything to show: a slot key, the name, the status or a readout. */
   private get _hasMiddle(): boolean {
-    const items = new Set(this._config?.center);
     return (
       Boolean(this._config?.top || this._config?.bottom) ||
-      items.has("name") ||
-      items.has("status") ||
+      this._config?.show_name !== false ||
+      this._config?.show_status !== false ||
       this._readouts.length > 0
     );
   }
 
   private _center(): TemplateResult {
-    const items = new Set(this._config?.center);
     const hass = this.hass;
     const readouts = this._readouts;
     return html`<div class="center">
-      ${items.has("name") ? html`<span class="name">${this._config?.name || this._deviceName}</span>` : nothing}
-      ${items.has("status") ? html`<span class="status">${this._statusText()}</span>` : nothing}
+      ${this._config?.show_name !== false
+        ? html`<span class="name">${this._config?.name || this._deviceName}</span>`
+        : nothing}
+      ${this._config?.show_status !== false ? html`<span class="status">${this._statusText()}</span>` : nothing}
       ${readouts.length
         ? html`<dl class="readouts">
             ${readouts.map(
               ([readout, stateObj]) =>
-                html`<dt>${hass?.formatEntityName(stateObj, nameOrDefault(readout.name))}</dt>
+                html`<dt>${hass && entityLabel(hass, stateObj, readout.name)}</dt>
                   <dd>${hass?.formatEntityState(stateObj)}</dd>`,
             )}
           </dl>`

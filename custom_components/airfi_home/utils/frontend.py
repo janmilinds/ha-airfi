@@ -21,7 +21,7 @@ def _card_digest() -> str:
 async def async_register_panel_card(hass: HomeAssistant) -> None:
     """Serve the card from the integration's folder and load it on every dashboard page, so users install nothing else.
 
-    Browsers keep the card for a month; the URL carries a hash of the file, so any new card reaches them.
+    Browsers keep the card for a month; the URL carries a hash of the file, so a new card reaches them after a restart.
     """
     digest = await hass.async_add_executor_job(_card_digest)
     await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, str(CARD_PATH), cache_headers=True)])

@@ -184,7 +184,8 @@ All settings are in the card's visual editor.
 | **Upper middle slot**, **Lower middle slot** | `top`, `bottom`           | An enabled Airfi switch or sensor for each slot. An empty slot stays empty; with both slots empty and nothing to show in the middle, the middle column is left out and the card needs only half the width. |
 | **Upper slot name**, **Lower slot name**     | `top_name`, `bottom_name` | The slot key's name: shown under the key when **Button names** is on, and read out by screen readers. By default, the entity's name without the unit's name.                                               |
 | **Button names**                             | `labels`                  | Show a name under every key. Off by default.                                                                                                                                                               |
-| **Shown in the middle**                      | `center`                  | The name and the status, each on or off.                                                                                                                                                                   |
+| **Show the name**                            | `show_name`               | Show the name in the middle. On by default.                                                                                                                                                                |
+| **Show the status**                          | `show_status`             | Show the status in the middle. On by default.                                                                                                                                                              |
 | **States in the middle**                     | `readouts`                | Airfi sensors and settings to show in the middle, in the order you drag them to. Select the pencil to give one a name; by default, the entity's own name.                                                  |
 
 In YAML:
@@ -194,9 +195,7 @@ type: custom:airfi-home-panel-card
 device: 0123456789abcdef0123456789abcdef
 top: switch.airfi_model_60_l_fireplace_function
 bottom: switch.airfi_model_60_l_sauna_function
-center:
-  - name
-  - status
+show_status: true
 readouts:
   - entity: sensor.airfi_model_60_l_supply_air
   - entity: sensor.airfi_model_60_l_outdoor_air

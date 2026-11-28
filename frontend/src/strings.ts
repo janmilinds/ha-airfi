@@ -1,8 +1,5 @@
 /** The card's own text in every language the integration is translated into. */
 
-export const CENTER_ITEMS = ["name", "status"] as const;
-export type CenterItem = (typeof CENTER_ITEMS)[number];
-
 interface Strings {
   faster: string;
   slower: string;
@@ -30,12 +27,12 @@ interface Strings {
     bottom_name: string;
     slotHelper: string;
     labels: string;
-    center: string;
+    show_name: string;
+    show_status: string;
     readouts: string;
     readoutEntity: string;
     readoutName: string;
   };
-  center: Record<CenterItem, string>;
 }
 
 const en: Strings = {
@@ -63,14 +60,11 @@ const en: Strings = {
     slotHelper:
       "Lists the Airfi switches and sensors that are enabled: a switch turns on and off, a sensor shows its value. Fireplace function, Sauna function and Boosted cooling are disabled until you enable them on the device's page.",
     labels: "Button names",
-    center: "Shown in the middle",
+    show_name: "Show the name",
+    show_status: "Show the status",
     readouts: "States in the middle",
     readoutEntity: "Entity",
     readoutName: "Name",
-  },
-  center: {
-    name: "Name",
-    status: "Status",
   },
 };
 
@@ -101,14 +95,11 @@ const fi: Strings = {
     slotHelper:
       "Listassa ovat käytössä olevat Airfi-kytkimet ja -anturit: kytkin kytketään päälle ja pois, anturista näytetään arvo. Takkatoiminto, Saunatoiminto ja Tehostettu viilennys ovat poissa käytöstä, kunnes otat ne käyttöön laitteen sivulla.",
     labels: "Painikkeiden nimet",
-    center: "Keskellä näytettävät tiedot",
+    show_name: "Näytä nimi",
+    show_status: "Näytä tila",
     readouts: "Keskellä näytettävät tilat",
     readoutEntity: "Entiteetti",
     readoutName: "Nimi",
-  },
-  center: {
-    name: "Nimi",
-    status: "Tila",
   },
 };
 
@@ -137,14 +128,11 @@ const sv: Strings = {
     slotHelper:
       "Listan visar de Airfi-brytare och -sensorer som är aktiverade: en brytare slås på och av, en sensor visar sitt värde. Braständningsfunktion, Bastufunktion och Förbättrad kylning är inaktiverade tills du aktiverar dem på enhetens sida.",
     labels: "Knappnamn",
-    center: "Visas i mitten",
+    show_name: "Visa namnet",
+    show_status: "Visa statusen",
     readouts: "Tillstånd i mitten",
     readoutEntity: "Entitet",
     readoutName: "Namn",
-  },
-  center: {
-    name: "Namn",
-    status: "Status",
   },
 };
 
@@ -173,14 +161,11 @@ const pl: Strings = {
     slotHelper:
       "Lista zawiera włączone przełączniki i czujniki Airfi: przełącznik włącza i wyłącza, czujnik pokazuje swoją wartość. Funkcja kominka, Funkcja sauny i Wzmocnione chłodzenie są wyłączone, dopóki nie włączysz ich na stronie urządzenia.",
     labels: "Nazwy przycisków",
-    center: "Pokazywane na środku",
+    show_name: "Pokaż nazwę",
+    show_status: "Pokaż stan",
     readouts: "Stany na środku",
     readoutEntity: "Encja",
     readoutName: "Nazwa",
-  },
-  center: {
-    name: "Nazwa",
-    status: "Stan",
   },
 };
 
