@@ -184,7 +184,8 @@ All settings are in the card's visual editor.
 | **Upper middle slot**, **Lower middle slot** | `top`, `bottom`           | An enabled Airfi switch or sensor for each slot. An empty slot stays empty; with both slots empty and nothing to show in the middle, the middle column is left out and the card needs only half the width. |
 | **Upper slot name**, **Lower slot name**     | `top_name`, `bottom_name` | The slot key's name: shown under the key when **Button names** is on, and read out by screen readers. By default, the entity's name without the unit's name.                                               |
 | **Button names**                             | `labels`                  | Show a name under every key. Off by default.                                                                                                                                                               |
-| **Shown in the middle**                      | `center`                  | Name, status, and any of the unit's readings: supply air, supply air temperature setting, extract air, outdoor air, exhaust air, humidity.                                                                 |
+| **Shown in the middle**                      | `center`                  | The name and the status, each on or off.                                                                                                                                                                   |
+| **States in the middle**                     | `readouts`                | Airfi sensors and settings to show in the middle, in the order you drag them to. Select the pencil to give one a name; by default, the entity's own name.                                                  |
 
 In YAML:
 
@@ -196,11 +197,14 @@ bottom: switch.airfi_model_60_l_sauna_function
 center:
   - name
   - status
-  - supply
+readouts:
+  - entity: sensor.airfi_model_60_l_supply_air
+  - entity: sensor.airfi_model_60_l_outdoor_air
+    name: Outside
 labels: false
 ```
 
-The card finds the unit's entities by the device, not by their entity IDs, so renaming an entity ID does not break it.
+The card finds the unit's own keys by the device, not by their entity IDs, so renaming an entity ID does not break them. The middle slots and readings name their entities, so they follow a renamed entity ID only when you select the entity again.
 
 ## Multiple Devices
 

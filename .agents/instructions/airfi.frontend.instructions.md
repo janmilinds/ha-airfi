@@ -27,6 +27,6 @@ npm run build                            # rewrites the built file
 - What an entity already publishes — the fan's `percentage_step`, the boost select's `options` — the card reads from
   its state rather than repeating it.
 - The card type `airfi-home-panel-card` and its option names (`device`, `name`, `top`, `top_name`, `bottom`,
-  `bottom_name`, `labels`, `center`) are in users' dashboards: renaming one is a breaking change.
+  `bottom_name`, `labels`, `center`, `readouts`) are in users' dashboards: renaming one is a breaking change.
 
 Source: docs/development/decisions/20261127-panel-card-ships-with-integration.md

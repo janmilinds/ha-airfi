@@ -3,11 +3,5 @@
   "fireplace": ["switch", "fireplace_function"],
   "sauna": ["switch", "sauna_function"],
   "boost": ["select", "boost_timer"],
-  "boostEnd": ["sensor", "boost_end"],
-  "supply": ["sensor", "supply_air_temperature"],
-  "setpoint": ["number", "supply_air_temperature_setting"],
-  "extract": ["sensor", "extract_air_temperature"],
-  "outdoor": ["sensor", "outdoor_air_temperature"],
-  "exhaust": ["sensor", "exhaust_air_temperature"],
-  "humidity": ["sensor", "relative_humidity"]
+  "boostEnd": ["sensor", "boost_end"]
 }

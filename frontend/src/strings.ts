@@ -1,9 +1,6 @@
 /** The card's own text in every language the integration is translated into. */
 
-/** The device's readings the middle can show, each one of the card's roles. */
-export const READOUTS = ["supply", "setpoint", "extract", "outdoor", "exhaust", "humidity"] as const;
-export type Readout = (typeof READOUTS)[number];
-export const CENTER_ITEMS = ["name", "status", ...READOUTS] as const;
+export const CENTER_ITEMS = ["name", "status"] as const;
 export type CenterItem = (typeof CENTER_ITEMS)[number];
 
 interface Strings {
@@ -34,9 +31,11 @@ interface Strings {
     slotHelper: string;
     labels: string;
     center: string;
+    readouts: string;
+    readoutEntity: string;
+    readoutName: string;
   };
   center: Record<CenterItem, string>;
-  readout: Record<Readout, string>;
 }
 
 const en: Strings = {
@@ -65,24 +64,13 @@ const en: Strings = {
       "Lists the Airfi switches and sensors that are enabled: a switch turns on and off, a sensor shows its value. Fireplace function, Sauna function and Boosted cooling are disabled until you enable them on the device's page.",
     labels: "Button names",
     center: "Shown in the middle",
+    readouts: "States in the middle",
+    readoutEntity: "Entity",
+    readoutName: "Name",
   },
   center: {
     name: "Name",
     status: "Status",
-    supply: "Supply air",
-    setpoint: "Supply air temperature setting",
-    extract: "Extract air",
-    outdoor: "Outdoor air",
-    exhaust: "Exhaust air",
-    humidity: "Humidity",
-  },
-  readout: {
-    supply: "Supply",
-    setpoint: "Setting",
-    extract: "Extract",
-    outdoor: "Outdoor",
-    exhaust: "Exhaust",
-    humidity: "Humidity",
   },
 };
 
@@ -114,24 +102,13 @@ const fi: Strings = {
       "Listassa ovat käytössä olevat Airfi-kytkimet ja -anturit: kytkin kytketään päälle ja pois, anturista näytetään arvo. Takkatoiminto, Saunatoiminto ja Tehostettu viilennys ovat poissa käytöstä, kunnes otat ne käyttöön laitteen sivulla.",
     labels: "Painikkeiden nimet",
     center: "Keskellä näytettävät tiedot",
+    readouts: "Keskellä näytettävät tilat",
+    readoutEntity: "Entiteetti",
+    readoutName: "Nimi",
   },
   center: {
     name: "Nimi",
     status: "Tila",
-    supply: "Tuloilma",
-    setpoint: "Tuloilman asetuslämpötila",
-    extract: "Poistoilma",
-    outdoor: "Ulkoilma",
-    exhaust: "Jäteilma",
-    humidity: "Kosteus",
-  },
-  readout: {
-    supply: "Tuloilma",
-    setpoint: "Asetus",
-    extract: "Poistoilma",
-    outdoor: "Ulkoilma",
-    exhaust: "Jäteilma",
-    humidity: "Kosteus",
   },
 };
 
@@ -161,24 +138,13 @@ const sv: Strings = {
       "Listan visar de Airfi-brytare och -sensorer som är aktiverade: en brytare slås på och av, en sensor visar sitt värde. Braständningsfunktion, Bastufunktion och Förbättrad kylning är inaktiverade tills du aktiverar dem på enhetens sida.",
     labels: "Knappnamn",
     center: "Visas i mitten",
+    readouts: "Tillstånd i mitten",
+    readoutEntity: "Entitet",
+    readoutName: "Namn",
   },
   center: {
     name: "Namn",
     status: "Status",
-    supply: "Tilluft",
-    setpoint: "Inställd tilluftstemperatur",
-    extract: "Frånluft",
-    outdoor: "Uteluft",
-    exhaust: "Avluft",
-    humidity: "Fuktighet",
-  },
-  readout: {
-    supply: "Tilluft",
-    setpoint: "Inställt",
-    extract: "Frånluft",
-    outdoor: "Uteluft",
-    exhaust: "Avluft",
-    humidity: "Fuktighet",
   },
 };
 
@@ -208,24 +174,13 @@ const pl: Strings = {
       "Lista zawiera włączone przełączniki i czujniki Airfi: przełącznik włącza i wyłącza, czujnik pokazuje swoją wartość. Funkcja kominka, Funkcja sauny i Wzmocnione chłodzenie są wyłączone, dopóki nie włączysz ich na stronie urządzenia.",
     labels: "Nazwy przycisków",
     center: "Pokazywane na środku",
+    readouts: "Stany na środku",
+    readoutEntity: "Encja",
+    readoutName: "Nazwa",
   },
   center: {
     name: "Nazwa",
     status: "Stan",
-    supply: "Powietrze nawiewane",
-    setpoint: "Nastawa nawiewu",
-    extract: "Powietrze wyciągane",
-    outdoor: "Powietrze zewnętrzne",
-    exhaust: "Powietrze wywiewane",
-    humidity: "Wilgotność",
-  },
-  readout: {
-    supply: "Nawiew",
-    setpoint: "Nastawa",
-    extract: "Wyciąg",
-    outdoor: "Zewnątrz",
-    exhaust: "Wywiew",
-    humidity: "Wilgotność",
   },
 };
 

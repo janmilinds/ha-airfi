@@ -2,7 +2,7 @@ import { LitElement, html, nothing, type PropertyValues, type TemplateResult } f
 
 import type { EntityNameConfig, HassEntity, HomeAssistant, LovelaceCardConfig } from "./hass";
 import ROLES from "./roles.json";
-import { CENTER_ITEMS, type CenterItem, READOUTS, type Readout, strings } from "./strings";
+import { CENTER_ITEMS, type CenterItem, strings } from "./strings";
 import { cardStyles } from "./styles";
 
 const DOMAIN = "airfi_home";
@@ -21,6 +21,9 @@ const ROLE_BY_KEY = new Map(Object.entries(ROLES).map(([role, [domain, key]]) =>
 /** What a middle-column slot may hold: a switch it turns on and off, or a sensor whose value it shows. */
 const SLOT_DOMAINS = ["switch", "sensor"];
 
+/** What the middle can show as a reading. */
+const READOUT_DOMAINS = ["sensor", "number"];
+
 /** Colours a slot key takes when it holds the integration's own fireplace or sauna switch. */
 const SLOT_TONES: Record<string, string> = { [ROLES.fireplace[1]]: "fireplace", [ROLES.sauna[1]]: "sauna" };
 
@@ -35,9 +38,19 @@ interface AirfiPanelCardConfig extends LovelaceCardConfig {
   bottom_name?: EntityNameConfig;
   labels?: boolean;
   center?: CenterItem[];
+  readouts?: ReadoutConfig[];
+}
+
+interface ReadoutConfig {
+  entity: string;
+  name?: EntityNameConfig;
 }
 
 const DEFAULT_CENTER: CenterItem[] = ["name", "status"];
+
+/** How the card names a slot or a reading the settings leave unnamed; the name picker shows it as the default. */
+const DEFAULT_ENTITY_NAME: EntityNameConfig = { type: "entity" };
+const NAME_SELECTOR = { entity_name: { default_name: DEFAULT_ENTITY_NAME } };
 
 /** The entity of each role on the device, in one pass over the entity registry. */
 function findRoles(hass: HomeAssistant, device: string | undefined): RoleIds {
@@ -73,9 +86,9 @@ class AirfiPanelCard extends LitElement {
         { name: "device", required: true, selector: { device: { filter: { integration: DOMAIN } } } },
         { name: "name", selector: { text: {} } },
         { name: "top", selector: { entity: { filter: { integration: DOMAIN, domain: SLOT_DOMAINS } } } },
-        { name: "top_name", selector: { entity_name: {} }, context: { entity: "top" } },
+        { name: "top_name", selector: NAME_SELECTOR, context: { entity: "top" } },
         { name: "bottom", selector: { entity: { filter: { integration: DOMAIN, domain: SLOT_DOMAINS } } } },
-        { name: "bottom_name", selector: { entity_name: {} }, context: { entity: "bottom" } },
+        { name: "bottom_name", selector: NAME_SELECTOR, context: { entity: "bottom" } },
         { name: "labels", selector: { boolean: {} } },
         {
           name: "center",
@@ -84,6 +97,23 @@ class AirfiPanelCard extends LitElement {
               multiple: true,
               mode: "list",
               options: CENTER_ITEMS.map((item) => ({ value: item, label: t.center[item] })),
+            },
+          },
+        },
+        {
+          name: "readouts",
+          selector: {
+            object: {
+              multiple: true,
+              label_field: "entity",
+              fields: {
+                entity: {
+                  label: t.editor.readoutEntity,
+                  required: true,
+                  selector: { entity: { filter: { integration: DOMAIN, domain: READOUT_DOMAINS } } },
+                },
+                name: { label: t.editor.readoutName, selector: NAME_SELECTOR },
+              },
             },
           },
         },
@@ -145,7 +175,12 @@ class AirfiPanelCard extends LitElement {
     ) {
       return true;
     }
-    const watched = [...Object.values(this._ids), this._config?.top, this._config?.bottom];
+    const watched = [
+      ...Object.values(this._ids),
+      this._config?.top,
+      this._config?.bottom,
+      ...(this._config?.readouts ?? []).map((readout) => readout.entity),
+    ];
     return watched.some((id) => id !== undefined && old.states[id] !== hass.states[id]);
   }
 
@@ -354,7 +389,7 @@ class AirfiPanelCard extends LitElement {
     const stateObj = hass.states[entityId];
     const name = this._config?.[`${slot}_name`];
     const label = stateObj
-      ? hass.formatEntityName(stateObj, name ?? { type: "entity" })
+      ? hass.formatEntityName(stateObj, name ?? DEFAULT_ENTITY_NAME)
       : typeof name === "string"
         ? name
         : entityId;
@@ -377,12 +412,11 @@ class AirfiPanelCard extends LitElement {
     });
   }
 
-  /** The readings chosen for the middle that the device has. */
-  private get _readouts(): [Readout, HassEntity][] {
-    const items = new Set(this._config?.center);
-    return READOUTS.flatMap((item) => {
-      const stateObj = items.has(item) ? this._state(item) : undefined;
-      return stateObj ? [[item, stateObj] as [Readout, HassEntity]] : [];
+  /** The readings chosen for the middle whose entity is available. */
+  private get _readouts(): [ReadoutConfig, HassEntity][] {
+    return (this._config?.readouts ?? []).flatMap((readout) => {
+      const stateObj = this.hass?.states[readout.entity];
+      return stateObj && stateObj.state !== "unavailable" ? [[readout, stateObj] as [ReadoutConfig, HassEntity]] : [];
     });
   }
 
@@ -399,7 +433,7 @@ class AirfiPanelCard extends LitElement {
 
   private _center(): TemplateResult {
     const items = new Set(this._config?.center);
-    const t = this._t;
+    const hass = this.hass;
     const readouts = this._readouts;
     return html`<div class="center">
       ${items.has("name") ? html`<span class="name">${this._config?.name || this._deviceName}</span>` : nothing}
@@ -407,9 +441,9 @@ class AirfiPanelCard extends LitElement {
       ${readouts.length
         ? html`<dl class="readouts">
             ${readouts.map(
-              ([item, stateObj]) =>
-                html`<dt>${t.readout[item]}</dt>
-                  <dd>${this.hass?.formatEntityState(stateObj)}</dd>`,
+              ([readout, stateObj]) =>
+                html`<dt>${hass?.formatEntityName(stateObj, readout.name ?? DEFAULT_ENTITY_NAME)}</dt>
+                  <dd>${hass?.formatEntityState(stateObj)}</dd>`,
             )}
           </dl>`
         : nothing}
