@@ -33,6 +33,7 @@ from .const import CONF_MODBUS_ID, DEFAULT_MODBUS_PORT, DOMAIN, LOGGER, UPDATE_I
 from .coordinator import AirfiDataUpdateCoordinator
 from .data import AirfiData
 from .utils.discovery import DATA_DISCOVERY_LISTENER, AirfiDiscoveredDevice, AirfiDiscoveryListener
+from .utils.frontend import async_register_panel_card
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -57,6 +58,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
     A unit that announces itself is offered under Discovered, or, when it is already set up and its address has
     changed, has the new address stored. A unit whose entry is removed, or no longer ignored, is offered again.
+    The panel card is served and added to every dashboard.
     Home Assistant runs this once the first entry exists; before that, the DHCP matcher in the manifest finds the
     first unit.
     """
@@ -85,6 +87,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, _async_entry_changed)
     await listener.async_start()
     hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, listener.async_stop)
+    await async_register_panel_card(hass)
     return True
 
 

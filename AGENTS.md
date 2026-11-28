@@ -76,6 +76,7 @@ agent that implements it. If yours does not, read the `SKILL.md` before starting
 | validation scripts, dependencies, hooks, template sync | [`blueprint-tooling`](.agents/skills/blueprint-tooling/SKILL.md)       | `blueprint.shell`                                      |
 | blueprint changes the template sync cannot deliver     | [`blueprint-update`](.agents/skills/blueprint-update/SKILL.md)         | —                                                      |
 | `manifest.json`                                        | —                                                                      | `blueprint.manifest`                                   |
+| the dashboard card: `frontend/` and its built file     | —                                                                      | `airfi.frontend`                                       |
 | diagnostics                                            | —                                                                      | `blueprint.diagnostics`                                |
 | any Python, YAML, JSON or Markdown file                | —                                                                      | `blueprint.python`, `.yaml`, `.json`, `.markdown`      |
 | commenting any file, in any syntax                     | —                                                                      | `blueprint.comments`                                   |

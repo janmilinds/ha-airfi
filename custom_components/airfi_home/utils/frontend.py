@@ -1,0 +1,23 @@
+"""Serve the Airfi panel card and load it on every dashboard."""
+
+from pathlib import Path
+
+from custom_components.airfi_home.const import DOMAIN
+from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.http import StaticPathConfig
+from homeassistant.core import HomeAssistant
+from homeassistant.loader import async_get_integration
+
+CARD_FILENAME = "airfi-home-panel-card.js"
+CARD_URL = f"/{DOMAIN}/{CARD_FILENAME}"
+CARD_PATH = Path(__file__).parent.parent / "frontend" / CARD_FILENAME
+
+
+async def async_register_panel_card(hass: HomeAssistant) -> None:
+    """Serve the card from the integration's folder and load it on every dashboard page, so users install nothing else.
+
+    The URL carries the integration version, so a browser loads the new card after an update.
+    """
+    integration = await async_get_integration(hass, DOMAIN)
+    await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, str(CARD_PATH), cache_headers=False)])
+    add_extra_js_url(hass, f"{CARD_URL}?v={integration.version}")
