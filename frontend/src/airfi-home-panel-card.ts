@@ -24,9 +24,6 @@ const SLOT_DOMAINS = ["switch", "sensor"];
 /** What the middle can show as a reading. */
 const READOUT_DOMAINS = ["sensor", "number"];
 
-/** Colours a slot key takes when it holds the integration's own fireplace or sauna switch. */
-const SLOT_TONES: Record<string, string> = { [ROLES.fireplace[1]]: "fireplace", [ROLES.sauna[1]]: "sauna" };
-
 type Slot = "top" | "bottom";
 
 interface AirfiPanelCardConfig extends LovelaceCardConfig {
@@ -418,7 +415,7 @@ class AirfiPanelCard extends LitElement {
     }
     const on = stateObj?.state === "on";
     return this._key(() => void hass.callService(domain, "toggle", { entity_id: entityId }), icon, label, {
-      cls: SLOT_TONES[hass.entities[entityId]?.translation_key ?? ""],
+      cls: "switch",
       on,
       pressed: on,
       disabled: !this._available(entityId),
@@ -490,7 +487,6 @@ class AirfiPanelCard extends LitElement {
           ${middle ? html`<div class="cell">${this._slotKey("top")}</div>` : nothing}
           <div class="cell">
             ${this._key(() => this._call(away ? "turn_on" : "turn_off", "fan"), "mdi:briefcase", t.away, {
-              cls: "away",
               on: away,
               pressed: away,
               disabled: !fan,

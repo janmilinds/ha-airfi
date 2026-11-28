@@ -137,20 +137,11 @@ export const cardStyles = css`
   }
 
   .key.on {
-    background: var(--c-primary-soft);
     color: var(--c-primary);
+    background: color-mix(in srgb, currentColor 15%, transparent);
   }
-  .key.on.fireplace {
-    background: rgba(230, 81, 0, 0.15);
-    color: var(--deep-orange-color, #e65100);
-  }
-  .key.on.sauna {
-    background: rgba(198, 40, 40, 0.14);
-    color: var(--red-color, #c62828);
-  }
-  .key.on.away {
-    background: rgba(109, 76, 65, 0.16);
-    color: var(--brown-color, #795548);
+  .key.on.switch {
+    color: var(--state-switch-active-color, var(--amber-color, #ffc107));
   }
   .status,
   .readouts dt,
