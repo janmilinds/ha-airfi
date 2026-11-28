@@ -185,7 +185,10 @@
   "entity": {
     "fan": {
       "fan": {
-        "name": "Ilmanvaihto"
+        "name": "Ilmanvaihto",
+        "state": {
+          "off": "Poissa"
+        }
       }
     },
     "number": {
