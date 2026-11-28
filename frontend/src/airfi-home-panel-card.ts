@@ -1,37 +1,30 @@
-import { LitElement, html, nothing, type TemplateResult } from "lit";
+import { LitElement, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 
 import type { EntityNameConfig, HassEntity, HomeAssistant, LovelaceCardConfig } from "./hass";
-import { CENTER_ITEMS, type CenterItem, strings } from "./strings";
+import ROLES from "./roles.json";
+import { CENTER_ITEMS, type CenterItem, READOUTS, type Readout, strings } from "./strings";
 import { cardStyles } from "./styles";
 
 const DOMAIN = "airfi_home";
 const CARD_TYPE = "airfi-home-panel-card";
-const BOOST_STEPS = [30, 60, 90, 120] as const;
-const SPEEDS = [5, 4, 3, 2, 1] as const;
+const BOOST_OFF = "0";
 
-/** Entities the card drives or reads, found on the device by their translation key. */
-const ROLES = {
-  fan: ["fan", "fan"],
-  fireplace: ["switch", "fireplace_function"],
-  sauna: ["switch", "sauna_function"],
-  boost: ["select", "boost_timer"],
-  boostEnd: ["sensor", "boost_end"],
-  supply: ["sensor", "supply_air_temperature"],
-  setpoint: ["number", "supply_air_temperature_setting"],
-  extract: ["sensor", "extract_air_temperature"],
-  outdoor: ["sensor", "outdoor_air_temperature"],
-  exhaust: ["sensor", "exhaust_air_temperature"],
-  humidity: ["sensor", "relative_humidity"],
-} as const;
+/** What the unit's own panel shows, for keys whose entity cannot say: an unavailable fan, a unit without boost. */
+const PANEL_SPEED_COUNT = 5;
+const PANEL_BOOST_OPTIONS = [BOOST_OFF, "30", "60", "90", "120"];
+
+/** Entities the card drives or reads, found on the device by their platform and translation key. */
 type Role = keyof typeof ROLES;
-type Readout = Exclude<CenterItem, "name" | "status">;
-type Slot = "top" | "bottom";
+type RoleIds = Partial<Record<Role, string>>;
+const ROLE_BY_KEY = new Map(Object.entries(ROLES).map(([role, [domain, key]]) => [`${domain}.${key}`, role as Role]));
 
 /** What a middle-column slot may hold: a switch it turns on and off, or a sensor whose value it shows. */
 const SLOT_DOMAINS = ["switch", "sensor"];
 
 /** Colours a slot key takes when it holds the integration's own fireplace or sauna switch. */
-const SLOT_TONES: Record<string, string> = { fireplace_function: "fireplace", sauna_function: "sauna" };
+const SLOT_TONES: Record<string, string> = { [ROLES.fireplace[1]]: "fireplace", [ROLES.sauna[1]]: "sauna" };
+
+type Slot = "top" | "bottom";
 
 interface AirfiPanelCardConfig extends LovelaceCardConfig {
   device?: string;
@@ -46,6 +39,18 @@ interface AirfiPanelCardConfig extends LovelaceCardConfig {
 
 const DEFAULT_CENTER: CenterItem[] = ["name", "status"];
 
+/** The entity of each role on the device, in one pass over the entity registry. */
+function findRoles(hass: HomeAssistant, device: string | undefined): RoleIds {
+  const ids: RoleIds = {};
+  if (!device) return ids;
+  for (const entry of Object.values(hass.entities)) {
+    if (entry?.device_id !== device || entry.platform !== DOMAIN) continue;
+    const role = ROLE_BY_KEY.get(`${entry.entity_id.split(".")[0]}.${entry.translation_key}`);
+    if (role) ids[role] = entry.entity_id;
+  }
+  return ids;
+}
+
 class AirfiPanelCard extends LitElement {
   static styles = cardStyles;
 
@@ -55,11 +60,14 @@ class AirfiPanelCard extends LitElement {
   };
 
   hass?: HomeAssistant;
-  private _config?: AirfiPanelCardConfig;
+  private _config?: AirfiPanelCardConfig & { center: CenterItem[] };
   private _ticker?: number;
+  private _roleIds: RoleIds = {};
+  private _roleIdsFrom?: { entities: HomeAssistant["entities"]; device?: string };
 
   static getConfigForm() {
     const t = strings(document.documentElement.lang);
+    const helpers: Record<string, string> = { top: t.editor.slotHelper, name: t.editor.nameHelper };
     return {
       schema: [
         { name: "device", required: true, selector: { device: { filter: { integration: DOMAIN } } } },
@@ -82,25 +90,20 @@ class AirfiPanelCard extends LitElement {
       ],
       computeLabel: (schema: { name: string }) =>
         (t.editor as Record<string, string>)[schema.name] ?? schema.name,
-      computeHelper: (schema: { name: string }) =>
-        schema.name === "top" ? t.editor.slotHelper : schema.name === "name" ? t.editor.nameHelper : undefined,
+      computeHelper: (schema: { name: string }) => helpers[schema.name],
     };
   }
 
   /** A new card puts the fireplace and sauna switches in the middle column when those entities are enabled. */
   static getStubConfig(hass: HomeAssistant): AirfiPanelCardConfig {
     const device = Object.values(hass.entities).find((e) => e?.platform === DOMAIN && e.device_id)?.device_id;
-    const enabledSwitch = (key: string) =>
-      Object.values(hass.entities).find(
-        (e) =>
-          e !== undefined &&
-          e.device_id === device &&
-          e.platform === DOMAIN &&
-          e.translation_key === key &&
-          hass.states[e.entity_id] !== undefined,
-      )?.entity_id;
-    const top = enabledSwitch("fireplace_function");
-    const bottom = enabledSwitch("sauna_function");
+    const ids = findRoles(hass, device);
+    const enabled = (role: Role) => {
+      const id = ids[role];
+      return id && hass.states[id] ? id : undefined;
+    };
+    const top = enabled("fireplace");
+    const bottom = enabled("sauna");
     return {
       type: `custom:${CARD_TYPE}`,
       device,
@@ -111,7 +114,7 @@ class AirfiPanelCard extends LitElement {
   }
 
   setConfig(config: AirfiPanelCardConfig): void {
-    this._config = { labels: false, center: DEFAULT_CENTER, ...config };
+    this._config = { center: DEFAULT_CENTER, ...config };
   }
 
   getCardSize(): number {
@@ -123,37 +126,73 @@ class AirfiPanelCard extends LitElement {
     return { columns: 12, min_columns: this._hasMiddle ? 12 : 6, rows: 6, min_rows: 5 };
   }
 
+  /**
+   * Render again only for a change the card shows.
+   *
+   * `hass` is replaced on every state change in Home Assistant, which is far more often than this device changes.
+   */
+  protected shouldUpdate(changed: PropertyValues): boolean {
+    const old = changed.get("hass") as HomeAssistant | undefined;
+    const hass = this.hass;
+    if (changed.size !== 1 || !old || !hass) return true;
+    if (
+      old.entities !== hass.entities ||
+      old.devices !== hass.devices ||
+      old.language !== hass.language ||
+      old.locale !== hass.locale ||
+      old.formatEntityState !== hass.formatEntityState ||
+      old.formatEntityName !== hass.formatEntityName
+    ) {
+      return true;
+    }
+    const watched = [...Object.values(this._ids), this._config?.top, this._config?.bottom];
+    return watched.some((id) => id !== undefined && old.states[id] !== hass.states[id]);
+  }
+
   connectedCallback(): void {
     super.connectedCallback();
-    this._ticker = window.setInterval(() => {
-      if (this._boostEndsAt() !== null) this.requestUpdate();
-    }, 30_000);
+    this._syncTicker();
   }
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
     window.clearInterval(this._ticker);
+    this._ticker = undefined;
+  }
+
+  protected updated(): void {
+    this._syncTicker();
+  }
+
+  /** Count a running boost down on screen between the unit's whole-minute updates; idle otherwise. */
+  private _syncTicker(): void {
+    const running = this._boostEndsAt() !== null;
+    if (running && this._ticker === undefined) {
+      this._ticker = window.setInterval(() => this.requestUpdate(), 30_000);
+    } else if (!running && this._ticker !== undefined) {
+      window.clearInterval(this._ticker);
+      this._ticker = undefined;
+    }
   }
 
   private get _t() {
     return strings(this.hass?.language);
   }
 
-  private _entityId(role: Role): string | undefined {
+  /** The device's entities by role, looked up again only when the entity registry or the device changes. */
+  private get _ids(): RoleIds {
+    const hass = this.hass;
+    if (!hass) return {};
     const device = this._config?.device;
-    if (!this.hass || !device) return undefined;
-    const [domain, key] = ROLES[role];
-    return Object.values(this.hass.entities).find(
-      (e) =>
-        e?.device_id === device &&
-        e.platform === DOMAIN &&
-        e.translation_key === key &&
-        e.entity_id.startsWith(`${domain}.`),
-    )?.entity_id;
+    if (this._roleIdsFrom?.entities !== hass.entities || this._roleIdsFrom.device !== device) {
+      this._roleIds = findRoles(hass, device);
+      this._roleIdsFrom = { entities: hass.entities, device };
+    }
+    return this._roleIds;
   }
 
   private _state(role: Role): HassEntity | undefined {
-    const id = this._entityId(role);
+    const id = this._ids[role];
     const stateObj = id ? this.hass?.states[id] : undefined;
     return stateObj && stateObj.state !== "unavailable" ? stateObj : undefined;
   }
@@ -166,11 +205,29 @@ class AirfiPanelCard extends LitElement {
     return this._state("fan")?.state === "off";
   }
 
+  private get _speedCount(): number {
+    const step = Number(this._state("fan")?.attributes.percentage_step);
+    return step ? Math.round(100 / step) : PANEL_SPEED_COUNT;
+  }
+
+  /** The speed step the fan runs at, or null in away mode or while the fan cannot say. */
   private get _speed(): number | null {
     const fan = this._state("fan");
     const percentage = Number(fan?.attributes.percentage);
-    if (!fan || fan.state !== "on" || !percentage) return null;
-    return Math.min(5, Math.max(1, Math.round(percentage / 20)));
+    const step = Number(fan?.attributes.percentage_step);
+    if (fan?.state !== "on" || !percentage || !step) return null;
+    return Math.max(1, Math.round(percentage / step));
+  }
+
+  /** The boost select's options, 0 (off) first; the select keeps them while it is unavailable. */
+  private get _boostOptions(): string[] {
+    const id = this._ids.boost;
+    const options = id ? this.hass?.states[id]?.attributes.options : undefined;
+    return Array.isArray(options) ? options.map(String) : PANEL_BOOST_OPTIONS;
+  }
+
+  private get _boostOption(): string {
+    return this._state("boost")?.state ?? BOOST_OFF;
   }
 
   private _boostEndsAt(): number | null {
@@ -183,48 +240,39 @@ class AirfiPanelCard extends LitElement {
   private get _boostLeft(): number {
     const endsAt = this._boostEndsAt();
     if (endsAt !== null) return Math.max(0, Math.ceil((endsAt - Date.now()) / 60_000));
-    return this._boostOption;
+    return Number(this._boostOption) || 0;
   }
 
-  private get _boostOption(): number {
-    return Number.parseInt(this._state("boost")?.state ?? "", 10) || 0;
-  }
-
-  private _call(domain: string, service: string, role: Role, data: Record<string, unknown> = {}): void {
-    const entityId = this._entityId(role);
+  private _call(service: string, role: Role, data: Record<string, unknown> = {}): void {
+    const entityId = this._ids[role];
     if (!this.hass || !entityId) return;
-    void this.hass.callService(domain, service, { entity_id: entityId, ...data });
+    void this.hass.callService(ROLES[role][0], service, { entity_id: entityId, ...data });
   }
 
   private _setSpeed(speed: number): void {
-    this._call("fan", "set_percentage", "fan", { percentage: speed * 20 });
+    this._call("set_percentage", "fan", { percentage: Math.round((speed * 100) / this._speedCount) });
   }
 
+  /**
+   * One step faster or slower; from away mode, either key returns to at-home mode.
+   *
+   * The target is clamped here rather than left to `decrease_speed`, which turns the fan off below the lowest speed.
+   */
   private _step(delta: 1 | -1): void {
     const speed = this._speed;
-    if (this._away || speed === null) {
-      this._call("fan", "turn_on", "fan");
-      return;
-    }
-    this._setSpeed(Math.min(5, Math.max(1, speed + delta)));
+    if (speed === null) this._call("turn_on", "fan");
+    else this._setSpeed(Math.min(this._speedCount, Math.max(1, speed + delta)));
   }
 
-  private _toggleAway(): void {
-    this._call("fan", this._away ? "turn_on" : "turn_off", "fan");
+  private _setBoost(option: string): void {
+    this._call("select_option", "boost", { option });
   }
 
-  private _setBoost(minutes: number): void {
-    this._call("select", "select_option", "boost", { option: String(minutes) });
-  }
-
+  /** The panel's boost key: the next longer time, and off after the longest. */
   private _cycleBoost(): void {
-    const current = this._boostOption;
-    const index = BOOST_STEPS.indexOf(current as (typeof BOOST_STEPS)[number]);
-    this._setBoost(index === BOOST_STEPS.length - 1 ? 0 : BOOST_STEPS[index + 1]);
-  }
-
-  private _pickBoost(minutes: number): void {
-    this._setBoost(this._boostOption === minutes ? 0 : minutes);
+    const options = this._boostOptions;
+    const index = Math.max(0, options.indexOf(this._boostOption));
+    this._setBoost(options[(index + 1) % options.length]);
   }
 
   private _statusText(): string {
@@ -260,23 +308,42 @@ class AirfiPanelCard extends LitElement {
     </button>`;
   }
 
-  /** The device's name, as shown in the middle unless the card settings give another. */
-  private get _deviceName(): string {
-    const device = this._config?.device ? this.hass?.devices[this._config.device] : undefined;
-    return device?.name_by_user || device?.name || "Airfi";
+  /** An upright group of buttons with one selected, like the panel's LED rows. */
+  private _segment<T>(
+    values: readonly T[],
+    selected: T | null,
+    groupLabel: string,
+    label: (value: T) => string,
+    content: (value: T) => TemplateResult | string,
+    pick: (value: T) => void,
+    disabled: boolean,
+  ): TemplateResult {
+    return html`<div class="vseg" role="group" aria-label=${groupLabel}>
+      ${values.map(
+        (value) =>
+          html`<button
+            type="button"
+            class=${value === selected ? "selected" : ""}
+            aria-pressed=${String(value === selected)}
+            aria-label=${label(value)}
+            ?disabled=${disabled}
+            @click=${() => pick(value)}
+          >
+            ${content(value)}
+          </button>`,
+      )}
+    </div>`;
   }
 
-  /** The slot's name as the card settings chose it; by default the entity's own name without the device's. */
-  private _slotLabel(entityId: string, stateObj: HassEntity | undefined, name: EntityNameConfig | undefined): string {
-    if (stateObj && this.hass?.formatEntityName) return this.hass.formatEntityName(stateObj, name ?? { type: "entity" });
-    if (typeof name === "string") return name;
-    const friendly = String(stateObj?.attributes.friendly_name ?? entityId);
-    const prefix = `${this._deviceName} `;
-    return friendly.startsWith(prefix) ? friendly.slice(prefix.length) : friendly;
+  /** The device's name, as shown in the middle unless the card settings give another. */
+  private get _deviceName(): string {
+    const id = this._ids.fan;
+    const fan = id ? this.hass?.states[id] : undefined;
+    return (fan && this.hass?.formatEntityName(fan, { type: "device" })) || "Airfi";
   }
 
   /**
-   * The entity chosen for a middle-column slot, named after the entity without the device's name.
+   * The entity chosen for a middle-column slot, named as the card settings chose, by default the entity's own name.
    *
    * A switch toggles; a sensor shows its value and opens its more-info dialog.
    */
@@ -285,19 +352,23 @@ class AirfiPanelCard extends LitElement {
     const hass = this.hass;
     if (!entityId || !hass) return nothing;
     const stateObj = hass.states[entityId];
-    const on = stateObj?.state === "on";
-    const label = this._slotLabel(entityId, stateObj, this._config?.[`${slot}_name`]);
+    const name = this._config?.[`${slot}_name`];
+    const label = stateObj
+      ? hass.formatEntityName(stateObj, name ?? { type: "entity" })
+      : typeof name === "string"
+        ? name
+        : entityId;
     const icon = html`<ha-state-icon .hass=${hass} .stateObj=${stateObj}></ha-state-icon>`;
     const [domain] = entityId.split(".");
     if (domain === "sensor") {
       const openMoreInfo = () =>
         this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }));
       return this._key(openMoreInfo, icon, label, {
-        cls: "readout",
         disabled: !stateObj,
-        value: stateObj ? (hass.formatEntityState?.(stateObj) ?? stateObj.state) : undefined,
+        value: stateObj ? hass.formatEntityState(stateObj) : undefined,
       });
     }
+    const on = stateObj?.state === "on";
     return this._key(() => void hass.callService(domain, "toggle", { entity_id: entityId }), icon, label, {
       cls: SLOT_TONES[hass.entities[entityId]?.translation_key ?? ""],
       on,
@@ -306,12 +377,30 @@ class AirfiPanelCard extends LitElement {
     });
   }
 
+  /** The readings chosen for the middle that the device has. */
+  private get _readouts(): [Readout, HassEntity][] {
+    const items = new Set(this._config?.center);
+    return READOUTS.flatMap((item) => {
+      const stateObj = items.has(item) ? this._state(item) : undefined;
+      return stateObj ? [[item, stateObj] as [Readout, HassEntity]] : [];
+    });
+  }
+
+  /** Whether the middle column has anything to show: a slot key, the name, the status or a readout. */
+  private get _hasMiddle(): boolean {
+    const items = new Set(this._config?.center);
+    return (
+      Boolean(this._config?.top || this._config?.bottom) ||
+      items.has("name") ||
+      items.has("status") ||
+      this._readouts.length > 0
+    );
+  }
+
   private _center(): TemplateResult {
-    const items = new Set(this._config?.center ?? DEFAULT_CENTER);
+    const items = new Set(this._config?.center);
     const t = this._t;
-    const readouts = CENTER_ITEMS.filter((item): item is Readout => item !== "name" && item !== "status" && items.has(item))
-      .map((item) => [item, this._state(item)] as const)
-      .filter(([, stateObj]) => stateObj !== undefined);
+    const readouts = this._readouts;
     return html`<div class="center">
       ${items.has("name") ? html`<span class="name">${this._config?.name || this._deviceName}</span>` : nothing}
       ${items.has("status") ? html`<span class="status">${this._statusText()}</span>` : nothing}
@@ -320,92 +409,40 @@ class AirfiPanelCard extends LitElement {
             ${readouts.map(
               ([item, stateObj]) =>
                 html`<dt>${t.readout[item]}</dt>
-                  <dd>${this.hass?.formatEntityState?.(stateObj!) ?? stateObj!.state}</dd>`,
+                  <dd>${this.hass?.formatEntityState(stateObj)}</dd>`,
             )}
           </dl>`
         : nothing}
     </div>`;
   }
 
-  private _speedColumn(): TemplateResult {
-    const speed = this._away ? null : this._speed;
-    const t = this._t;
-    return html`<div class="column">
-      <div class="vseg ${this._away ? "away" : ""}" role="group" aria-label=${t.speedGroup}>
-        ${SPEEDS.map(
-          (n) =>
-            html`<button
-              type="button"
-              class=${n === speed ? "selected" : ""}
-              aria-pressed=${String(n === speed)}
-              aria-label=${t.speed(n)}
-              ?disabled=${!this._state("fan")}
-              @click=${() => this._setSpeed(n)}
-            >
-              ${n}
-            </button>`,
-        )}
-      </div>
-    </div>`;
-  }
-
-  private _boostColumn(supported: boolean): TemplateResult {
-    const option = this._boostOption;
-    const steps = [...BOOST_STEPS].reverse();
-    const t = this._t;
-    return html`<div class="column ${supported ? "" : "dim"}">
-      <div class="vseg" role="group" aria-label=${t.boost}>
-        ${steps.map(
-          (m) =>
-            html`<button
-              type="button"
-              class=${m === option ? "selected" : ""}
-              aria-pressed=${String(m === option)}
-              aria-label=${t.boostMinutes(m)}
-              ?disabled=${!supported}
-              @click=${() => this._pickBoost(m)}
-            >
-              ${m}<small>min</small>
-            </button>`,
-        )}
-      </div>
-    </div>`;
-  }
-
-  /** Whether the middle column has anything to show: a slot key, the name, the status or a readout. */
-  private get _hasMiddle(): boolean {
-    const items = new Set(this._config?.center ?? DEFAULT_CENTER);
-    return (
-      Boolean(this._config?.top || this._config?.bottom) ||
-      items.has("name") ||
-      items.has("status") ||
-      CENTER_ITEMS.some((item) => item !== "name" && item !== "status" && items.has(item) && this._state(item))
-    );
-  }
-
   protected render(): TemplateResult {
     const t = this._t;
-    if (!this.hass || !this._config?.device || !this._entityId("fan")) {
+    if (!this.hass || !this._config?.device || !this._ids.fan) {
       return html`<ha-card><div class="card note">${t.noDevice}</div></ha-card>`;
     }
     const fan = this._state("fan");
     const speed = this._speed;
+    const speedCount = this._speedCount;
     const away = this._away;
     const boostSupported = this._state("boost") !== undefined;
+    const boostOption = this._boostOption;
+    const boostTimes = this._boostOptions.filter((option) => option !== BOOST_OFF).reverse();
+    const speeds = Array.from({ length: speedCount }, (_, i) => speedCount - i);
     const middle = this._hasMiddle;
 
     return html`<ha-card>
       <div class="card">
         <div class="panel ${middle ? "" : "no-middle"}">
-          <div class="cell top">
+          <div class="cell">
             ${this._key(() => this._step(1), "mdi:fan-plus", t.faster, {
               spoken: t.fasterSpoken,
-              disabled: !fan || (!away && speed === 5),
+              disabled: !fan || speed === speedCount,
             })}
           </div>
-          ${middle ? html`<div class="cell top">${this._slotKey("top")}</div>` : nothing}
-          <div class="cell top">
-            ${this._key(() => this._toggleAway(), "mdi:briefcase", t.away, {
+          ${middle ? html`<div class="cell">${this._slotKey("top")}</div>` : nothing}
+          <div class="cell">
+            ${this._key(() => this._call(away ? "turn_on" : "turn_off", "fan"), "mdi:briefcase", t.away, {
               cls: "away",
               on: away,
               pressed: away,
@@ -413,18 +450,40 @@ class AirfiPanelCard extends LitElement {
             })}
           </div>
 
-          ${this._speedColumn()} ${middle ? this._center() : nothing} ${this._boostColumn(boostSupported)}
+          <div class="column">
+            ${this._segment(
+              speeds,
+              speed,
+              t.speedGroup,
+              t.speed,
+              String,
+              (n) => this._setSpeed(n),
+              !fan,
+            )}
+          </div>
+          ${middle ? this._center() : nothing}
+          <div class="column ${boostSupported ? "" : "dim"}">
+            ${this._segment(
+              boostTimes,
+              boostOption,
+              t.boost,
+              (m) => t.boostMinutes(Number(m)),
+              (m) => html`${m}<small>min</small>`,
+              (m) => this._setBoost(boostOption === m ? BOOST_OFF : m),
+              !boostSupported,
+            )}
+          </div>
 
-          <div class="cell bottom">
+          <div class="cell">
             ${this._key(() => this._step(-1), "mdi:fan-minus", t.slower, {
               spoken: t.slowerSpoken,
-              disabled: !fan || (!away && speed === 1),
+              disabled: !fan || speed === 1,
             })}
           </div>
-          ${middle ? html`<div class="cell bottom">${this._slotKey("bottom")}</div>` : nothing}
-          <div class="cell bottom ${boostSupported ? "" : "dim"}">
+          ${middle ? html`<div class="cell">${this._slotKey("bottom")}</div>` : nothing}
+          <div class="cell ${boostSupported ? "" : "dim"}">
             ${this._key(() => this._cycleBoost(), "mdi:chevron-double-up", t.boost, {
-              on: this._boostOption > 0,
+              on: Number(boostOption) > 0,
               disabled: !boostSupported,
             })}
           </div>

@@ -42,9 +42,6 @@ export const cardStyles = css`
     align-items: center;
     gap: 8px;
     width: 100%;
-  }
-  .cell.top,
-  .cell.bottom {
     align-self: stretch;
   }
   .cell .key {
@@ -201,9 +198,6 @@ export const cardStyles = css`
   .vseg button.selected {
     background: var(--c-primary);
     color: var(--text-primary-color, #fff);
-  }
-  .vseg.away button.selected {
-    background: var(--secondary-text-color);
   }
   .vseg button:disabled {
     cursor: not-allowed;

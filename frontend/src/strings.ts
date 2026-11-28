@@ -1,14 +1,17 @@
 /** The card's own text in every language the integration is translated into. */
 
-export const CENTER_ITEMS = ["name", "status", "supply", "setpoint", "extract", "outdoor", "exhaust", "humidity"] as const;
+/** The device's readings the middle can show, each one of the card's roles. */
+export const READOUTS = ["supply", "setpoint", "extract", "outdoor", "exhaust", "humidity"] as const;
+export type Readout = (typeof READOUTS)[number];
+export const CENTER_ITEMS = ["name", "status", ...READOUTS] as const;
 export type CenterItem = (typeof CENTER_ITEMS)[number];
 
 interface Strings {
   faster: string;
   slower: string;
   /** What a screen reader says for the speed keys, where the visible name is too short to stand alone. */
-  fasterSpoken: string;
-  slowerSpoken: string;
+  fasterSpoken?: string;
+  slowerSpoken?: string;
   fireplace: string;
   sauna: string;
   away: string;
@@ -33,14 +36,12 @@ interface Strings {
     center: string;
   };
   center: Record<CenterItem, string>;
-  readout: Record<Exclude<CenterItem, "name" | "status">, string>;
+  readout: Record<Readout, string>;
 }
 
 const en: Strings = {
   faster: "Speed up",
   slower: "Slow down",
-  fasterSpoken: "Speed up",
-  slowerSpoken: "Slow down",
   fireplace: "Fireplace",
   sauna: "Sauna",
   away: "Away",
@@ -137,8 +138,6 @@ const fi: Strings = {
 const sv: Strings = {
   faster: "Öka hastigheten",
   slower: "Sänk hastigheten",
-  fasterSpoken: "Öka hastigheten",
-  slowerSpoken: "Sänk hastigheten",
   fireplace: "Eldstad",
   sauna: "Bastu",
   away: "Borta",
@@ -186,8 +185,6 @@ const sv: Strings = {
 const pl: Strings = {
   faster: "Zwiększ prędkość",
   slower: "Zmniejsz prędkość",
-  fasterSpoken: "Zwiększ prędkość",
-  slowerSpoken: "Zmniejsz prędkość",
   fireplace: "Kominek",
   sauna: "Sauna",
   away: "Poza domem",

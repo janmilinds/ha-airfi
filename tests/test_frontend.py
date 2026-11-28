@@ -1,7 +1,7 @@
 """Test that the panel card is served, loaded on every dashboard, and finds its entities."""
 
+import json
 from pathlib import Path
-import re
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
@@ -15,7 +15,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.loader import async_get_integration
 from homeassistant.setup import async_setup_component
 
-CARD_SOURCE = Path(__file__).parent.parent / "frontend" / "src" / "airfi-home-panel-card.ts"
+CARD_ROLES = Path(__file__).parent.parent / "frontend" / "src" / "roles.json"
 
 
 @pytest.mark.integration
@@ -48,13 +48,11 @@ async def test_every_entity_the_card_looks_for_exists(
     init_map_2_9_integration: MockConfigEntry,
 ) -> None:
     """The card finds its entities by translation key, so a renamed key would leave a key on the card dead."""
-    roles = re.search(r"const ROLES = \{(.*?)\} as const;", CARD_SOURCE.read_text(encoding="utf-8"), re.DOTALL)
-    assert roles is not None
-    wanted = set(re.findall(r'\["(\w+)", "(\w+)"\]', roles.group(1)))
+    wanted = {(platform, key) for platform, key in json.loads(CARD_ROLES.read_text(encoding="utf-8")).values()}
     registered = {
         (entry.domain, entry.translation_key)
         for entry in er.async_entries_for_config_entry(entity_registry, init_map_2_9_integration.entry_id)
     }
 
-    assert len(wanted) == 11
+    assert wanted
     assert wanted <= registered, wanted - registered

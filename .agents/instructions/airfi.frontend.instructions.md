@@ -22,8 +22,10 @@ npm run build                            # rewrites the built file
   directly, and never stops the ventilation.
 - Card text lives in `frontend/src/strings.ts`, one block per language the integration ships (`en`, `fi`, `sv`, `pl`),
   not in `translations/*.json`.
-- The card finds entities by `translation_key` in `ROLES`. `tests/test_frontend.py` fails when a key there has no
-  entity of that platform.
+- The card finds entities by platform and `translation_key`, listed in `frontend/src/roles.json`.
+  `tests/test_frontend.py` fails when a key there has no entity of that platform.
+- What an entity already publishes — the fan's `percentage_step`, the boost select's `options` — the card reads from
+  its state rather than repeating it.
 - The card type `airfi-home-panel-card` and its option names (`device`, `name`, `top`, `top_name`, `bottom`,
   `bottom_name`, `labels`, `center`) are in users' dashboards: renaming one is a breaking change.
 
