@@ -157,7 +157,9 @@ All temperature and humidity sensors support **long-term statistics** in Home As
 
 ### Dashboard Cards
 
-Add a card to monitor your ventilation unit:
+The integration brings a card laid out like the unit's control panel: on a dashboard, select **Edit dashboard** > **Add card** and search for **Airfi**. See [Control panel card](./CONFIGURATION.md#control-panel-card).
+
+To show the readings in a list instead, use an entities card:
 
 ```yaml
 type: entities
