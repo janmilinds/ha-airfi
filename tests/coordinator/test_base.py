@@ -1313,7 +1313,8 @@ async def test_unit_that_stops_answering_its_modbus_id_raises_the_unreachable_is
         for step in (UPDATE_INTERVAL, timedelta(seconds=RECOVERY_ISSUE_SECONDS) + UPDATE_INTERVAL):
             freezer.tick(step)
             async_fire_time_changed(hass)
-            await hass.async_block_till_done()
+            # The scheduled poll is a background task whose read runs in a worker thread.
+            await hass.async_block_till_done(wait_background_tasks=True)
 
     assert issue_registry.async_get_issue(DOMAIN, f"{ISSUE_DEVICE_UNREACHABLE}_{config_entry.entry_id}") is not None
 
