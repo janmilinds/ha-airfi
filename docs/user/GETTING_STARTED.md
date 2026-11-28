@@ -6,7 +6,7 @@ This guide covers installation, setup, and first steps for the Airfi custom inte
 
 Airfi is a Home Assistant integration for **Airfi ventilation units** (heat recovery ventilators). It communicates with the unit over **Modbus TCP** on your local network and provides:
 
-- **Fan control** — turn ventilation on/off and set speed (5 levels)
+- **Fan control** — at-home and away mode, and 5 speeds; the ventilation never stops
 - **Temperature sensors** — outdoor, extract, exhaust, and supply air temperatures
 - **Humidity sensor** — relative humidity measurement
 - **Automatic device discovery** — finds Airfi units on your network
@@ -137,7 +137,7 @@ A device entry representing your Airfi ventilation unit with:
 
 | Entity                                                          | Type     | Description                                                                             |
 | --------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------- |
-| **Fan**                                                         | `fan`    | Main ventilation control — on/off and 5-speed control                                   |
+| **Fan**                                                         | `fan`    | Ventilation speed 1–5; off is away mode, which runs at the lowest speed                 |
 | **Outdoor air temperature**                                     | `sensor` | Temperature of incoming outdoor air (°C)                                                |
 | **Extract air temperature**                                     | `sensor` | Temperature of air extracted from the building (°C)                                     |
 | **Exhaust air temperature**                                     | `sensor` | Temperature of air exhausted outdoors (°C)                                              |

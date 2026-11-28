@@ -47,11 +47,11 @@ The integration creates one device with the following entities:
 
 ### Fan
 
-| Entity          | Description                  | Features                      |
-| --------------- | ---------------------------- | ----------------------------- |
-| **Ventilation** | Main ventilation fan control | 5 speed presets (1–5), on/off |
+| Entity          | Description                    | Features                                 |
+| --------------- | ------------------------------ | ---------------------------------------- |
+| **Ventilation** | Speed and at-home or away mode | 5 speeds (1–5); on = at home, off = away |
 
-Fan speed presets map directly to the ventilation unit's speed settings (1 = lowest, 5 = highest). Turning the fan off sets speed to 0; turning it on restores the previous speed or defaults to speed 1.
+The five speeds are the unit's own speed steps (1 = lowest, 5 = highest), shown as 20–100 %. The ventilation never stops: turning the fan off puts the unit in away mode, which runs it at the lowest speed, and the fan shows as off. Turning it on returns the unit to at-home mode and the speed it had; setting a speed does the same.
 
 ### Controls
 

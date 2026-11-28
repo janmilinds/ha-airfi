@@ -1,0 +1,165 @@
+rules:
+  # Bronze
+  action-setup:
+    status: exempt
+    comment: The integration provides no service actions.
+  appropriate-polling:
+    status: done
+    comment: Fixed 10-second coordinator interval (UPDATE_INTERVAL), no option for it.
+  brands:
+    status: done
+    comment: Icons in brand/, light and dark at both sizes.
+  common-modules:
+    status: done
+    comment: The coordinator/ and entity/ packages stand in for coordinator.py and entity.py.
+  config-flow:
+    status: done
+    comment: Every form field has a data_description; connection details live in entry.data, and there are no options.
+  config-flow-test-coverage:
+    status: done
+    comment: 100 % line coverage of the flow, every error and abort included.
+  dependency-transparency:
+    status: todo
+    comment: >
+      pymodbus is BSD-3-Clause, on PyPI, and each version has a tag on GitHub, but its releases are uploaded by hand:
+      the repository has no publishing workflow and PyPI holds no provenance for them. Only pymodbus can close this.
+  docs-actions:
+    status: exempt
+    comment: The integration provides no service actions; the README says so.
+  docs-conditions:
+    status: exempt
+    comment: The integration provides no conditions.
+  docs-high-level-description:
+    status: done
+    comment: README.md and docs/user/GETTING_STARTED.md "What is Airfi?".
+  docs-installation-instructions:
+    status: done
+    comment: README.md "Installation" and docs/user/GETTING_STARTED.md "Installation".
+  docs-removal-instructions:
+    status: done
+    comment: docs/user/GETTING_STARTED.md "Removing the Integration".
+  docs-triggers:
+    status: exempt
+    comment: The integration provides no triggers.
+  entity-event-setup:
+    status: exempt
+    comment: Entities subscribe to nothing but the coordinator, which CoordinatorEntity handles.
+  entity-unique-id:
+    status: done
+    comment: The unit's serial number and the description key.
+  has-entity-name:
+    status: done
+  runtime-data:
+    status: done
+  test-before-configure:
+    status: done
+    comment: Setup, reconfigure and the repair flow read the unit and check its software before storing anything.
+  test-before-setup:
+    status: done
+    comment: The first read raises ConfigEntryNotReady, or ConfigEntryError for unsupported software.
+  unique-config-entry:
+    status: done
+    comment: Serial number as the unique ID; configured units are left out of the discovered list.
+
+  # Silver
+  action-exceptions:
+    status: exempt
+    comment: The integration provides no service actions. Entity commands raise translated HomeAssistantError.
+  config-entry-unloading:
+    status: done
+    comment: The client opens a connection per request and holds none between them; platforms and the update listener are released.
+  docs-configuration-parameters:
+    status: exempt
+    comment: The integration has no options.
+  docs-installation-parameters:
+    status: done
+    comment: docs/user/CONFIGURATION.md "Connection Settings" and "Modbus ID".
+  entity-unavailable:
+    status: done
+    comment: A failed read makes every entity unavailable; a register missing from a good read is unknown.
+  integration-owner:
+    status: done
+  log-when-unavailable:
+    status: done
+    comment: The coordinator logs the failure once and the recovery once.
+  parallel-updates:
+    status: done
+    comment: 0 on the read-only sensor platform, 1 on the fan, number, select and switch platforms that write.
+  reauthentication-flow:
+    status: exempt
+    comment: Modbus TCP has no credentials; decision record 20260407-reauthentication-not-applicable.
+  test-coverage:
+    status: done
+    comment: 100 % line coverage in every module, enforced in CI.
+
+  # Gold
+  devices:
+    status: done
+    comment: One device per unit with model, serial number, hardware version and the firmware it reports.
+  diagnostics:
+    status: done
+    comment: Address and serial number redacted; raw register values included.
+  discovery:
+    status: done
+    comment: DHCP matcher on the Airfi MAC block, and a listener for the units' multicast announcements.
+  discovery-update-info:
+    status: done
+    comment: An announcement or a DHCP request from a new address updates the existing entry.
+  docs-data-update:
+    status: done
+    comment: docs/user/CONFIGURATION.md "Data Update Mechanism".
+  docs-examples:
+    status: done
+    comment: docs/user/GETTING_STARTED.md "Automations" and docs/user/CONFIGURATION.md.
+  docs-known-limitations:
+    status: done
+    comment: docs/user/CONFIGURATION.md "Known Limitations".
+  docs-supported-devices:
+    status: done
+    comment: README.md "Supported models" and docs/user/CONFIGURATION.md "Supported Devices".
+  docs-supported-functions:
+    status: done
+    comment: README.md "Created entities" and docs/user/CONFIGURATION.md "Entities" and "Control panel card".
+  docs-troubleshooting:
+    status: done
+    comment: README.md "Troubleshooting" and docs/user/GETTING_STARTED.md "Troubleshooting".
+  docs-use-cases:
+    status: done
+    comment: docs/user/GETTING_STARTED.md "More Use Cases".
+  dynamic-devices:
+    status: exempt
+    comment: Each config entry is one unit, which is its one device.
+  entity-category:
+    status: done
+  entity-device-class:
+    status: done
+  entity-disabled-by-default:
+    status: done
+    comment: The diagnostic version sensors, the boost increase and the special function switches.
+  entity-translations:
+    status: done
+  exception-translations:
+    status: done
+  icon-translations:
+    status: done
+  reconfiguration-flow:
+    status: done
+  repair-issues:
+    status: done
+    comment: >
+      An unreachable unit raises a fixable issue whose flow asks for the new address; unsupported software raises one
+      that says what to update. Both are linked to the entry and deleted once the unit answers or its software is
+      supported, a reload included.
+  stale-devices:
+    status: exempt
+    comment: Each config entry is one unit; its device goes with the entry.
+
+  # Platinum
+  async-dependency:
+    status: todo
+    comment: The synchronous pymodbus client runs in a worker thread.
+  inject-websession:
+    status: exempt
+    comment: Modbus TCP, no HTTP session.
+  strict-typing:
+    status: todo
