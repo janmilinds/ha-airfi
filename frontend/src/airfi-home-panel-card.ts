@@ -52,6 +52,21 @@ const DEFAULT_CENTER: CenterItem[] = ["name", "status"];
 const DEFAULT_ENTITY_NAME: EntityNameConfig = { type: "entity" };
 const NAME_SELECTOR = { entity_name: { default_name: DEFAULT_ENTITY_NAME } };
 
+/** The name to show; a name picker emptied by removing its parts stores "", which means the default. */
+function nameOrDefault(name: EntityNameConfig | undefined): EntityNameConfig {
+  return name || DEFAULT_ENTITY_NAME;
+}
+
+/** The readings in the settings, dropping any without an entity; YAML may list a bare entity ID. */
+function readoutConfigs(value: unknown): ReadoutConfig[] {
+  const items: unknown[] = Array.isArray(value) ? value : value === undefined ? [] : [value];
+  return items.flatMap((item): ReadoutConfig[] => {
+    if (typeof item === "string") return [{ entity: item }];
+    const readout = item as Partial<ReadoutConfig> | null;
+    return typeof readout?.entity === "string" ? [readout as ReadoutConfig] : [];
+  });
+}
+
 /** The entity of each role on the device, in one pass over the entity registry. */
 function findRoles(hass: HomeAssistant, device: string | undefined): RoleIds {
   const ids: RoleIds = {};
@@ -144,7 +159,7 @@ class AirfiPanelCard extends LitElement {
   }
 
   setConfig(config: AirfiPanelCardConfig): void {
-    this._config = { center: DEFAULT_CENTER, ...config };
+    this._config = { center: DEFAULT_CENTER, ...config, readouts: readoutConfigs(config.readouts) };
   }
 
   getCardSize(): number {
@@ -393,8 +408,8 @@ class AirfiPanelCard extends LitElement {
     const stateObj = hass.states[entityId];
     const name = this._config?.[`${slot}_name`];
     const label = stateObj
-      ? hass.formatEntityName(stateObj, name ?? DEFAULT_ENTITY_NAME)
-      : typeof name === "string"
+      ? hass.formatEntityName(stateObj, nameOrDefault(name))
+      : typeof name === "string" && name
         ? name
         : entityId;
     const icon = html`<ha-state-icon .hass=${hass} .stateObj=${stateObj}></ha-state-icon>`;
@@ -446,7 +461,7 @@ class AirfiPanelCard extends LitElement {
         ? html`<dl class="readouts">
             ${readouts.map(
               ([readout, stateObj]) =>
-                html`<dt>${hass?.formatEntityName(stateObj, readout.name ?? DEFAULT_ENTITY_NAME)}</dt>
+                html`<dt>${hass?.formatEntityName(stateObj, nameOrDefault(readout.name))}</dt>
                   <dd>${hass?.formatEntityState(stateObj)}</dd>`,
             )}
           </dl>`
