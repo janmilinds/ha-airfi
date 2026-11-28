@@ -141,7 +141,7 @@ export const cardStyles = css`
     background: color-mix(in srgb, currentColor 15%, transparent);
   }
   .key.on.switch {
-    color: var(--state-switch-active-color, var(--amber-color, #ffc107));
+    color: var(--state-switch-on-color, var(--state-switch-active-color, var(--amber-color, #ffc107)));
   }
   .key.on.switch .label {
     color: var(--primary-text-color);
