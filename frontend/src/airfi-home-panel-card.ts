@@ -226,10 +226,14 @@ class AirfiPanelCard extends LitElement {
     return this._roleIds;
   }
 
-  private _state(role: Role): HassEntity | undefined {
-    const id = this._ids[role];
-    const stateObj = id ? this.hass?.states[id] : undefined;
+  /** The entity's state, unless it has none or is unavailable. */
+  private _available(entityId: string | undefined): HassEntity | undefined {
+    const stateObj = entityId ? this.hass?.states[entityId] : undefined;
     return stateObj && stateObj.state !== "unavailable" ? stateObj : undefined;
+  }
+
+  private _state(role: Role): HassEntity | undefined {
+    return this._available(this._ids[role]);
   }
 
   private _isOn(role: Role): boolean {
@@ -408,15 +412,15 @@ class AirfiPanelCard extends LitElement {
       cls: SLOT_TONES[hass.entities[entityId]?.translation_key ?? ""],
       on,
       pressed: on,
-      disabled: !stateObj || stateObj.state === "unavailable",
+      disabled: !this._available(entityId),
     });
   }
 
   /** The readings chosen for the middle whose entity is available. */
   private get _readouts(): [ReadoutConfig, HassEntity][] {
     return (this._config?.readouts ?? []).flatMap((readout) => {
-      const stateObj = this.hass?.states[readout.entity];
-      return stateObj && stateObj.state !== "unavailable" ? [[readout, stateObj] as [ReadoutConfig, HassEntity]] : [];
+      const stateObj = this._available(readout.entity);
+      return stateObj ? [[readout, stateObj] as [ReadoutConfig, HassEntity]] : [];
     });
   }
 

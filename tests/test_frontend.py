@@ -1,5 +1,6 @@
 """Test that the panel card is served, loaded on every dashboard, and finds its entities."""
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -8,11 +9,10 @@ from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.typing import ClientSessionGenerator
 
 from custom_components.airfi_home.const import DOMAIN
-from custom_components.airfi_home.utils.frontend import CARD_URL
+from custom_components.airfi_home.utils.frontend import CARD_PATH, CARD_URL
 from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from homeassistant.loader import async_get_integration
 from homeassistant.setup import async_setup_component
 
 CARD_ROLES = Path(__file__).parent.parent / "frontend" / "src" / "roles.json"
@@ -20,11 +20,11 @@ CARD_ROLES = Path(__file__).parent.parent / "frontend" / "src" / "roles.json"
 
 @pytest.mark.integration
 async def test_panel_card_loads_on_every_dashboard(hass: HomeAssistant) -> None:
-    """The card's module loads on every dashboard page, its URL carrying the version so an update reaches browsers."""
+    """The card's module loads on every dashboard page, its URL carrying the file's hash so a new card reaches browsers."""
     assert await async_setup_component(hass, DOMAIN, {})
-    integration = await async_get_integration(hass, DOMAIN)
+    digest = hashlib.sha256(CARD_PATH.read_bytes()).hexdigest()[:12]
 
-    assert f"{CARD_URL}?v={integration.version}" in hass.data[DATA_EXTRA_MODULE_URL].urls
+    assert f"{CARD_URL}?v={digest}" in hass.data[DATA_EXTRA_MODULE_URL].urls
 
 
 @pytest.mark.integration
@@ -32,7 +32,7 @@ async def test_panel_card_is_served_from_the_integration(
     hass: HomeAssistant,
     hass_client: ClientSessionGenerator,
 ) -> None:
-    """The built card is served from the integration's own folder, and browsers may keep it until the version changes."""
+    """The built card is served from the integration's own folder, and browsers may keep it until it changes."""
     assert await async_setup_component(hass, DOMAIN, {})
     client = await hass_client()
 

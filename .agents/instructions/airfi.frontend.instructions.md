@@ -18,8 +18,8 @@ npm run check                            # tsc, no auto-fix
 npm run build                            # rewrites the built file
 ```
 
-Browsers keep the built file for a month, and a rebuild does not change its versioned URL: try a rebuilt card with the
-browser's developer tools open and **Disable cache** on, or clear the companion app's cache.
+A rebuilt card reaches the browser once Home Assistant restarts: its URL carries a hash of the built file, read at
+startup, and browsers keep each URL for a month.
 
 - The card drives entities through their services only (`fan`, `switch`, `select`, …), never the API or Modbus
   directly, and never stops the ventilation.

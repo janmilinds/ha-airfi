@@ -18,9 +18,9 @@ the card relies on.
 The card ships inside the integration. Its sources are TypeScript with Lit in `frontend/`, bundled by esbuild into
 `custom_components/airfi_home/frontend/airfi-home-panel-card.js`, and the built file is committed. `async_setup()`
 serves that file and loads it on every dashboard page, so the card is offered in the card picker with no resource to
-add; no card appears until a user adds one. The integration version is in the URL, so a browser loads the new card
-after an update. The card type is `custom:airfi-home-panel-card`, named after the domain: card names share one
-registry in the browser, and only the domain is sure to be unique.
+add; no card appears until a user adds one. A hash of the built file is in the URL, so a browser keeps the card for a
+month and still loads a new one the moment it changes. The card type is `custom:airfi-home-panel-card`, named after
+the domain: card names share one registry in the browser, and only the domain is sure to be unique.
 
 ## Considered options
 
