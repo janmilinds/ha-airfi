@@ -18,6 +18,9 @@ npm run check                            # tsc, no auto-fix
 npm run build                            # rewrites the built file
 ```
 
+Browsers keep the built file for a month, and a rebuild does not change its versioned URL: try a rebuilt card with the
+browser's developer tools open and **Disable cache** on, or clear the companion app's cache.
+
 - The card drives entities through their services only (`fan`, `switch`, `select`, …), never the API or Modbus
   directly, and never stops the ventilation.
 - Card text lives in `frontend/src/strings.ts`, one block per language the integration ships (`en`, `fi`, `sv`, `pl`),

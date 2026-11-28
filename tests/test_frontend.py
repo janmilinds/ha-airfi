@@ -32,13 +32,14 @@ async def test_panel_card_is_served_from_the_integration(
     hass: HomeAssistant,
     hass_client: ClientSessionGenerator,
 ) -> None:
-    """The built card is served from the integration's own folder, so users install nothing else."""
+    """The built card is served from the integration's own folder, and browsers may keep it until the version changes."""
     assert await async_setup_component(hass, DOMAIN, {})
     client = await hass_client()
 
     response = await client.get(CARD_URL)
 
     assert response.status == 200
+    assert "max-age" in response.headers["Cache-Control"]
     assert "airfi-home-panel-card" in await response.text()
 
 
