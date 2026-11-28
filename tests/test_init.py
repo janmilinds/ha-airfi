@@ -7,7 +7,7 @@ from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
-from custom_components.airfi_home import async_reload_entry, async_setup, async_setup_entry, async_unload_entry
+from custom_components.airfi_home import async_reload_entry, async_setup_entry, async_unload_entry
 
 # Force coverage of re-export shim
 import custom_components.airfi_home.config_flow  # noqa: F401
@@ -17,6 +17,7 @@ from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
 
 
 @pytest.fixture
@@ -36,11 +37,10 @@ def entry(hass) -> MockConfigEntry:
     return entry
 
 
-@pytest.mark.unit
-async def test_async_setup_returns_true(hass) -> None:
-    """Test that async_setup returns True (config-entry-only integration)."""
-    result = await async_setup(hass, {})
-    assert result is True
+@pytest.mark.integration
+async def test_async_setup_returns_true(hass: HomeAssistant) -> None:
+    """The integration sets up with no YAML configuration, as a config-entry-only integration."""
+    assert await async_setup_component(hass, DOMAIN, {})
 
 
 @pytest.mark.unit

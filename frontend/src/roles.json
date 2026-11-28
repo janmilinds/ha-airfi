@@ -1,0 +1,7 @@
+{
+  "fan": ["fan", "fan"],
+  "fireplace": ["switch", "fireplace_function"],
+  "sauna": ["switch", "sauna_function"],
+  "boost": ["select", "boost_timer"],
+  "boostEnd": ["sensor", "boost_end"]
+}

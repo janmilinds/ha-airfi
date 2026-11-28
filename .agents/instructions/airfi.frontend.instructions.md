@@ -1,0 +1,36 @@
+---
+name: "Panel Card"
+description: "The dashboard card's sources, its build, and what reaches users' dashboards"
+applyTo: "frontend/**, custom_components/airfi_home/frontend/**"
+paths:
+  - "frontend/**"
+  - "custom_components/airfi_home/frontend/**"
+---
+
+# Panel Card Instructions
+
+The card's sources are `frontend/src/`; `custom_components/airfi_home/frontend/airfi-home-panel-card.js` is built
+from them and never edited by hand. Commit both together.
+
+```bash
+cd frontend && npm ci --ignore-scripts   # once, or after a lockfile change
+npm run check                            # tsc, no auto-fix
+npm run build                            # rewrites the built file
+```
+
+A rebuilt card reaches the browser once Home Assistant restarts: its URL carries a hash of the built file, read at
+startup, and browsers keep each URL for a month.
+
+- The card drives entities through their services only (`fan`, `switch`, `select`, …), never the API or Modbus
+  directly, and never stops the ventilation.
+- Card text lives in `frontend/src/strings.ts`, one block per language the integration ships (`en`, `fi`, `sv`, `pl`),
+  not in `translations/*.json`.
+- The card finds entities by platform and `translation_key`, listed in `frontend/src/roles.json`.
+  `tests/test_frontend.py` fails when a key there has no entity of that platform.
+- What an entity already publishes — the fan's `percentage_step`, the boost select's `options` — the card reads from
+  its state rather than repeating it.
+- The card type `airfi-home-panel-card` and its option names (`device`, `name`, `top`, `top_name`, `bottom`,
+  `bottom_name`, `labels`, `show_name`, `show_status`, `readouts`) are in users' dashboards: renaming one is a
+  breaking change.
+
+Source: docs/development/decisions/20261127-panel-card-ships-with-integration.md

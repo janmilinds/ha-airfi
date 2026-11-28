@@ -143,6 +143,68 @@ If you don't need certain entities:
 
 Disabled entities are hidden from normal use and stop updating as entities in Home Assistant.
 
+## Control panel card
+
+The integration brings a dashboard card laid out like the unit's own control panel. It comes with the integration, so there is nothing else to install and no dashboard resource to add: the card is offered when you add a card, and shows on a dashboard only once you add it there. After an update, reload the browser page to get the new card.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/panel-card-dark.png">
+  <img src="images/panel-card-light.png" alt="The Airfi control panel card: speed keys and speeds 1 to 5 on the left, the unit's name and speed in the middle with the fireplace and sauna keys above and below, away and boost keys and boost times on the right" width="480">
+</picture>
+
+### Adding the card
+
+1. Open a dashboard and select **Edit dashboard**.
+2. Select **Add card** and search for **Airfi**.
+3. Under **Airfi device**, choose the unit. With several units, add one card for each.
+
+A new card puts the **Fireplace function** and **Sauna function** switches in the middle column when they are enabled.
+
+### What the keys do
+
+| Key                         | What it does                                                                                                                       |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **Speed up**, **Slow down** | Change the speed by one step. In away mode, either key returns the unit to at-home mode.                                           |
+| Speed 1–5                   | Sets that speed. The lit speed is the current one; none is lit in away mode.                                                       |
+| **Away**                    | Turns away mode on and off. Away mode runs the ventilation at the lowest speed; the card never stops it.                           |
+| Boost 30–120 min            | Starts a boost of that time. Selecting the lit time stops the boost.                                                               |
+| **Boost**                   | Moves to the next longer time: 30, 60, 90, 120 minutes, then off. The lit time is the remaining time, rounded up to the next step. |
+| Middle slots                | A switch turns on and off; a sensor shows its value and opens its details.                                                         |
+
+The boost keys are dimmed on a unit whose register map has no boost (older than 2.9). The middle shows the unit's name and status by default: the speed or away mode, the fireplace and sauna functions when on, and the remaining boost time.
+
+### Card settings
+
+All settings are in the card's visual editor.
+
+| Setting                                      | Option                    | Description                                                                                                                                                                                                |
+| -------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Airfi device**                             | `device`                  | The unit the card controls. Required.                                                                                                                                                                      |
+| **Name in the middle**                       | `name`                    | A name to show instead of the unit's own.                                                                                                                                                                  |
+| **Upper middle slot**, **Lower middle slot** | `top`, `bottom`           | An enabled Airfi switch or sensor for each slot. An empty slot stays empty; with both slots empty and nothing to show in the middle, the middle column is left out and the card needs only half the width. |
+| **Upper slot name**, **Lower slot name**     | `top_name`, `bottom_name` | The slot key's name: shown under the key when **Button names** is on, and read out by screen readers. By default, the entity's name without the unit's name.                                               |
+| **Button names**                             | `labels`                  | Show a name under every key. Off by default.                                                                                                                                                               |
+| **Show the name**                            | `show_name`               | Show the name in the middle. On by default.                                                                                                                                                                |
+| **Show the status**                          | `show_status`             | Show the status in the middle. On by default.                                                                                                                                                              |
+| **States in the middle**                     | `readouts`                | Airfi sensors and settings to show in the middle, in the order you drag them to. Select the pencil to give one a name; by default, the entity's own name.                                                  |
+
+In YAML:
+
+```yaml
+type: custom:airfi-home-panel-card
+device: 0123456789abcdef0123456789abcdef
+top: switch.airfi_model_60_l_fireplace_function
+bottom: switch.airfi_model_60_l_sauna_function
+show_status: true
+readouts:
+  - entity: sensor.airfi_model_60_l_supply_air
+  - entity: sensor.airfi_model_60_l_outdoor_air
+    name: Outside
+labels: false
+```
+
+The card finds the unit's own keys by the device, not by their entity IDs, so renaming an entity ID does not break them. The middle slots and readings name their entities, so they follow a renamed entity ID only when you select the entity again.
+
 ## Multiple Devices
 
 You can add multiple Airfi ventilation units — each gets its own config entry:

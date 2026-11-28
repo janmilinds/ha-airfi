@@ -32,9 +32,15 @@ Also included: a guided repair when the unit stays unreachable, a warning for un
   - Supply air
 - Relative humidity sensor
 - Timed boost of 30 to 120 minutes, with the time it ends (register map 2.9 or newer)
+- A dashboard card laid out like the unit's control panel, installed with the integration ([Control panel card](docs/user/CONFIGURATION.md#control-panel-card))
 - Diagnostic sensors: firmware version, Modbus register version (disabled by default)
 - Change the unit's IP address without removing it
 - Reads the unit every 10 seconds; all entities update together
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/janmilinds/ha-airfi/main/docs/user/images/panel-card-dark.png">
+  <img src="https://raw.githubusercontent.com/janmilinds/ha-airfi/main/docs/user/images/panel-card-light.png" alt="The Airfi control panel card in a dashboard" width="420">
+</picture>
 
 ## Supported models
 
