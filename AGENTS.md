@@ -76,6 +76,7 @@ agent that implements it. If yours does not, read the `SKILL.md` before starting
 | validation scripts, dependencies, hooks, template sync | [`blueprint-tooling`](.agents/skills/blueprint-tooling/SKILL.md)       | `blueprint.shell`                                      |
 | blueprint changes the template sync cannot deliver     | [`blueprint-update`](.agents/skills/blueprint-update/SKILL.md)         | —                                                      |
 | `manifest.json`                                        | —                                                                      | `blueprint.manifest`                                   |
+| the dashboard card: `frontend/` and its built file     | —                                                                      | `airfi.frontend`                                       |
 | diagnostics                                            | —                                                                      | `blueprint.diagnostics`                                |
 | any Python, YAML, JSON or Markdown file                | —                                                                      | `blueprint.python`, `.yaml`, `.json`, `.markdown`      |
 | commenting any file, in any syntax                     | —                                                                      | `blueprint.comments`                                   |
@@ -172,6 +173,7 @@ Full "do not use → use instead" table: [`ha-modern-apis`](.agents/skills/ha-mo
 - `<platform>/` — entity platforms (sensor, switch, …), one entity class per file
 - `service_actions/` — service action implementations
 - `utils/` — integration-wide utilities
+- `frontend/` — the dashboard card, built from the repository's `frontend/` sources; no Python
 
 Top-level modules beside these: `config_flow.py` (a discovery shim), `diagnostics.py`, `repairs.py`, and — when the
 integration provides them — `trigger.py` / `condition.py` with their `triggers.yaml` / `conditions.yaml`, and the

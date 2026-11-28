@@ -1,0 +1,18 @@
+{
+  "name": "airfi-home-panel-card",
+  "version": "0.0.0",
+  "description": "Dashboard card for the Airfi integration, shaped like the unit's control panel",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/airfi-home-panel-card.ts --bundle --format=esm --minify --target=es2022 --outfile=../custom_components/airfi_home/frontend/airfi-home-panel-card.js",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "lit": "3.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10",
+    "typescript": "5.9.2"
+  }
+}

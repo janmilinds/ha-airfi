@@ -1,0 +1,59 @@
+name: Panel card
+
+on:
+  push:
+    branches:
+      - "main"
+    paths:
+      - "frontend/**"
+      - "custom_components/airfi_home/frontend/**"
+      - ".github/workflows/frontend.yml"
+  pull_request:
+    branches:
+      - "main"
+    paths:
+      - "frontend/**"
+      - "custom_components/airfi_home/frontend/**"
+      - ".github/workflows/frontend.yml"
+    # A draft spends no minutes; marking it ready for review runs everything.
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: "Type check and build"
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read # check out the repository
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # esbuild finds its platform binary without its install script, so no dependency runs code at install time.
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Type check
+        run: npm run check
+
+      # The release zip carries the committed file as is, so it must be exactly what the sources build.
+      - name: Check that the committed card matches its sources
+        run: |
+          npm run build
+          if [[ -n "$(git status --porcelain -- ..)" ]]; then
+            git status --short -- ..
+            echo "::error::The built card differs from frontend/ — run 'npm run build' in frontend/ and commit the result"
+            exit 1
+          fi

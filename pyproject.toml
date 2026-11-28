@@ -64,6 +64,10 @@ filterwarnings = [
     "ignore:'asyncio\\.iscoroutinefunction' is deprecated:DeprecationWarning:backoff\\._decorator",
 ]
 
+# Added to script/spell's --skip, not replacing it: the bundle is built from frontend/src/, where its text is spelled.
+[tool.codespell]
+skip = "*/airfi_home/frontend/*.js"
+
 [tool.coverage.run]
 source = ["custom_components/airfi_home"]
 omit = ["tests/*"]

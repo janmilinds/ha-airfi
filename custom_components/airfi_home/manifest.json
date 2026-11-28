@@ -8,6 +8,10 @@
     "@janmilinds"
   ],
   "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http"
+  ],
   "dhcp": [
     {
       "macaddress": "BC97407*"
