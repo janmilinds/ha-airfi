@@ -415,7 +415,7 @@ class AirfiPanelCard extends LitElement {
     }
     const on = stateObj?.state === "on";
     return this._key(() => void hass.callService(domain, "toggle", { entity_id: entityId }), icon, label, {
-      cls: "switch",
+      cls: domain === "switch" ? "switch" : undefined,
       on,
       pressed: on,
       disabled: !this._available(entityId),

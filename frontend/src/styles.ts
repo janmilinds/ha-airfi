@@ -143,6 +143,9 @@ export const cardStyles = css`
   .key.on.switch {
     color: var(--state-switch-active-color, var(--amber-color, #ffc107));
   }
+  .key.on.switch .label {
+    color: var(--primary-text-color);
+  }
   .status,
   .readouts dt,
   .note {
