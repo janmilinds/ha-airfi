@@ -173,6 +173,7 @@ Full "do not use → use instead" table: [`ha-modern-apis`](.agents/skills/ha-mo
 - `<platform>/` — entity platforms (sensor, switch, …), one entity class per file
 - `service_actions/` — service action implementations
 - `utils/` — integration-wide utilities
+- `frontend/` — the dashboard card, built from the repository's `frontend/` sources; no Python
 
 Top-level modules beside these: `config_flow.py` (a discovery shim), `diagnostics.py`, `repairs.py`, and — when the
 integration provides them — `trigger.py` / `condition.py` with their `triggers.yaml` / `conditions.yaml`, and the

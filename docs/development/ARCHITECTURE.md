@@ -39,6 +39,8 @@ custom_components/airfi_home/
 ├── fan/                     # Fan platform
 │   ├── __init__.py          # Platform setup
 │   └── fan.py               # Ventilation fan entity (5-speed)
+├── frontend/                # Dashboard card, built from frontend/src/ (do not edit)
+│   └── airfi-home-panel-card.js
 ├── number/                  # Number platform
 │   ├── __init__.py          # Platform setup
 │   ├── boost.py             # Boost increase setting entity
@@ -65,6 +67,7 @@ custom_components/airfi_home/
     ├── discovery.py         # UDP multicast scan and long-lived listener
     ├── error_mapping.py     # Modbus error code mapping
     ├── fan.py               # Fan speed conversion helpers
+    ├── frontend.py          # Serves the card and loads it on every dashboard page
     ├── number.py            # Number register address constants
     └── switch.py            # Switch register address constants
 ```
