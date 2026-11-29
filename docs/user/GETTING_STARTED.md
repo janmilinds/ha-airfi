@@ -4,12 +4,14 @@ This guide covers installation, setup, and first steps for the Airfi custom inte
 
 ## What is Airfi?
 
-Airfi is a Home Assistant integration for **Airfi ventilation units** (heat recovery ventilators). It communicates with the unit over **Modbus TCP** on your local network and provides:
+Airfi is a Home Assistant integration for **Airfi ventilation units** (heat recovery ventilators). It communicates with the unit over **Modbus TCP** on your local network and provides, among other things:
 
-- **Fan control** — turn ventilation on/off and set speed (5 levels)
-- **Temperature sensors** — outdoor, extract, exhaust, and supply air temperatures
-- **Humidity sensor** — relative humidity measurement
-- **Automatic device discovery** — finds Airfi units on your network
+- **Ventilation control** — 5 speeds and at-home or away mode; the ventilation never stops
+- **Temperature and humidity sensors** — outdoor, extract, exhaust, and supply air, and relative humidity
+- **Supply air temperature setting**
+- **Timed boost** — 30 to 120 minutes (register map 2.9 or newer)
+- **Control panel card** — a dashboard card laid out like the unit's own panel
+- **Automatic device discovery** — finds Airfi units on your network and follows a unit to a new IP address
 
 ## Prerequisites
 
@@ -111,14 +113,14 @@ If an Airfi unit is found, you will see a list of discovered devices showing the
 
 ### Manual Configuration
 
-If automatic discovery does not find your device (e.g., the unit is on a different subnet), choose **Configure manually** and enter:
+If automatic discovery does not find your device, for example because the unit is on a different subnet, choose **Add device manually** and enter:
 
-- **Host/IP Address** — the IP address of your Airfi ventilation unit
+- **IP address** — the IP address of your Airfi ventilation unit
 - **Serial Number** — the device serial number, digits only (found on the unit's type plate, or in the Airfi app or web interface)
 - **Model** — select your model from the dropdown list
 - **Name** — optional; left empty, the device is named Airfi and its model. The entity IDs are formed from this name, so when you add a unit again, give it the name it had before
 
-Modbus TCP port 502 is used automatically. Click **Submit** to test the connection and complete setup. If Home Assistant finds the unit but the unit does not answer, it asks for the unit's [Modbus ID](./CONFIGURATION.md#modbus-id). Units found by Home Assistant are checked the same way.
+Modbus TCP port 502 is used automatically. Select **Submit** to test the connection and complete setup. If Home Assistant finds the unit but the unit does not answer, it asks for the unit's [Modbus ID](./CONFIGURATION.md#modbus-id). Units found by Home Assistant are checked the same way.
 
 ## What Gets Created
 
@@ -129,7 +131,7 @@ After successful setup, the integration creates:
 A device entry representing your Airfi ventilation unit with:
 
 - Manufacturer: Airfi
-- Model name (e.g., Model 60 L, Model 100 R)
+- Model name, such as Model 60 L or Model 100 R
 - Serial number
 - Firmware and hardware versions
 
@@ -137,11 +139,11 @@ A device entry representing your Airfi ventilation unit with:
 
 | Entity                                                          | Type     | Description                                                                             |
 | --------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------- |
-| **Fan**                                                         | `fan`    | Main ventilation control — on/off and 5-speed control                                   |
-| **Outdoor air temperature**                                     | `sensor` | Temperature of incoming outdoor air (°C)                                                |
-| **Extract air temperature**                                     | `sensor` | Temperature of air extracted from the building (°C)                                     |
-| **Exhaust air temperature**                                     | `sensor` | Temperature of air exhausted outdoors (°C)                                              |
-| **Supply air temperature**                                      | `sensor` | Temperature of air supplied to the building (°C)                                        |
+| **Ventilation**                                                 | `fan`    | Ventilation speed 1–5; off is away mode, which runs at the lowest speed                 |
+| **Outdoor air**                                                 | `sensor` | Temperature of incoming outdoor air (°C)                                                |
+| **Extract air**                                                 | `sensor` | Temperature of air extracted from the building (°C)                                     |
+| **Exhaust air**                                                 | `sensor` | Temperature of air exhausted outdoors (°C)                                              |
+| **Supply air**                                                  | `sensor` | Temperature of air supplied to the building (°C)                                        |
 | **Relative humidity**                                           | `sensor` | Indoor relative humidity (%)                                                            |
 | **Supply air temperature setting**                              | `number` | Target temperature of the supply air (°C)                                               |
 | **Boost timer**                                                 | `select` | Starts a boost of 30–120 minutes; 0 stops it (register map 2.9 or newer)                |
@@ -165,11 +167,11 @@ To show the readings in a list instead, use an entities card:
 type: entities
 title: Airfi Ventilation
 entities:
-  - entity: fan.airfi_fan
-  - entity: sensor.airfi_supply_air_temperature
-  - entity: sensor.airfi_extract_air_temperature
-  - entity: sensor.airfi_outdoor_air_temperature
-  - entity: sensor.airfi_relative_humidity
+  - entity: fan.airfi_model_60_l_ventilation
+  - entity: sensor.airfi_model_60_l_supply_air
+  - entity: sensor.airfi_model_60_l_extract_air
+  - entity: sensor.airfi_model_60_l_outdoor_air
+  - entity: sensor.airfi_model_60_l_relative_humidity
 ```
 
 ### Automations
@@ -204,7 +206,7 @@ automation:
     action:
       - action: fan.set_percentage
         target:
-          entity_id: fan.airfi_fan
+          entity_id: fan.airfi_model_60_l_ventilation
         data:
           percentage: 20
 ```
@@ -212,8 +214,8 @@ automation:
 ### More Use Cases
 
 - **Monitor indoor air quality** — track temperatures and humidity over time using Home Assistant's long-term statistics
-- **Away mode control** — automatically switch to low-speed away mode when everyone leaves home (via presence detection) and restore normal speed on return
-- **Dashboard monitoring** — display real-time ventilation status, temperatures, and humidity on Lovelace dashboards
+- **Away mode control** — turn the Ventilation fan off when everyone leaves home (with presence detection) to put the unit in away mode, and on again when someone returns
+- **Dashboard monitoring** — show the ventilation status, temperatures, and humidity on your dashboards
 - **Alert on problems** — get notified when the ventilation unit becomes unreachable or humidity rises above a threshold
 
 ## Update interval
@@ -243,8 +245,8 @@ If setup or a repair asks for the unit's Modbus ID, Home Assistant reached the u
 Entities show "Unavailable" when Home Assistant cannot reach or read the unit. If they do, or if they stop updating:
 
 1. Check that the ventilation unit is powered on and on the network
-2. The integration automatically attempts to rediscover the device if its IP changes (e.g., DHCP lease renewal)
-3. Review logs: **Settings** → **System** → **Logs**
+2. The integration automatically attempts to rediscover the device if its IP address changes, for example when the router hands out a new one
+3. Review logs: **Settings** > **System** > **Logs**
 4. Try reloading the integration
 
 ### Device Unreachable Repair
@@ -278,11 +280,11 @@ Add this to `configuration.yaml`, restart, and reproduce the issue.
 
 To remove the integration:
 
-1. Go to **Settings** → **Devices & Services**
-2. Find **Airfi**
-3. Click the three dots menu (⋮) and select **Delete**
+1. Go to **Settings** > **Devices & services** > **Airfi**.
+2. Open each unit's ⋮ menu and select **Delete**, ignored units included. This removes the unit's device and its entities.
+3. When you delete the last unit, Home Assistant asks whether to uninstall Airfi too: select **Uninstall**. If it does not ask, uninstall Airfi in the Marketplace. If you installed manually, delete `custom_components/airfi_home/` yourself.
 
-This removes the integration, its device, and all associated entities. No manual cleanup is needed — the integration does not create any files outside of Home Assistant's database.
+No other cleanup is needed: the integration does not create any files outside of Home Assistant's database.
 
 If you add the same unit again within 30 days, Home Assistant restores what you had set: the device's area and name, and each entity's ID, name, icon, and hidden or disabled state. History and automations then carry on as before.
 

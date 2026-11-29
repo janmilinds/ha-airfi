@@ -47,11 +47,11 @@ The integration creates one device with the following entities:
 
 ### Fan
 
-| Entity          | Description                  | Features                      |
-| --------------- | ---------------------------- | ----------------------------- |
-| **Ventilation** | Main ventilation fan control | 5 speed presets (1–5), on/off |
+| Entity          | Description                    | Features                                 |
+| --------------- | ------------------------------ | ---------------------------------------- |
+| **Ventilation** | Speed and at-home or away mode | 5 speeds (1–5); on = at home, off = away |
 
-Fan speed presets map directly to the ventilation unit's speed settings (1 = lowest, 5 = highest). Turning the fan off sets speed to 0; turning it on restores the previous speed or defaults to speed 1.
+The five speeds are the unit's own speed steps (1 = lowest, 5 = highest), shown as 20–100 %. The ventilation never stops: turning the fan off puts the unit in away mode, which runs it at the lowest speed. Turning it on returns the unit to at-home mode and the speed it had; setting a speed does the same.
 
 ### Controls
 
@@ -92,13 +92,13 @@ actions:
 
 ### Sensors
 
-| Entity                      | Device Class | Unit | State Class | Description                          |
-| --------------------------- | ------------ | ---- | ----------- | ------------------------------------ |
-| **Supply air temperature**  | temperature  | °C   | measurement | Air temperature after heat exchanger |
-| **Extract air temperature** | temperature  | °C   | measurement | Air drawn from rooms                 |
-| **Outdoor air temperature** | temperature  | °C   | measurement | Outside air intake                   |
-| **Exhaust air temperature** | temperature  | °C   | measurement | Air exhausted outside                |
-| **Humidity**                | humidity     | %    | measurement | Relative humidity                    |
+| Entity                | Device Class | Unit | State Class | Description                          |
+| --------------------- | ------------ | ---- | ----------- | ------------------------------------ |
+| **Supply air**        | temperature  | °C   | measurement | Air temperature after heat exchanger |
+| **Extract air**       | temperature  | °C   | measurement | Air drawn from rooms                 |
+| **Outdoor air**       | temperature  | °C   | measurement | Outside air intake                   |
+| **Exhaust air**       | temperature  | °C   | measurement | Air exhausted outside                |
+| **Relative humidity** | humidity     | %    | measurement | Relative humidity                    |
 
 All sensors report `measurement` state class, making them suitable for long-term statistics in Home Assistant.
 
