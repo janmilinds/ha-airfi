@@ -18,17 +18,17 @@ Airfi is a Home Assistant integration for **Airfi ventilation units** (heat reco
 - Home Assistant 2026.11 or newer
 - An Airfi ventilation unit connected to the same network as Home Assistant, with software on Modbus register map 2.0 or newer (not firmware 3.2.0)
 
-Airfi 1.0.0 is the last release for Home Assistant 2026.4 to 2026.10; there it installs through HACS as a custom
-repository.
+On Home Assistant 2026.4 to 2026.10, the last release that works is
+[Airfi 1.0.0](https://github.com/janmilinds/ha-airfi/releases/tag/v1.0.0), but it is not recommended: version 2.0.0
+moved the integration to a new domain, so a 1.x install has to be set up again later. Update Home Assistant first and
+install the current version instead.
 
 ## Installation
 
 ### Via the Marketplace (Recommended)
 
-Airfi is not in the Marketplace catalog, so add it as a custom repository:
-
-1. Select the button below. It opens this repository in the Marketplace of your Home Assistant instance and offers to
-   add it as a custom repository.
+1. Select the button below. It opens Airfi in the Marketplace of your Home Assistant instance; you can also find it
+   there under **Settings** > **Marketplace**.
 
    [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=janmilinds&repository=ha-airfi&category=integration)
 
@@ -64,10 +64,11 @@ long-term statistics, automations and dashboards carry on.
    its entries remain. Delete first: if the old unit is still there when the new one is added, the new entities get
    IDs ending in `_2`, and history and automations do not follow.
 4. **Install again:** when you delete the last unit, Home Assistant asks whether to uninstall Airfi too. Select
-   **Uninstall**; if it does not ask, open Airfi in the Marketplace and uninstall it there. Uninstalling also removes
-   Airfi from the Marketplace, so open it again with the button under [Installation](#via-the-marketplace-recommended),
-   download it, and restart Home Assistant. Uninstalling removes `custom_components/airfi/`. If you installed
-   manually, delete that folder yourself and extract `airfi_home.zip` into `custom_components/airfi_home/`.
+   **Uninstall**; if it does not ask, open Airfi in the Marketplace and uninstall it there. Uninstalling removes
+   `custom_components/airfi/`. Then open Airfi in the Marketplace again, for example with the button under
+   [Installation](#via-the-marketplace-recommended), download it, and restart Home Assistant. If you installed
+   manually, delete `custom_components/airfi/` yourself and extract `airfi_home.zip` into
+   `custom_components/airfi_home/`.
 5. **Add each unit again:** **Settings** > **Devices & services** > **Add integration** > **Airfi**. The search finds
    the unit at once; you can also select it under **Discovered** if Home Assistant already offers it there. **Give the
    unit the same name it had**: leave the name empty if its entity IDs start with `airfi_model_`, and type the custom
@@ -116,9 +117,11 @@ If an Airfi unit is found, you will see a list of discovered devices showing the
 If automatic discovery does not find your device, for example because the unit is on a different subnet, choose **Add device manually** and enter:
 
 - **IP address** — the IP address of your Airfi ventilation unit
-- **Serial Number** — the device serial number, digits only (found on the unit's type plate, or in the Airfi app or web interface)
+- **Serial Number** — the device serial number, digits only
 - **Model** — select your model from the dropdown list
 - **Name** — optional; left empty, the device is named Airfi and its model. The entity IDs are formed from this name, so when you add a unit again, give it the name it had before
+
+The type plate inside the unit shows both the serial number and the exact model. Both are also in the Airfi app, and in [Airfi Cloud](https://cloud.airfi.fi) if the unit is added there.
 
 Modbus TCP port 502 is used automatically. Select **Submit** to test the connection and complete setup. If Home Assistant finds the unit but the unit does not answer, it asks for the unit's [Modbus ID](./CONFIGURATION.md#modbus-id). Units found by Home Assistant are checked the same way.
 
@@ -223,6 +226,15 @@ automation:
 The integration reads the unit every 10 seconds, and there is nothing to configure after setup. To read the unit on your own schedule, see [Data update mechanism](./CONFIGURATION.md#data-update-mechanism).
 
 ## Troubleshooting
+
+### The unit is not found
+
+Home Assistant finds a unit by the announcements it sends to its own network, and the Airfi app finds it by the same
+announcements. So if the app on your phone shows the unit but Home Assistant does not find it, the phone and the unit
+are on the same network and Home Assistant is on another one, for example a different VLAN or subnet.
+
+- Connect Home Assistant to the unit's network, or let multicast through between the two networks
+- Or add the unit manually, which only needs Modbus TCP port 502 to reach the unit
 
 ### Connection Failed
 
