@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0](https://github.com/janmilinds/ha-airfi/compare/v2.0.0-beta.2...v2.0.0) (2026-11-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* **binary_sensor:** the Device connection binary sensor is removed; automations can trigger on the unit's entities becoming unavailable instead, and a unit set up with a 2.0.0 beta has the old entity deleted on its next start
+* the supply air temperature setting no longer has the supply_air_temperature attribute; read the measured supply air temperature from the Supply air sensor instead
+
+### 🎉 What's new
+
+* add an Airfi control panel dashboard card ([#117](https://github.com/janmilinds/ha-airfi/issues/117)) ([8be5c0f](https://github.com/janmilinds/ha-airfi/commit/8be5c0feb154af7a21bca8eb724b9d7357a7ea9d))
+* start a timed ventilation boost ([#115](https://github.com/janmilinds/ha-airfi/issues/115)) ([ebac737](https://github.com/janmilinds/ha-airfi/commit/ebac73712aa3d85a6d21dbc74d74d6aed9d217ce))
+
+
+### 🐛 Fixed
+
+* **binary_sensor:** remove the connectivity sensor, which never showed a lost connection ([#113](https://github.com/janmilinds/ha-airfi/issues/113)) ([dbee420](https://github.com/janmilinds/ha-airfi/commit/dbee42073a373a382f2a44ff8be85881f753cfbd))
+* **config-flow:** name a unit of an unknown model Airfi ([#116](https://github.com/janmilinds/ha-airfi/issues/116)) ([5b17b63](https://github.com/janmilinds/ha-airfi/commit/5b17b63b9dd0d8a1d030905444800bb8228fb019))
+* **coordinator:** close the unreachable repair when a reload reaches the unit ([#114](https://github.com/janmilinds/ha-airfi/issues/114)) ([fe93cf5](https://github.com/janmilinds/ha-airfi/commit/fe93cf5aa6c80ed97bbaa97d60e51ed36089e7ec))
+* **fan:** show the fan's off state as away mode ([#120](https://github.com/janmilinds/ha-airfi/issues/120)) ([387ee87](https://github.com/janmilinds/ha-airfi/commit/387ee87b718e2e15cb4ff7cb711d2c15fa9584f0))
+* remove state attributes that repeat other values or never change ([#111](https://github.com/janmilinds/ha-airfi/issues/111)) ([ebbd962](https://github.com/janmilinds/ha-airfi/commit/ebbd962220083308b1df3a7e88fdd03843d6ae13))
+
+
+### Documentation
+
+* rewrite the Quality Scale self-assessment and claim Gold ([#119](https://github.com/janmilinds/ha-airfi/issues/119)) ([dce5db8](https://github.com/janmilinds/ha-airfi/commit/dce5db80d3a352b610e837e2417977bd497dca31))
+
 ## [2.0.0-beta.2](https://github.com/janmilinds/ha-airfi/compare/v2.0.0-beta.1...v2.0.0-beta.2) (2026-11-28)
 
 
