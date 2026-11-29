@@ -92,13 +92,13 @@ actions:
 
 ### Sensors
 
-| Entity                      | Device Class | Unit | State Class | Description                          |
-| --------------------------- | ------------ | ---- | ----------- | ------------------------------------ |
-| **Supply air temperature**  | temperature  | °C   | measurement | Air temperature after heat exchanger |
-| **Extract air temperature** | temperature  | °C   | measurement | Air drawn from rooms                 |
-| **Outdoor air temperature** | temperature  | °C   | measurement | Outside air intake                   |
-| **Exhaust air temperature** | temperature  | °C   | measurement | Air exhausted outside                |
-| **Humidity**                | humidity     | %    | measurement | Relative humidity                    |
+| Entity                | Device Class | Unit | State Class | Description                          |
+| --------------------- | ------------ | ---- | ----------- | ------------------------------------ |
+| **Supply air**        | temperature  | °C   | measurement | Air temperature after heat exchanger |
+| **Extract air**       | temperature  | °C   | measurement | Air drawn from rooms                 |
+| **Outdoor air**       | temperature  | °C   | measurement | Outside air intake                   |
+| **Exhaust air**       | temperature  | °C   | measurement | Air exhausted outside                |
+| **Relative humidity** | humidity     | %    | measurement | Relative humidity                    |
 
 All sensors report `measurement` state class, making them suitable for long-term statistics in Home Assistant.
 
