@@ -154,14 +154,14 @@ The integration reads the unit every 10 seconds. There is no option for it; to r
 
 ### Fan
 
-- Fan: on/off state and speed percentage (mapped to device speed levels). Off sets the unit to away mode, which runs the ventilation at the lowest speed; on returns it to at-home mode and its previous speed
+- Ventilation: speeds 1–5, shown as 20–100 %. Off puts the unit in away mode, which runs the ventilation at the lowest speed and shows as **Away**; on returns it to at-home mode and its previous speed
 
 ### Sensors
 
-- Outdoor air temperature
-- Extract air temperature
-- Exhaust air temperature
-- Supply air temperature
+- Outdoor air
+- Extract air
+- Exhaust air
+- Supply air
 - Relative humidity
 
 ### Number

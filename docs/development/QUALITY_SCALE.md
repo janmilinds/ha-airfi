@@ -1,70 +1,52 @@
-# Integration Quality Scale — Airfi
+# Integration Quality Scale
 
-> Assessed against [Home Assistant Integration Quality Scale](https://developers.home-assistant.io/docs/core/integration-quality-scale).
-> Version: 1.0.0-beta.2 | Date: 2026-04-08
+Airfi measures itself against Home Assistant's [Integration Quality Scale](https://contributors.home-assistant.io/core/quality-scale/).
+The tier is a self-assessment: Home Assistant shows every custom integration as `custom` and checks none of this, so the
+assessment is only worth what its evidence is worth.
 
-## Bronze
+## Where the status lives
 
-- [ ] `action-setup` — N/A: no service actions defined (services.yaml empty)
-- [x] `appropriate-polling` — Fixed 10s `UPDATE_INTERVAL`, no option for it (`iot_class: local_polling`)
-- [x] `brands` — Brand icons in `brand/` (icon.png, dark_icon.png, @2x variants)
-- [x] `common-modules` — Shared code in `utils/`, `entity/base.py`, `coordinator/`
-- [x] `config-flow-test-coverage` — Full test coverage (36 tests in test_config_flow.py)
-- [x] `config-flow` — UI config flow with discovery, manual setup, reconfigure
-  - [x] Uses `data_description` in translations/en.json
-  - [x] `ConfigEntry.data` for connection; no options flow
-- [x] `dependency-transparency` — Single dependency: `pymodbus>=3.8.0,<4.0.0`
-- [ ] `docs-actions` — N/A: no service actions defined
-- [x] `docs-high-level-description` — GETTING_STARTED.md "What is Airfi?" section
-- [x] `docs-installation-instructions` — GETTING_STARTED.md: HACS + manual install steps
-- [x] `docs-removal-instructions` — GETTING_STARTED.md: "Removing the Integration" section
-- [ ] `entity-event-setup` — N/A: no event subscriptions (CoordinatorEntity handles lifecycle)
-- [x] `entity-unique-id` — `{serial}_{description.key}` in entity/base.py
-- [x] `has-entity-name` — `_attr_has_entity_name = True` in entity/base.py
-- [x] `runtime-data` — `AirfiData` dataclass stored as `entry.runtime_data`
-- [x] `test-before-configure` — Config flow calls `validate_connection()` before creating entry
-- [x] `test-before-setup` — `async_config_entry_first_refresh()` with `ConfigEntryNotReady` on failure
-- [x] `unique-config-entry` — Serial number as unique ID via `async_set_unique_id()`
+[`custom_components/airfi_home/quality_scale.yaml`](../../custom_components/airfi_home/quality_scale.yaml) lists every
+rule as `done`, `todo` or `exempt`, in the format Home Assistant Core uses. Each entry names its evidence: the file, the
+behavior or the documentation section that meets the rule, or why the rule does not apply. That file is the only
+place the status is kept; this page explains it.
 
-## Silver
+`manifest.json` → `quality_scale` states the tier reached. `tests/test_quality_scale.py` does what hassfest does for
+Core integrations and skips for custom ones: it fails when a rule is missing from the file, when an exemption gives no
+reason, or when a rule of the claimed tier or below is still `todo`.
 
-- [ ] `action-exceptions` — N/A: no service actions defined
-- [x] `config-entry-unloading` — `async_unload_entry()` calls `async_unload_platforms()`
-- [ ] `docs-configuration-parameters` — N/A: no options flow; CONFIGURATION.md documents the fixed update interval
-- [x] `docs-installation-parameters` — GETTING_STARTED.md: host, serial number, model
-- [x] `entity-unavailable` — CoordinatorEntity auto-marks unavailable on update failures
-- [x] `integration-owner` — `@janmilinds` in manifest.json codeowners
-- [x] `log-when-unavailable` — Coordinator logs connection loss + recovery with outage timing
-- [x] `parallel-updates` — each platform declares it: `0` on the read-only sensor platform, `1` on the platforms that write
-- [ ] `reauthentication-flow` — N/A: Modbus TCP has no authentication (see DECISIONS.md)
-- [x] `test-coverage` — Tests for all major modules (config flow, coordinator, API, entities, repairs)
+## Current tier: Gold
 
-## Gold
+| Tier     | Status     | Open rules                          |
+| -------- | ---------- | ----------------------------------- |
+| Bronze   | ⚠️ met¹    | `dependency-transparency`           |
+| Silver   | ✅ met     | —                                   |
+| Gold     | ✅ met     | —                                   |
+| Platinum | ❌ not yet | `async-dependency`, `strict-typing` |
 
-- [x] `devices` — DeviceInfo with manufacturer, model, serial, hw_version, sw_version
-- [x] `diagnostics` — diagnostics.py with `async_redact_data()` for CONF_HOST, CONF_SERIAL_NUMBER
-- [x] `discovery-update-info` — Coordinator rediscovers device IP and calls `async_update_entry()`
-- [x] `discovery` — UDP multicast discovery with two-stage scan (5s quick + 10s fallback)
-- [x] `docs-data-update` — CONFIGURATION.md: data update mechanism section
-- [x] `docs-examples` — GETTING_STARTED.md: dashboard card + 2 automation examples
-- [x] `docs-known-limitations` — CONFIGURATION.md: 5 documented limitations
-- [x] `docs-supported-devices` — CONFIGURATION.md: full model table (19 families)
-- [x] `docs-supported-functions` — CONFIGURATION.md: entity tables with device classes and features
-- [x] `docs-troubleshooting` — GETTING_STARTED.md: troubleshooting section (4 scenarios + debug logging)
-- [x] `docs-use-cases` — GETTING_STARTED.md: 4 use cases after automation examples
-- [ ] `dynamic-devices` — N/A: `integration_type: device`, single device per entry
-- [x] `entity-category` — Diagnostic entities use `EntityCategory.DIAGNOSTIC`, primary entities have none
-- [x] `entity-device-class` — temperature and humidity device classes used
-- [x] `entity-disabled-by-default` — 2 diagnostic entities disabled by default (firmware, modbus register)
-- [x] `entity-translations` — All entities use `translation_key`, translations in en/fi/pl/sv
-- [x] `exception-translations` — ConfigEntryNotReady and UpdateFailed use translation_domain/translation_key
-- [x] `icon-translations` — icons.json with per-entity icons, fan state-based icons
-- [x] `reconfiguration-flow` — `async_step_reconfigure()` with connection validation
-- [x] `repair-issues` — device_unreachable issue after 10 min outage, auto-deleted on recovery
-- [ ] `stale-devices` — N/A: single device per entry, device removed with config entry
+¹ The integration's own code meets every Bronze rule. `dependency-transparency` stays open because of
+[pymodbus](https://github.com/pymodbus-dev/pymodbus), the one library it uses: it is open source, on PyPI and tagged on
+GitHub, but its releases are uploaded by hand rather than built and published by a public CI pipeline, which the rule
+asks for. Only pymodbus can close this. The test lists it as the one known exception, and fails once the rule is met so
+that the exception is removed.
 
-## Platinum
+## Exemptions
 
-- [ ] `async-dependency` — pymodbus sync client with `asyncio.to_thread()` wrapper; native async not used
-- [ ] `inject-websession` — N/A: Modbus TCP, not HTTP
-- [ ] `strict-typing` — Not implemented (no py.typed marker)
+The rules marked `exempt` do not apply to an integration of this shape:
+
+- **No service actions, triggers or conditions**, so the rules about them and their documentation do not apply. Entity
+  commands still raise translated errors.
+- **No credentials.** Modbus TCP has none, so there is nothing to reauthenticate:
+  [decision record 20260407](decisions/20260407-reauthentication-not-applicable.md).
+- **No options**, so there are no configuration parameters to document.
+- **One unit per config entry, one device per unit.** Devices cannot appear or go stale within an entry; the device
+  goes with the entry.
+- **No HTTP**, so there is no web session to inject.
+
+## Updating the assessment
+
+1. Run the `ha-quality-review` skill against the branch.
+2. Change the rule's entry in `quality_scale.yaml`, with the evidence in its `comment`.
+3. Raise `quality_scale` in `manifest.json` only when every rule of the new tier is `done` or `exempt`;
+   `script/test` refuses anything else.
+4. Update the table above.
