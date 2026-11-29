@@ -10,10 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### ⚠ BREAKING CHANGES
 
-* **binary_sensor:** remove the connectivity sensor, which never showed a lost connection
-the Device connection binary sensor is removed; automations can trigger on the unit's entities becoming unavailable instead, and a unit set up with a 2.0.0 beta has the old entity deleted on its next start
-* remove state attributes that repeat other values or never change
-the supply air temperature setting no longer has the supply_air_temperature attribute; read the measured supply air temperature from the Supply air sensor instead
+* **binary_sensor:** the Device connection binary sensor is removed; automations can trigger on the unit's entities becoming unavailable instead, and a unit set up with a 2.0.0 beta has the old entity deleted on its next start
+* the supply air temperature setting no longer has the supply_air_temperature attribute; read the measured supply air temperature from the Supply air sensor instead
 
 ### 🎉 What's new
 
@@ -23,11 +21,11 @@ the supply air temperature setting no longer has the supply_air_temperature attr
 
 ### 🐛 Fixed
 
-* **binary_sensor:** remove the connectivity sensor, which never showed a lost connection ([ef9cb4c](https://github.com/janmilinds/ha-airfi/commit/ef9cb4c3af263ebd1e0a4a497dd66202b764c9ab))
+* **binary_sensor:** remove the connectivity sensor, which never showed a lost connection ([#113](https://github.com/janmilinds/ha-airfi/issues/113)) ([ef9cb4c](https://github.com/janmilinds/ha-airfi/commit/ef9cb4c3af263ebd1e0a4a497dd66202b764c9ab))
 * **config-flow:** name a unit of an unknown model Airfi ([#116](https://github.com/janmilinds/ha-airfi/issues/116)) ([6a54f0b](https://github.com/janmilinds/ha-airfi/commit/6a54f0bd097102192542ac045fa79bec86014f19))
 * **coordinator:** close the unreachable repair when a reload reaches the unit ([#114](https://github.com/janmilinds/ha-airfi/issues/114)) ([cbc35b4](https://github.com/janmilinds/ha-airfi/commit/cbc35b4a1af6878fc45007255ce589c2d98a7024))
 * **fan:** show the fan's off state as away mode ([#120](https://github.com/janmilinds/ha-airfi/issues/120)) ([954e4f8](https://github.com/janmilinds/ha-airfi/commit/954e4f83cc86bdc20d1aec068ebe11fe9141bbe3))
-* remove state attributes that repeat other values or never change ([3b34a75](https://github.com/janmilinds/ha-airfi/commit/3b34a756d51d8d1ec8c9a31f5456558394f06ef3))
+* remove state attributes that repeat other values or never change ([#111](https://github.com/janmilinds/ha-airfi/issues/111)) ([3b34a75](https://github.com/janmilinds/ha-airfi/commit/3b34a756d51d8d1ec8c9a31f5456558394f06ef3))
 
 
 ### Documentation
