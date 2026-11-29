@@ -70,8 +70,7 @@ place. The move takes a few steps:
 3. Delete each unit, ignored ones included: **Settings** > **Devices & services** > **Airfi** > ⋮ > **Delete**. When
    you delete the last one, Home Assistant asks whether to uninstall Airfi too: select **Uninstall**. If it does not
    ask, uninstall Airfi in the Marketplace.
-4. Uninstalling also removes Airfi from the Marketplace, so open it again with this button, download Airfi, and
-   restart Home Assistant.
+4. Open Airfi in the Marketplace again, for example with this button, download it, and restart Home Assistant.
 
    [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=janmilinds&repository=ha-airfi&category=integration)
 
@@ -92,11 +91,11 @@ icons, labels and hidden entities are set again. The full steps are in
 
 <!-- ha-marketplace:exclude-start -->
 
-Airfi is not in the Marketplace catalog, so the button below adds it as a custom repository first:
+Or open Airfi in the Marketplace straight from here:
 
 [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=janmilinds&repository=ha-airfi&category=integration)
 
-Airfi 1.0.0 is the last release for Home Assistant 2026.4 to 2026.10. There, install [HACS](https://hacs.xyz/) first, add this repository in HACS as a custom repository of the category **Integration**, download it, and restart Home Assistant.
+On Home Assistant 2026.4 to 2026.10, the last release that works is [Airfi 1.0.0](https://github.com/janmilinds/ha-airfi/releases/tag/v1.0.0), but it is not recommended: version 2.0.0 moved the integration to a new domain, so a 1.x install has to be set up again later. Update Home Assistant first and install the current version instead.
 
 <details>
 <summary><strong>Manual installation</strong></summary>
@@ -265,8 +264,8 @@ This project is licensed under the MIT License. See [LICENSE](LICENSE).
 
 [commits-shield]: https://img.shields.io/github/commit-activity/y/janmilinds/ha-airfi.svg?style=for-the-badge
 [commits]: https://github.com/janmilinds/ha-airfi/commits/main
-[hacs]: https://github.com/hacs/integration
-[hacsbadge]: https://img.shields.io/badge/HACS-Custom-orange.svg?style=for-the-badge
+[hacs]: https://github.com/hacs/default
+[hacsbadge]: https://img.shields.io/badge/HACS-Default-41BDF5.svg?style=for-the-badge
 [license-shield]: https://img.shields.io/github/license/janmilinds/ha-airfi.svg?style=for-the-badge
 [maintenance-shield]: https://img.shields.io/badge/maintainer-%40janmilinds-blue.svg?style=for-the-badge
 [releases-shield]: https://img.shields.io/github/release/janmilinds/ha-airfi.svg?style=for-the-badge
