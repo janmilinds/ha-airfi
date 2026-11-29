@@ -117,9 +117,11 @@ If an Airfi unit is found, you will see a list of discovered devices showing the
 If automatic discovery does not find your device, for example because the unit is on a different subnet, choose **Add device manually** and enter:
 
 - **IP address** — the IP address of your Airfi ventilation unit
-- **Serial Number** — the device serial number, digits only (found on the unit's type plate, or in the Airfi app or web interface)
+- **Serial Number** — the device serial number, digits only
 - **Model** — select your model from the dropdown list
 - **Name** — optional; left empty, the device is named Airfi and its model. The entity IDs are formed from this name, so when you add a unit again, give it the name it had before
+
+The type plate inside the unit shows both the serial number and the exact model. Both are also in the Airfi app, and in [Airfi Cloud](https://cloud.airfi.fi) if the unit is added there.
 
 Modbus TCP port 502 is used automatically. Select **Submit** to test the connection and complete setup. If Home Assistant finds the unit but the unit does not answer, it asks for the unit's [Modbus ID](./CONFIGURATION.md#modbus-id). Units found by Home Assistant are checked the same way.
 
@@ -224,6 +226,15 @@ automation:
 The integration reads the unit every 10 seconds, and there is nothing to configure after setup. To read the unit on your own schedule, see [Data update mechanism](./CONFIGURATION.md#data-update-mechanism).
 
 ## Troubleshooting
+
+### The unit is not found
+
+Home Assistant finds a unit by the announcements it sends to its own network, and the Airfi app finds it by the same
+announcements. So if the app on your phone shows the unit but Home Assistant does not find it, the phone and the unit
+are on the same network and Home Assistant is on another one, for example a different VLAN or subnet.
+
+- Connect Home Assistant to the unit's network, or let multicast through between the two networks
+- Or add the unit manually, which only needs Modbus TCP port 502 to reach the unit
 
 ### Connection Failed
 

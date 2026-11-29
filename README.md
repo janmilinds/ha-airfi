@@ -139,6 +139,8 @@ If the search finds nothing, or you choose to, add the unit manually with:
 - Model
 - Name (optional; Airfi and the model when left empty)
 
+The type plate inside the unit shows the serial number and the exact model. Both are also in the Airfi app, and in [Airfi Cloud](https://cloud.airfi.fi) if the unit is added there.
+
 If Home Assistant finds the unit but it does not answer, setup asks for the unit's [Modbus ID](docs/user/CONFIGURATION.md#modbus-id), which is almost always 1. Units found by Home Assistant are checked the same way.
 
 ### Reconfigure
@@ -232,6 +234,7 @@ a repair issue for the integration. The repair flow lets you:
 - Check that the unit is reachable on your network, on Modbus TCP port `502`
 - Entities that show **Unavailable** mean Home Assistant cannot reach or read the unit
 - If units are not found, check that multicast reaches Home Assistant on your network
+- If the Airfi app shows the unit but Home Assistant does not find it, your phone and the unit are on the same network and Home Assistant is on another one: connect Home Assistant to that network, let multicast through between the two, or add the unit manually
 - Download diagnostics from **Settings** > **Devices & services** > **Airfi** for a closer look
 
 Enable debug logging in [config/configuration.yaml](config/configuration.yaml):
