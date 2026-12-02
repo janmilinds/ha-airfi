@@ -18,6 +18,7 @@ _MODBUS_DUMP_LOGGER = LOGGER.getChild("modbus")
 
 _DEVICE_LOCKS: weakref.WeakValueDictionary[tuple[str, int], asyncio.Lock] = weakref.WeakValueDictionary()
 
+DEVICE_LOCK_TIMEOUT_SECONDS = 10
 MODBUS_READ_LIMIT = 30
 
 type RegisterType = Literal["holding", "input"]
@@ -163,9 +164,16 @@ class AirfiApiClient:
         """Open a connection to the unit once no other client is connected to its address, and close it afterwards.
 
         Raises:
-            AirfiApiClientConnectionError: If the connection cannot be opened.
+            AirfiApiClientConnectionError: If another connection holds the address too long, or this one cannot open.
         """
-        async with _device_lock_for(self._host, self._port):
+        lock = _device_lock_for(self._host, self._port)
+        try:
+            async with asyncio.timeout(DEVICE_LOCK_TIMEOUT_SECONDS):
+                await lock.acquire()
+        except TimeoutError as exception:
+            msg = f"Timeout while another connection to {self._host}:{self._port} held the device"
+            raise AirfiApiClientConnectionError(msg) from exception
+        try:
             client = AsyncModbusTcpClient(
                 self._host,
                 port=self._port,
@@ -180,6 +188,8 @@ class AirfiApiClient:
                 yield client
             finally:
                 client.close()
+        finally:
+            lock.release()
 
     async def _async_read(
         self, client: AsyncModbusTcpClient, register_type: RegisterType, start_address: int, length: int

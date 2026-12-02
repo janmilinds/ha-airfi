@@ -361,6 +361,25 @@ async def test_request_cancelled_while_waiting_for_the_unit_never_reaches_it(uni
     unit.connection.write_register.assert_awaited_once_with(12, 1, device_id=1)
 
 
+@pytest.mark.unit
+async def test_request_held_up_too_long_by_another_connection_is_never_sent(
+    unit: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A write that cannot get its turn in time fails as unreachable, not as a wrong Modbus ID, and is not sent later."""
+    monkeypatch.setattr("custom_components.airfi_home.api.client.DEVICE_LOCK_TIMEOUT_SECONDS", 0.01)
+    release = _blocking_unit(unit, [])
+    write = asyncio.create_task(_client().async_write_holding_register(address=12, value=1))
+    await asyncio.sleep(0)
+
+    with pytest.raises(AirfiApiClientConnectionError, match="held the device") as exc_info:
+        await _client().async_write_holding_register(address=12, value=2)
+    release.set()
+    await write
+
+    assert not isinstance(exc_info.value, AirfiApiClientNoResponseError)
+    unit.connection.write_register.assert_awaited_once_with(12, 1, device_id=1)
+
+
 # ---------------------------------------------------------------------------
 # Against a Modbus TCP server on the loopback interface
 # ---------------------------------------------------------------------------

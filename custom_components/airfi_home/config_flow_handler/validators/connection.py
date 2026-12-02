@@ -15,7 +15,8 @@ async def validate_connection(hass: HomeAssistant, host: str, unit_id: int) -> N
     """
     Check that a unit this integration supports answers at the address, to this Modbus ID.
 
-    The request is sent once, so a unit that does not answer is reported within the client's timeout.
+    The request is sent once, so a unit that does not answer is reported within the client's timeout, once no other
+    connection to the address holds it up.
 
     Raises:
         AirfiApiClientConnectionError: If no connection opens at the address.
