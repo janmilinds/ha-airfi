@@ -2,7 +2,7 @@
 # These are installed by Home Assistant when the integration is loaded
 # See custom_components/airfi_home/manifest.json for the authoritative list
 
-pymodbus>=3.8.0,<4.0.0
+pymodbus>=3.10.0,<4.0.0
 
 # Note: Home Assistant core dependencies are already available
 # Only list additional packages your integration needs

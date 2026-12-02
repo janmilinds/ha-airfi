@@ -278,7 +278,7 @@ The integration polls the ventilation unit via Modbus TCP every 10 seconds. The 
 - **Input registers** — Sensor values (temperatures, humidity, device status)
 - **Holding registers** — Configuration state (fan speed, operating mode)
 
-All entity states are updated together in a single coordinator cycle. The poll is synchronous Modbus TCP executed in an executor thread to avoid blocking the Home Assistant event loop.
+All entity states are updated together in a single coordinator cycle. Each poll opens one Modbus TCP connection, reads every register and closes it again, so the Airfi app or a building automation system can reach the unit in between. A poll and a change made in Home Assistant never use the unit at the same time; one waits for the other.
 
 **Reading the unit on your own schedule:** turn off the fixed polling and refresh the unit from an automation instead.
 
@@ -307,7 +307,6 @@ Home Assistant's [custom polling interval guide](https://www.home-assistant.io/c
 - **Boost at high fan settings** — A boost multiplies the fan speeds of the current speed step by the boost increase. If either fan would go above 100 %, the unit does not boost at all and the fans keep their speed. Whether that happens depends on the fan settings of the unit's speed steps: with a boost increase of 50 %, any step whose fan setting is above about 66 % is affected. If a boost seems to do nothing, lower the **Boost increase** or use a lower speed.
 - **Local network only** — Modbus TCP requires direct network access; remote access needs a VPN or similar solution.
 - **Static IP and discovery** — Home Assistant recognises the first unit when it requests an IP address from your router, so a unit with a static IP address may not be offered under **Discovered**. Add it from **Add integration**; the search finds it without the IP address.
-- **Synchronous Modbus** — The pymodbus library uses synchronous calls run in an executor thread. On an unstable connection, a poll can briefly delay the next one.
 - **No authentication** — Modbus TCP has no built-in security. Ensure the ventilation unit is on a trusted network.
 
 ## Related Documentation
