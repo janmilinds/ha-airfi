@@ -109,7 +109,8 @@ and distributes updates to all entities. It is organized as a package with separ
 
 Handles all communication with the Airfi ventilation unit via Modbus TCP. Implements:
 
-- Synchronous pymodbus calls run via `hass.async_add_executor_job()`
+- pymodbus's asyncio client, one connection per poll or write, never two to the same address at once (a lock keyed
+  by the address, shared with the config flow's and repair flow's connection checks)
 - Modbus register reading (holding registers for config, input registers for sensors)
 - Modbus register writing (fan speed, settings)
 - Connection management and error translation to custom exceptions

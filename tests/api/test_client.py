@@ -1,13 +1,14 @@
 """Test the Airfi API client."""
 
 import asyncio
-from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
-import threading
-from unittest.mock import AsyncMock, MagicMock, patch
+from collections.abc import AsyncGenerator, Awaitable, Callable
+import socket
+import struct
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, call
 import weakref
 
-from pymodbus.exceptions import ConnectionException, ModbusIOException
+from pymodbus.exceptions import ConnectionException, ModbusIOException, ParameterException
 import pytest
 
 from custom_components.airfi_home.api.client import (
@@ -16,19 +17,48 @@ from custom_components.airfi_home.api.client import (
     AirfiApiClientError,
     AirfiApiClientModbusError,
     AirfiApiClientNoResponseError,
-    _device_lock_for,
 )
 from custom_components.airfi_home.utils import version_string, version_tuple
+
+HOLDING = list(range(100, 159))
+INPUTS = [100, 381, 270, *range(4, 43)]
+
+type Request = Callable[[AirfiApiClient], Awaitable[object]]
 
 
 @pytest.fixture(autouse=True)
 def isolated_device_locks(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Give each test its own lock table, so a thread a failed test left blocked cannot hold back the next one."""
+    """Give each test its own lock table, so a lock bound to an earlier test's event loop is never reused."""
     monkeypatch.setattr("custom_components.airfi_home.api.client._DEVICE_LOCKS", weakref.WeakValueDictionary())
 
 
+@pytest.fixture
+def unit(modbus_unit: SimpleNamespace) -> SimpleNamespace:
+    """The patched unit, holding registers whose values differ, so a read from the wrong address shows."""
+    modbus_unit.input_registers = INPUTS
+    modbus_unit.holding_registers = HOLDING
+    return modbus_unit
+
+
+def _client(host: str = "192.168.1.10") -> AirfiApiClient:
+    return AirfiApiClient(host=host, port=502)
+
+
+async def _poll(client: AirfiApiClient) -> object:
+    client.set_register_profile(input_register_length=42, holding_register_length=59)
+    return await client.async_get_data()
+
+
+async def _lookup(client: AirfiApiClient) -> object:
+    return await client.async_get_lookup_registers()
+
+
+async def _write(client: AirfiApiClient) -> object:
+    return await client.async_write_holding_register(address=1, value=3)
+
+
 # ---------------------------------------------------------------------------
-# Module-level helpers
+# Version helpers
 # ---------------------------------------------------------------------------
 
 
@@ -51,965 +81,342 @@ def test_as_version_tuple(value: int, expected: tuple[int, int, int]) -> None:
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize(
-    ("value", "expected"),
-    [
-        (270, "2.7.0"),
-        (381, "3.8.1"),
-        (5, "5.0.0"),
-    ],
-)
+@pytest.mark.parametrize(("value", "expected"), [(270, "2.7.0"), (381, "3.8.1"), (5, "5.0.0")])
 def test_as_version_string(value: int, expected: str) -> None:
     """Test version string conversion from register values."""
     assert version_string(value) == expected
 
 
 # ---------------------------------------------------------------------------
-# async_get_data (cached profile)
+# Reading
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.unit
-async def test_async_get_data_uses_cached_register_profile() -> None:
-    """Test that polling skips lookup reads when the register profile is cached."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
-    client.set_register_profile(
-        firmware_version="3.8.1",
-        modbus_register_version="3.0.0",
-        input_register_length=42,
-        holding_register_length=59,
-    )
+async def test_poll_reads_every_register_over_one_connection(unit: SimpleNamespace) -> None:
+    """A poll reads the registers the profile names, in requests of at most 30, and reports the live versions."""
+    result = await _poll(_client())
 
-    holding = [1] * 59
-    inputs = [0, 381, 300] + [0] * 39
-    with (
-        patch.object(client, "_async_read_registers", new=AsyncMock()) as lookup_mock,
-        patch.object(
-            client,
-            "_async_read_all_registers",
-            new=AsyncMock(return_value=(holding, inputs)),
-        ),
-    ):
-        result = await client.async_get_data()
-
-    lookup_mock.assert_not_awaited()
-    assert result["firmware_version"] == "3.8.1"
-    assert result["modbus_register_version"] == "3.0.0"
+    assert result == {
+        "firmware_version": "3.8.1",
+        "modbus_register_version": "2.7.0",
+        "holding_registers": HOLDING,
+        "input_registers": INPUTS,
+    }
+    unit.connection.connect.assert_awaited_once()
+    unit.connection.close.assert_called_once()
+    assert unit.connection.read_holding_registers.call_args_list == [
+        call(1, count=30, device_id=1),
+        call(31, count=29, device_id=1),
+    ]
+    assert unit.connection.read_input_registers.call_args_list == [
+        call(1, count=30, device_id=1),
+        call(31, count=12, device_id=1),
+    ]
 
 
 @pytest.mark.unit
-async def test_async_get_data_builds_register_profile_once() -> None:
-    """Test that lookup registers are read only once when building the cache."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
+async def test_poll_before_the_profile_is_set_is_refused(unit: SimpleNamespace) -> None:
+    """Without the register counts from setup, a poll does not guess them and opens no connection."""
+    with pytest.raises(AirfiApiClientError, match="register profile"):
+        await _client().async_get_data()
 
-    holding_1 = [1] * 59
-    inputs_1 = [0, 381, 300] + [0] * 39
-    holding_2 = [3] * 59
-    inputs_2 = [0, 381, 300] + [0] * 39
-    with (
-        patch.object(
-            client,
-            "_async_read_registers",
-            new=AsyncMock(return_value=[0, 381, 300]),
-        ) as lookup_mock,
-        patch.object(
-            client,
-            "_async_read_all_registers",
-            new=AsyncMock(
-                side_effect=[
-                    (holding_1, inputs_1),
-                    (holding_2, inputs_2),
-                ]
-            ),
-        ),
-    ):
-        first_result = await client.async_get_data()
-        second_result = await client.async_get_data()
-
-    lookup_mock.assert_awaited_once()
-    assert first_result["firmware_version"] == "3.8.1"
-    assert first_result["modbus_register_version"] == "3.0.0"
-    assert second_result["firmware_version"] == "3.8.1"
-    assert second_result["modbus_register_version"] == "3.0.0"
+    unit.factory.assert_not_called()
 
 
 @pytest.mark.unit
-async def test_async_get_data_reads_modbus_version_live() -> None:
-    """Test that modbus_register_version is read live from input_registers[2].
+async def test_lookup_registers_are_the_first_three_input_registers(unit: SimpleNamespace) -> None:
+    """The setup check reads input registers 1 to 3 and closes the connection."""
+    assert await _client().async_get_lookup_registers() == INPUTS[:3]
 
-    Even though the cached profile says "3.0.0", the live register value
-    should take precedence so runtime changes are detected.
-    """
-    client = AirfiApiClient(host="192.168.1.10", port=502)
-    client.set_register_profile(
-        firmware_version="3.8.1",
-        modbus_register_version="3.0.0",
-        input_register_length=42,
-        holding_register_length=59,
-    )
+    unit.connection.read_input_registers.assert_awaited_once_with(1, count=3, device_id=1)
+    unit.connection.close.assert_called_once()
 
-    holding = [1] * 59
-    # input_registers[2]=270 → modbus "2.7.0" (changed at runtime)
-    inputs = [0, 381, 270] + [0] * 39
-    with patch.object(
-        client,
-        "_async_read_all_registers",
-        new=AsyncMock(return_value=(holding, inputs)),
-    ):
-        result = await client.async_get_data()
 
-    assert result["modbus_register_version"] == "2.7.0"
+@pytest.mark.unit
+async def test_requests_go_to_the_clients_address_and_modbus_id(unit: SimpleNamespace) -> None:
+    """Every connection uses the client's address and settings, and every request its Modbus ID."""
+    unit.modbus_id = 5
+    client = AirfiApiClient(host="192.168.1.10", port=502, unit_id=5, retries=0)
+
+    await client.async_get_lookup_registers()
+    await client.async_write_holding_register(address=1, value=3)
+
+    unit.factory.assert_called_with("192.168.1.10", port=502, timeout=2.0, retries=0, reconnect_delay=0)
+    unit.connection.read_input_registers.assert_awaited_once_with(1, count=3, device_id=5)
+    unit.connection.write_register.assert_awaited_once_with(1, 3, device_id=5)
+
+
+@pytest.mark.unit
+async def test_update_host_moves_the_next_connection(unit: SimpleNamespace) -> None:
+    """After rediscovery, the next connection goes to the new address."""
+    client = _client()
+    client.update_host("10.0.0.1")
+
+    await client.async_get_lookup_registers()
+
+    assert unit.factory.call_args.args == ("10.0.0.1",)
 
 
 # ---------------------------------------------------------------------------
-# _async_read_chunk (actual Modbus reads)
+# Writing
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.unit
-async def test_read_chunk_input_registers() -> None:
-    """Test that _async_read_chunk reads input registers correctly."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
+async def test_write_sends_the_register_and_value(unit: SimpleNamespace) -> None:
+    """A write reaches the register it names and closes its connection."""
+    await _client().async_write_holding_register(address=12, value=1)
 
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        mock_instance = mock_tcp_client.return_value
-        mock_instance.connect.return_value = True
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
-        mock_response.registers = [10, 20, 30]
-        mock_instance.read_input_registers.return_value = mock_response
-
-        result = await client._async_read_chunk(1, 3, "input")  # noqa: SLF001
-
-    assert result == [10, 20, 30]
-    mock_instance.read_input_registers.assert_called_once_with(1, count=3, device_id=1)
-    mock_instance.close.assert_called_once()
+    unit.connection.write_register.assert_awaited_once_with(12, 1, device_id=1)
+    unit.connection.close.assert_called_once()
 
 
 @pytest.mark.unit
-async def test_read_chunk_holding_registers() -> None:
-    """Test that _async_read_chunk reads holding registers correctly."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
+async def test_write_refused_by_the_unit_is_a_modbus_error(unit: SimpleNamespace) -> None:
+    """A Modbus exception response to a write is a protocol error, not an unreachable unit."""
+    unit.connection.write_register.return_value = MagicMock(isError=MagicMock(return_value=True))
 
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        mock_instance = mock_tcp_client.return_value
-        mock_instance.connect.return_value = True
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
-        mock_response.registers = [1, 2, 3, 4, 5]
-        mock_instance.read_holding_registers.return_value = mock_response
-
-        result = await client._async_read_chunk(1, 5, "holding")  # noqa: SLF001
-
-    assert result == [1, 2, 3, 4, 5]
-    mock_instance.read_holding_registers.assert_called_once_with(1, count=5, device_id=1)
-
-
-@pytest.mark.unit
-async def test_read_chunk_connection_failure() -> None:
-    """Test that failed TCP connection raises AirfiApiClientConnectionError."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
-
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        mock_instance = mock_tcp_client.return_value
-        mock_instance.connect.return_value = False
-
-        with pytest.raises(AirfiApiClientConnectionError, match="Unable to connect"):
-            await client._async_read_chunk(1, 3, "input")  # noqa: SLF001
-
-
-@pytest.mark.unit
-async def test_read_chunk_modbus_error_response() -> None:
-    """Test that Modbus error response raises AirfiApiClientModbusError."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
-
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        mock_instance = mock_tcp_client.return_value
-        mock_instance.connect.return_value = True
-        mock_response = MagicMock()
-        mock_response.isError.return_value = True
-        mock_instance.read_input_registers.return_value = mock_response
-
-        with pytest.raises(AirfiApiClientModbusError, match="Modbus read error"):
-            await client._async_read_chunk(1, 3, "input")  # noqa: SLF001
-
-
-@pytest.mark.unit
-async def test_read_chunk_unexpected_response_length() -> None:
-    """Test that mismatched register count raises AirfiApiClientModbusError."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
-
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        mock_instance = mock_tcp_client.return_value
-        mock_instance.connect.return_value = True
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
-        mock_response.registers = [1, 2]  # Expected 3
-        mock_instance.read_input_registers.return_value = mock_response
-
-        with pytest.raises(AirfiApiClientModbusError, match="Unexpected Modbus response length"):
-            await client._async_read_chunk(1, 3, "input")  # noqa: SLF001
-
-
-@pytest.mark.unit
-async def test_read_chunk_unexpected_exception() -> None:
-    """Test that unexpected exceptions are wrapped in AirfiApiClientError."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
-
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        mock_instance = mock_tcp_client.return_value
-        mock_instance.connect.side_effect = OSError("unexpected")
-
-        with pytest.raises(AirfiApiClientError, match="Unexpected Modbus read failure"):
-            await client._async_read_chunk(1, 3, "input")  # noqa: SLF001
+    with pytest.raises(AirfiApiClientModbusError, match="Modbus write error"):
+        await _client().async_write_holding_register(address=1, value=3)
 
 
 # ---------------------------------------------------------------------------
-# _async_read_registers (chunking)
+# Failures
 # ---------------------------------------------------------------------------
 
-
-@pytest.mark.unit
-async def test_read_registers_chunks_large_reads() -> None:
-    """Test that reads larger than MODBUS_READ_LIMIT are chunked correctly."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
-
-    # 42 registers → 2 chunks: 30 + 12
-    with patch.object(
-        client,
-        "_async_read_chunk",
-        new=AsyncMock(side_effect=[[1] * 30, [2] * 12]),
-    ) as mock_chunk:
-        result = await client._async_read_registers(1, 42, "input")  # noqa: SLF001
-
-    assert len(result) == 42
-    assert mock_chunk.await_count == 2
-    mock_chunk.assert_any_await(1, 30, "input")
-    mock_chunk.assert_any_await(31, 12, "input")
-
-
-# ---------------------------------------------------------------------------
-# _async_read_all_registers (single-connection batched reads)
-# ---------------------------------------------------------------------------
+REQUESTS = [
+    pytest.param(_poll, "read_holding_registers", id="poll"),
+    pytest.param(_lookup, "read_input_registers", id="lookup"),
+    pytest.param(_write, "write_register", id="write"),
+]
 
 
 @pytest.mark.unit
-async def test_read_all_registers_success() -> None:
-    """Test that _async_read_all_registers reads holding and input in one connection."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
+@pytest.mark.parametrize(("request_unit", "method"), REQUESTS)
+async def test_connection_that_does_not_open_is_unreachable(
+    unit: SimpleNamespace, request_unit: Request, method: str
+) -> None:
+    """A unit that does not take the connection is unreachable, and nothing is sent."""
+    unit.connection.connect.return_value = False
 
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        mock_instance = mock_tcp_client.return_value
-        mock_instance.connect.return_value = True
+    with pytest.raises(AirfiApiClientConnectionError, match="Unable to connect") as exc_info:
+        await request_unit(_client())
 
-        holding_resp = MagicMock()
-        holding_resp.isError.return_value = False
-        holding_resp.registers = list(range(12))
-
-        input_resp = MagicMock()
-        input_resp.isError.return_value = False
-        input_resp.registers = list(range(10))
-
-        mock_instance.read_holding_registers.return_value = holding_resp
-        mock_instance.read_input_registers.return_value = input_resp
-
-        holding, inputs = await client._async_read_all_registers(  # noqa: SLF001
-            input_length=10, holding_length=12
-        )
-
-    assert holding == list(range(12))
-    assert inputs == list(range(10))
-    mock_instance.close.assert_called_once()
-
-
-@pytest.mark.unit
-async def test_read_all_registers_connection_failure() -> None:
-    """Test that connection failure raises AirfiApiClientConnectionError."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
-
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        mock_instance = mock_tcp_client.return_value
-        mock_instance.connect.return_value = False
-
-        with pytest.raises(AirfiApiClientConnectionError, match="Unable to connect"):
-            await client._async_read_all_registers(  # noqa: SLF001
-                input_length=10, holding_length=12
-            )
-
-
-@pytest.mark.unit
-async def test_read_all_registers_modbus_error() -> None:
-    """Test that Modbus error in holding read raises AirfiApiClientModbusError."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
-
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        mock_instance = mock_tcp_client.return_value
-        mock_instance.connect.return_value = True
-
-        error_resp = MagicMock()
-        error_resp.isError.return_value = True
-        mock_instance.read_holding_registers.return_value = error_resp
-
-        with pytest.raises(AirfiApiClientModbusError, match="Modbus read error"):
-            await client._async_read_all_registers(  # noqa: SLF001
-                input_length=10, holding_length=12
-            )
-
-
-@pytest.mark.unit
-async def test_read_all_registers_unexpected_response_length() -> None:
-    """Test that mismatched register count in input read raises AirfiApiClientModbusError."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
-
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        mock_instance = mock_tcp_client.return_value
-        mock_instance.connect.return_value = True
-
-        holding_resp = MagicMock()
-        holding_resp.isError.return_value = False
-        holding_resp.registers = list(range(12))
-        mock_instance.read_holding_registers.return_value = holding_resp
-
-        bad_input_resp = MagicMock()
-        bad_input_resp.isError.return_value = False
-        bad_input_resp.registers = [1, 2]  # Expected 10
-        mock_instance.read_input_registers.return_value = bad_input_resp
-
-        with pytest.raises(AirfiApiClientModbusError, match="Unexpected Modbus response length"):
-            await client._async_read_all_registers(  # noqa: SLF001
-                input_length=10, holding_length=12
-            )
-
-
-@pytest.mark.unit
-async def test_read_all_registers_timeout() -> None:
-    """Test that timeout raises AirfiApiClientConnectionError."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
-
-    with (
-        patch("asyncio.to_thread", new=AsyncMock(side_effect=TimeoutError("timed out"))),
-        pytest.raises(AirfiApiClientConnectionError, match="Timeout"),
-    ):
-        await client._async_read_all_registers(  # noqa: SLF001
-            input_length=10, holding_length=12
-        )
-
-
-@pytest.mark.unit
-async def test_read_all_registers_unexpected_exception() -> None:
-    """Test that unexpected exceptions are wrapped in AirfiApiClientError."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
-
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        mock_instance = mock_tcp_client.return_value
-        mock_instance.connect.side_effect = RuntimeError("unexpected")
-
-        with pytest.raises(AirfiApiClientError, match="Unexpected Modbus read failure"):
-            await client._async_read_all_registers(  # noqa: SLF001
-                input_length=10, holding_length=12
-            )
-
-
-@pytest.mark.unit
-async def test_read_all_registers_chunks_large_reads() -> None:
-    """Test that reads larger than MODBUS_READ_LIMIT are properly chunked."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
-
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        mock_instance = mock_tcp_client.return_value
-        mock_instance.connect.return_value = True
-
-        # 42 input registers → 2 chunks (30 + 12)
-        input_resp_1 = MagicMock()
-        input_resp_1.isError.return_value = False
-        input_resp_1.registers = list(range(30))
-        input_resp_2 = MagicMock()
-        input_resp_2.isError.return_value = False
-        input_resp_2.registers = list(range(12))
-
-        # 12 holding registers → 1 chunk
-        holding_resp = MagicMock()
-        holding_resp.isError.return_value = False
-        holding_resp.registers = list(range(12))
-
-        mock_instance.read_holding_registers.return_value = holding_resp
-        mock_instance.read_input_registers.side_effect = [input_resp_1, input_resp_2]
-
-        holding, inputs = await client._async_read_all_registers(  # noqa: SLF001
-            input_length=42, holding_length=12
-        )
-
-    assert len(inputs) == 42
-    assert len(holding) == 12
-    assert mock_instance.read_input_registers.call_count == 2
-
-
-# ---------------------------------------------------------------------------
-# async_write_holding_register
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.unit
-async def test_async_write_holding_register_calls_modbus_write() -> None:
-    """Test that async_write_holding_register writes the correct register and value."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
-
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        mock_instance = mock_tcp_client.return_value
-        mock_instance.connect.return_value = True
-        mock_instance.write_register.return_value = MagicMock(isError=MagicMock(return_value=False))
-
-        await client.async_write_holding_register(address=1, value=3)
-
-    mock_instance.write_register.assert_called_once_with(1, 3, device_id=1)
-    mock_instance.close.assert_called_once()
-
-
-@pytest.mark.unit
-async def test_async_write_holding_register_raises_connection_error_on_tcp_failure() -> None:
-    """Test that a failed TCP connection raises AirfiApiClientConnectionError."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
-
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        mock_instance = mock_tcp_client.return_value
-        mock_instance.connect.return_value = False
-
-        with pytest.raises(AirfiApiClientConnectionError):
-            await client.async_write_holding_register(address=1, value=3)
-
-
-@pytest.mark.unit
-async def test_async_write_holding_register_raises_modbus_error_on_error_response() -> None:
-    """Test that a Modbus error response raises AirfiApiClientModbusError."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
-
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        mock_instance = mock_tcp_client.return_value
-        mock_instance.connect.return_value = True
-        mock_instance.write_register.return_value = MagicMock(isError=MagicMock(return_value=True))
-
-        with pytest.raises(AirfiApiClientModbusError):
-            await client.async_write_holding_register(address=1, value=3)
+    assert not isinstance(exc_info.value, AirfiApiClientNoResponseError)
+    getattr(unit.connection, method).assert_not_awaited()
+    unit.connection.close.assert_called_once()
 
 
 @pytest.mark.unit
 @pytest.mark.parametrize(
     "error",
-    [ModbusIOException("No response received after 3 retries"), ConnectionException("connection lost")],
+    [
+        pytest.param(ModbusIOException("No response received after 3 retries"), id="timeout"),
+        pytest.param(ConnectionException("connection reset"), id="reset-by-unit"),
+    ],
 )
-async def test_async_write_holding_register_raises_no_response_when_unit_does_not_answer(
-    error: Exception,
+@pytest.mark.parametrize(("request_unit", "method"), REQUESTS)
+async def test_request_without_an_answer_is_no_response(
+    unit: SimpleNamespace, request_unit: Request, method: str, error: Exception
 ) -> None:
-    """Test that a unit that takes the connection but never answers the write counts as unreachable."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
+    """A unit that takes the connection but times out or resets it instead of answering does not answer."""
+    getattr(unit.connection, method).side_effect = error
 
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        mock_instance = mock_tcp_client.return_value
-        mock_instance.connect.return_value = True
-        mock_instance.write_register.side_effect = error
+    with pytest.raises(AirfiApiClientNoResponseError) as exc_info:
+        await request_unit(_client())
 
-        with pytest.raises(AirfiApiClientNoResponseError) as exc_info:
-            await client.async_write_holding_register(address=1, value=3)
-
-    assert isinstance(exc_info.value, AirfiApiClientConnectionError)
     assert exc_info.value.__cause__ is error
-    mock_instance.close.assert_called_once()
+    unit.connection.close.assert_called_once()
 
 
 @pytest.mark.unit
-async def test_async_write_unexpected_exception() -> None:
-    """Test that unexpected write exceptions are wrapped in AirfiApiClientError."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
+@pytest.mark.parametrize(("request_unit", "method"), REQUESTS)
+async def test_exchange_pymodbus_cannot_complete_is_a_modbus_error(
+    unit: SimpleNamespace, request_unit: Request, method: str
+) -> None:
+    """Any other pymodbus failure is a protocol error with the unit, which answered."""
+    getattr(unit.connection, method).side_effect = ParameterException("bad frame")
 
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        mock_instance = mock_tcp_client.return_value
-        mock_instance.connect.side_effect = OSError("unexpected")
-
-        with pytest.raises(AirfiApiClientError, match="Unexpected Modbus write failure"):
-            await client.async_write_holding_register(address=1, value=3)
-
-
-# ---------------------------------------------------------------------------
-# _async_ensure_register_profile
-# ---------------------------------------------------------------------------
+    with pytest.raises(AirfiApiClientModbusError, match="bad frame"):
+        await request_unit(_client())
 
 
 @pytest.mark.unit
-async def test_ensure_register_profile_skips_when_cached() -> None:
-    """Test that ensure_register_profile is a no-op when profile is already cached."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
-    client.set_register_profile(
-        firmware_version="3.8.1",
-        modbus_register_version="3.0.0",
-        input_register_length=42,
-        holding_register_length=59,
-    )
+@pytest.mark.parametrize(
+    "response",
+    [
+        pytest.param(MagicMock(isError=MagicMock(return_value=True)), id="exception-response"),
+        pytest.param(MagicMock(isError=MagicMock(return_value=False), registers=[1, 2]), id="too-few-registers"),
+    ],
+)
+async def test_read_answer_that_does_not_fit_is_a_modbus_error(unit: SimpleNamespace, response: MagicMock) -> None:
+    """An exception response, or an answer with another register count than asked, is a protocol error."""
+    unit.connection.read_input_registers = AsyncMock(return_value=response)
 
-    with patch.object(client, "_async_read_registers", new=AsyncMock()) as mock_lookup:
-        await client._async_ensure_register_profile()  # noqa: SLF001
-
-    mock_lookup.assert_not_awaited()
-
-
-@pytest.mark.unit
-async def test_ensure_register_profile_fetches_when_not_cached() -> None:
-    """Test that ensure_register_profile fetches lookup registers when not cached."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
-
-    with patch.object(
-        client,
-        "_async_read_registers",
-        new=AsyncMock(return_value=[0, 270, 270]),
-    ):
-        await client._async_ensure_register_profile()  # noqa: SLF001
-
-    assert client._firmware_version == "2.7.0"  # noqa: SLF001
-    assert client._modbus_register_version == "2.7.0"  # noqa: SLF001
-    assert client._input_register_length == 42  # noqa: SLF001
-    assert client._holding_register_length == 59  # noqa: SLF001
-
-
-# ---------------------------------------------------------------------------
-# async_get_lookup_registers
-# ---------------------------------------------------------------------------
+    with pytest.raises(AirfiApiClientModbusError, match="input registers at 1"):
+        await _client().async_get_lookup_registers()
 
 
 @pytest.mark.unit
-async def test_async_get_lookup_registers() -> None:
-    """Test that async_get_lookup_registers reads the first 3 input registers."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
+async def test_cancelled_request_stays_cancelled(unit: SimpleNamespace) -> None:
+    """A request cancelled while it waits for the answer is cancelled, not a unit that did not answer."""
+    waiting = asyncio.Event()
 
-    with patch.object(
-        client,
-        "_async_read_registers",
-        new=AsyncMock(return_value=[0, 270, 270]),
-    ) as mock_read:
-        result = await client.async_get_lookup_registers()
-
-    mock_read.assert_awaited_once_with(start_address=1, length=3, register_type="input")
-    assert result == [0, 270, 270]
-
-
-# ---------------------------------------------------------------------------
-# Timeout paths
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.unit
-async def test_read_chunk_timeout_raises_connection_error() -> None:
-    """Test that a read timeout raises AirfiApiClientConnectionError."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
-
-    with (
-        patch("asyncio.to_thread", new=AsyncMock(side_effect=TimeoutError("timed out"))),
-        pytest.raises(AirfiApiClientConnectionError, match="Timeout while reading"),
-    ):
-        await client._async_read_chunk(1, 3, "input")  # noqa: SLF001
-
-
-@pytest.mark.unit
-async def test_write_timeout_raises_connection_error() -> None:
-    """Test that a write timeout raises AirfiApiClientConnectionError."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
-
-    with (
-        patch("asyncio.to_thread", new=AsyncMock(side_effect=TimeoutError("timed out"))),
-        pytest.raises(AirfiApiClientConnectionError, match="Timeout while writing"),
-    ):
-        await client.async_write_holding_register(address=1, value=3)
-
-
-# ---------------------------------------------------------------------------
-# Serialized device access
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.unit
-async def test_write_waits_until_in_flight_poll_finishes() -> None:
-    """Test that a write issued during a poll reaches the unit only after the poll has closed its connection."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
-    client.set_register_profile(
-        firmware_version="3.8.1",
-        modbus_register_version="3.0.0",
-        input_register_length=3,
-        holding_register_length=3,
-    )
-    read_started = threading.Event()
-    release_read = threading.Event()
-    calls: list[str] = []
-
-    def _blocking_read(*_args: object, **_kwargs: object) -> MagicMock:
-        calls.append("read")
-        read_started.set()
-        release_read.wait(timeout=5)
-        return MagicMock(isError=MagicMock(return_value=False), registers=[0, 381, 300])
-
-    def _write(*_args: object, **_kwargs: object) -> MagicMock:
-        calls.append("write")
-        return MagicMock(isError=MagicMock(return_value=False))
-
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        mock_instance = mock_tcp_client.return_value
-        mock_instance.connect.return_value = True
-        mock_instance.read_holding_registers.side_effect = _blocking_read
-        mock_instance.read_input_registers.side_effect = _blocking_read
-        mock_instance.write_register.side_effect = _write
-        mock_instance.close.side_effect = lambda: calls.append("close")
-
-        poll = asyncio.create_task(client.async_get_data())
-        await asyncio.to_thread(read_started.wait, 5)
-        write = asyncio.create_task(client.async_write_holding_register(address=12, value=1))
-        await asyncio.sleep(0.1)
-
-        assert calls == ["read"]
-        assert not write.done()
-
-        release_read.set()
-        await asyncio.gather(poll, write)
-
-    assert calls == ["read", "read", "close", "write", "close"]
-
-
-@pytest.mark.unit
-async def test_write_waits_for_read_thread_that_outlived_its_timeout() -> None:
-    """Test that a poll which timed out still holds back the next write until its thread has closed the connection."""
-    client = AirfiApiClient(host="192.168.1.10", port=502, timeout_seconds=0.05)
-    client.set_register_profile(
-        firmware_version="3.8.1",
-        modbus_register_version="3.0.0",
-        input_register_length=3,
-        holding_register_length=3,
-    )
-    release_read = threading.Event()
-    calls: list[str] = []
-
-    def _blocking_read(*_args: object, **_kwargs: object) -> MagicMock:
-        calls.append("read")
-        release_read.wait(timeout=5)
-        return MagicMock(isError=MagicMock(return_value=False), registers=[0, 381, 300])
-
-    def _write(*_args: object, **_kwargs: object) -> MagicMock:
-        calls.append("write")
-        return MagicMock(isError=MagicMock(return_value=False))
-
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        mock_instance = mock_tcp_client.return_value
-        mock_instance.connect.return_value = True
-        mock_instance.read_holding_registers.side_effect = _blocking_read
-        mock_instance.read_input_registers.side_effect = _blocking_read
-        mock_instance.write_register.side_effect = _write
-        mock_instance.close.side_effect = lambda: calls.append("close")
-
-        with pytest.raises(AirfiApiClientConnectionError):
-            await client.async_get_data()
-
-        write = asyncio.create_task(client.async_write_holding_register(address=12, value=1))
-        await asyncio.sleep(0.1)
-
-        assert calls == ["read"]
-        assert not write.done()
-
-        release_read.set()
-        await write
-
-    assert calls == ["read", "read", "close", "write", "close"]
-
-
-@pytest.mark.unit
-async def test_write_abandoned_while_waiting_for_device_never_reaches_unit() -> None:
-    """Test that a write cancelled while a timed-out poll thread still holds the unit is dropped, not sent later."""
-    client = AirfiApiClient(host="192.168.1.10", port=502, timeout_seconds=0.05)
-    client.set_register_profile(
-        firmware_version="3.8.1",
-        modbus_register_version="3.0.0",
-        input_register_length=3,
-        holding_register_length=3,
-    )
-    release_read = threading.Event()
-
-    def _blocking_read(*_args: object, **_kwargs: object) -> MagicMock:
-        release_read.wait(timeout=5)
-        return MagicMock(isError=MagicMock(return_value=False), registers=[0, 381, 300])
-
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        mock_instance = mock_tcp_client.return_value
-        mock_instance.connect.return_value = True
-        mock_instance.read_holding_registers.side_effect = _blocking_read
-        mock_instance.read_input_registers.side_effect = _blocking_read
-        mock_instance.write_register.return_value = MagicMock(isError=MagicMock(return_value=False))
-
-        with pytest.raises(AirfiApiClientConnectionError):
-            await client.async_get_data()
-
-        abandoned_write = asyncio.create_task(client.async_write_holding_register(address=12, value=1))
-        await asyncio.sleep(0.1)
-        abandoned_write.cancel()
-        with pytest.raises(asyncio.CancelledError):
-            await abandoned_write
-
-        release_read.set()
-        await client.async_write_holding_register(address=12, value=2)
-
-    mock_instance.write_register.assert_called_once_with(12, 2, device_id=1)
-
-
-def _blocking_write_unit(calls: list[str], release: threading.Event, started: threading.Event) -> MagicMock:
-    """Patch target for ModbusTcpClient whose writes block until released and whose reads succeed at once."""
-
-    def _write(*_args: object, **_kwargs: object) -> MagicMock:
-        calls.append("write")
-        started.set()
-        release.wait(timeout=5)
-        return MagicMock(isError=MagicMock(return_value=False))
-
-    def _read(*_args: object, **_kwargs: object) -> MagicMock:
-        calls.append("read")
-        return MagicMock(isError=MagicMock(return_value=False), registers=[0, 381, 300])
-
-    instance = MagicMock()
-    instance.connect.return_value = True
-    instance.write_register.side_effect = _write
-    instance.read_input_registers.side_effect = _read
-    return MagicMock(return_value=instance)
-
-
-@pytest.mark.unit
-async def test_clients_for_the_same_unit_share_one_connection_at_a_time() -> None:
-    """Test that a second client for the same unit, such as the config flow's check, waits for the first."""
-    writer = AirfiApiClient(host="192.168.1.10", port=502)
-    checker = AirfiApiClient(host="192.168.1.20", port=502)
-    checker.update_host("192.168.1.10")
-    calls: list[str] = []
-    release, started = threading.Event(), threading.Event()
-
-    with patch(
-        "custom_components.airfi_home.api.client.ModbusTcpClient", _blocking_write_unit(calls, release, started)
-    ):
-        write = asyncio.create_task(writer.async_write_holding_register(address=12, value=1))
-        await asyncio.to_thread(started.wait, 5)
-        check = asyncio.create_task(checker.async_get_lookup_registers())
-        await asyncio.sleep(0.1)
-
-        assert calls == ["write"]
-        assert not check.done()
-
-        release.set()
-        await asyncio.gather(write, check)
-
-    assert calls == ["write", "read"]
-
-
-@pytest.mark.unit
-def test_host_spelling_does_not_split_the_device_lock() -> None:
-    """Test that the same hostname in another case, with stray whitespace or as a full name shares one lock."""
-    lock = _device_lock_for("Airfi.local", 502)
-    assert _device_lock_for(" airfi.local", 502) is lock
-    assert _device_lock_for("airfi.local.", 502) is lock
-
-
-@pytest.mark.unit
-async def test_clients_for_different_units_do_not_wait_for_each_other() -> None:
-    """Test that a request to one unit does not hold back a request to another unit."""
-    writer = AirfiApiClient(host="192.168.1.10", port=502)
-    other = AirfiApiClient(host="192.168.1.20", port=502)
-    calls: list[str] = []
-    release, started = threading.Event(), threading.Event()
-
-    with patch(
-        "custom_components.airfi_home.api.client.ModbusTcpClient", _blocking_write_unit(calls, release, started)
-    ):
-        write = asyncio.create_task(writer.async_write_holding_register(address=12, value=1))
-        await asyncio.to_thread(started.wait, 5)
-        async with asyncio.timeout(1):
-            await other.async_get_lookup_registers()
-        release.set()
-        await write
-
-    assert calls == ["write", "read"]
-
-
-@pytest.mark.unit
-async def test_abandoned_request_frees_its_worker_thread_while_the_unit_is_busy() -> None:
-    """Test that a request cancelled while it waits for the unit gives its worker thread back without waiting."""
-    loop = asyncio.get_running_loop()
-    executor = ThreadPoolExecutor(max_workers=2)
-    writer = AirfiApiClient(host="192.168.1.10", port=502)
-    checker = AirfiApiClient(host="192.168.1.10", port=502)
-    other = AirfiApiClient(host="192.168.1.20", port=502)
-    calls: list[str] = []
-    release, started = threading.Event(), threading.Event()
-
-    async def _two_worker_to_thread(func: Callable[[], object]) -> object:
-        return await loop.run_in_executor(executor, func)
-
-    with (
-        patch("custom_components.airfi_home.api.client.ModbusTcpClient", _blocking_write_unit(calls, release, started)),
-        patch("custom_components.airfi_home.api.client.asyncio.to_thread", _two_worker_to_thread),
-    ):
-        write = asyncio.create_task(writer.async_write_holding_register(address=12, value=1))
-        await loop.run_in_executor(None, started.wait, 5)
-        abandoned = asyncio.create_task(checker.async_get_lookup_registers())
-        await asyncio.sleep(0.1)
-        abandoned.cancel()
-        with pytest.raises(asyncio.CancelledError):
-            await abandoned
-
+    async def _cancelled_inside_pymodbus(*_args: object, **_kwargs: object) -> MagicMock:
+        waiting.set()
         try:
-            async with asyncio.timeout(1):
-                await other.async_get_lookup_registers()
-        finally:
-            release.set()
-            await write
-            executor.shutdown(wait=True)
+            await asyncio.Event().wait()
+        except asyncio.CancelledError as exception:
+            raise ModbusIOException("Request cancelled outside library.") from exception
+        raise AssertionError  # pragma: no cover
 
-    assert calls == ["write", "read"]
+    unit.connection.read_input_registers = AsyncMock(side_effect=_cancelled_inside_pymodbus)
+    request = asyncio.create_task(_client().async_get_lookup_registers())
+    await waiting.wait()
+
+    request.cancel()
+
+    with pytest.raises(asyncio.CancelledError):
+        await request
+    unit.connection.close.assert_called_once()
+
+
+# ---------------------------------------------------------------------------
+# One connection to an address at a time
+# ---------------------------------------------------------------------------
+
+
+def _blocking_unit(unit: SimpleNamespace, calls: list[str]) -> asyncio.Event:
+    """Make every write block until the returned event is set, and record the order of requests and closes."""
+    release = asyncio.Event()
+    read = unit.connection.read_input_registers.side_effect
+
+    async def _blocking_write(*_args: object, **_kwargs: object) -> MagicMock:
+        calls.append("write")
+        await release.wait()
+        return MagicMock(isError=MagicMock(return_value=False))
+
+    async def _recorded_read(*args: object, **kwargs: object) -> MagicMock:
+        calls.append("read")
+        return await read(*args, **kwargs)
+
+    unit.connection.write_register = AsyncMock(side_effect=_blocking_write)
+    unit.connection.read_input_registers = AsyncMock(side_effect=_recorded_read)
+    unit.connection.close.side_effect = lambda: calls.append("close")
+    return release
 
 
 @pytest.mark.unit
-async def test_request_abandoned_just_before_the_unit_comes_free_never_reaches_unit() -> None:
-    """Test that a request cancelled while waiting is dropped even when the lock comes free before it wakes up."""
-    loop = asyncio.get_running_loop()
-    executor = ThreadPoolExecutor(max_workers=2)
-    writer = AirfiApiClient(host="192.168.1.10", port=502)
-    checker = AirfiApiClient(host="192.168.1.10", port=502)
+@pytest.mark.parametrize(("first", "second"), [("192.168.1.10", "192.168.1.10"), ("Airfi.local", " airfi.local.")])
+async def test_clients_for_the_same_address_take_turns(unit: SimpleNamespace, first: str, second: str) -> None:
+    """A second request to the address, however its name is spelled, waits until the first closed its connection."""
     calls: list[str] = []
-    release, started = threading.Event(), threading.Event()
-
-    async def _two_worker_to_thread(func: Callable[[], object]) -> object:
-        return await loop.run_in_executor(executor, func)
-
-    with (
-        patch("custom_components.airfi_home.api.client.ModbusTcpClient", _blocking_write_unit(calls, release, started)),
-        patch("custom_components.airfi_home.api.client.asyncio.to_thread", _two_worker_to_thread),
-        patch("custom_components.airfi_home.api.client.DEVICE_LOCK_POLL_SECONDS", 30),
-    ):
-        write = asyncio.create_task(writer.async_write_holding_register(address=12, value=1))
-        await loop.run_in_executor(None, started.wait, 5)
-        abandoned = asyncio.create_task(checker.async_get_lookup_registers())
-        await asyncio.sleep(0.1)
-        abandoned.cancel()
-        with pytest.raises(asyncio.CancelledError):
-            await abandoned
-
-        release.set()
-        await write
-        await loop.run_in_executor(None, executor.shutdown)
+    release = _blocking_unit(unit, calls)
+    write = asyncio.create_task(_client(first).async_write_holding_register(address=12, value=1))
+    await asyncio.sleep(0)
+    check = asyncio.create_task(_client(second).async_get_lookup_registers())
+    await asyncio.sleep(0.01)
 
     assert calls == ["write"]
+    assert not check.done()
 
+    release.set()
+    await asyncio.gather(write, check)
 
-# ---------------------------------------------------------------------------
-# update_host
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.unit
-def test_update_host_changes_target() -> None:
-    """Test that update_host changes the client's target host."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
-    client.update_host("10.0.0.1")
-    assert client._host == "10.0.0.1"  # noqa: SLF001
-
-
-# ---------------------------------------------------------------------------
-# Modbus ID and unanswered requests
-# ---------------------------------------------------------------------------
-
-UNANSWERED = [
-    pytest.param(ModbusIOException("No response received after 3 retries"), id="timeout"),
-    pytest.param(ConnectionException("connection reset"), id="reset-by-unit"),
-]
+    assert calls == ["write", "close", "read", "close"]
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("error", UNANSWERED)
-async def test_read_chunk_without_an_answer_raises_no_response(error: Exception) -> None:
-    """A unit that takes the connection but times out or resets it instead of answering does not answer."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
+async def test_clients_for_different_addresses_do_not_wait_for_each_other(unit: SimpleNamespace) -> None:
+    """A request to one unit does not hold back a request to another unit."""
+    calls: list[str] = []
+    release = _blocking_unit(unit, calls)
+    write = asyncio.create_task(_client().async_write_holding_register(address=12, value=1))
+    await asyncio.sleep(0)
 
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        mock_instance = mock_tcp_client.return_value
-        mock_instance.connect.return_value = True
-        mock_instance.read_input_registers.side_effect = error
+    async with asyncio.timeout(1):
+        await _client("192.168.1.20").async_get_lookup_registers()
+    release.set()
+    await write
 
-        with pytest.raises(AirfiApiClientNoResponseError) as exc_info:
-            await client._async_read_chunk(1, 3, "input")  # noqa: SLF001
-
-    assert exc_info.value.__cause__ is error
-    mock_instance.close.assert_called_once()
+    assert calls == ["write", "read", "close", "close"]
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("error", UNANSWERED)
-async def test_read_all_registers_without_an_answer_raises_no_response(error: Exception) -> None:
-    """A poll the unit leaves unanswered on an open connection does not answer, rather than failing unexpectedly."""
-    client = AirfiApiClient(host="192.168.1.10", port=502)
+async def test_request_cancelled_while_waiting_for_the_unit_never_reaches_it(unit: SimpleNamespace) -> None:
+    """A write given up while another connection holds the unit is dropped, not sent later."""
+    release = _blocking_unit(unit, [])
+    write = asyncio.create_task(_client().async_write_holding_register(address=12, value=1))
+    await asyncio.sleep(0)
+    abandoned = asyncio.create_task(_client().async_write_holding_register(address=12, value=2))
+    await asyncio.sleep(0.01)
 
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        mock_instance = mock_tcp_client.return_value
-        mock_instance.connect.return_value = True
-        mock_instance.read_holding_registers.side_effect = error
+    abandoned.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await abandoned
+    release.set()
+    await write
 
-        with pytest.raises(AirfiApiClientNoResponseError):
-            await client._async_read_all_registers(input_length=42, holding_length=59)  # noqa: SLF001
+    unit.connection.write_register.assert_awaited_once_with(12, 1, device_id=1)
+
+
+# ---------------------------------------------------------------------------
+# Against a Modbus TCP server on the loopback interface
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+async def modbus_server() -> AsyncGenerator[int]:
+    """Serve input registers to Modbus ID 1 on a free loopback port, staying silent towards any other ID."""
+
+    async def _serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        try:
+            while True:
+                transaction, _, length, device_id = struct.unpack(">HHHB", await reader.readexactly(7))
+                function, address, count = struct.unpack(">BHH", await reader.readexactly(length - 1))
+                if device_id != 1:
+                    continue
+                payload = struct.pack(f">BB{count}H", function, 2 * count, *INPUTS[address - 1 : address - 1 + count])
+                writer.write(struct.pack(">HHHB", transaction, 0, len(payload) + 1, device_id) + payload)
+                await writer.drain()
+        except asyncio.IncompleteReadError:
+            writer.close()
+
+    server = await asyncio.start_server(_serve, "127.0.0.1", 0)
+    async with server:
+        yield server.sockets[0].getsockname()[1]
 
 
 @pytest.mark.unit
-async def test_requests_go_to_the_clients_modbus_id() -> None:
-    """Every read and write is addressed to the Modbus ID the client was given, with its retry count."""
-    client = AirfiApiClient(host="192.168.1.10", port=502, unit_id=5, retries=0)
+@pytest.mark.usefixtures("socket_enabled")
+async def test_reads_from_a_real_modbus_server(modbus_server: int) -> None:
+    """pymodbus's async client reads the registers the server holds."""
+    client = AirfiApiClient(host="127.0.0.1", port=modbus_server, timeout_seconds=0.5, retries=0)
 
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        mock_instance = mock_tcp_client.return_value
-        mock_instance.connect.return_value = True
-        mock_instance.read_input_registers.return_value = MagicMock(
-            isError=MagicMock(return_value=False), registers=[100, 310, 270]
-        )
-        mock_instance.write_register.return_value = MagicMock(isError=MagicMock(return_value=False))
+    assert await client.async_get_lookup_registers() == INPUTS[:3]
 
+
+@pytest.mark.unit
+@pytest.mark.usefixtures("socket_enabled")
+async def test_real_server_silent_towards_another_modbus_id_is_no_response(modbus_server: int) -> None:
+    """A server that takes the connection but ignores the Modbus ID asked for does not answer."""
+    client = AirfiApiClient(host="127.0.0.1", port=modbus_server, timeout_seconds=0.1, unit_id=5, retries=0)
+
+    with pytest.raises(AirfiApiClientNoResponseError):
         await client.async_get_lookup_registers()
-        await client.async_write_holding_register(address=1, value=3)
-
-    mock_tcp_client.assert_called_with("192.168.1.10", port=502, timeout=2.0, retries=0)
-    mock_instance.read_input_registers.assert_called_once_with(1, count=3, device_id=5)
-    mock_instance.write_register.assert_called_once_with(1, 3, device_id=5)
 
 
 @pytest.mark.unit
-async def test_timeout_after_the_request_reached_the_unit_is_no_response() -> None:
-    """A poll that runs out of time while the unit holds the request unanswered is a unit that did not answer."""
-    client = AirfiApiClient(host="192.168.1.10", port=502, timeout_seconds=0.05)
-    release = threading.Event()
+@pytest.mark.usefixtures("socket_enabled")
+async def test_closed_port_is_unreachable() -> None:
+    """Nothing listening at the address is a connection that does not open."""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    client = AirfiApiClient(host="127.0.0.1", port=port, timeout_seconds=0.5, retries=0)
 
-    def _silent(*_args: object, **_kwargs: object) -> MagicMock:
-        release.wait(timeout=5)
-        return MagicMock(isError=MagicMock(return_value=False), registers=[0])
-
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        mock_instance = mock_tcp_client.return_value
-        mock_instance.connect.return_value = True
-        mock_instance.read_holding_registers.side_effect = _silent
-
-        try:
-            with pytest.raises(AirfiApiClientNoResponseError, match="Timeout while reading"):
-                await client._async_read_all_registers(input_length=1, holding_length=1)  # noqa: SLF001
-        finally:
-            release.set()
-
-
-@pytest.mark.unit
-async def test_timeout_while_another_connection_holds_the_unit_is_not_no_response() -> None:
-    """A request that never got its turn at the unit says nothing about the unit's Modbus ID."""
-    client = AirfiApiClient(host="192.168.1.10", port=502, timeout_seconds=0.05)
-    device_lock = _device_lock_for("192.168.1.10", 502)
-    device_lock.acquire()
-
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient") as mock_tcp_client:
-        try:
-            with pytest.raises(AirfiApiClientConnectionError, match="Timeout while reading") as exc_info:
-                await client._async_read_all_registers(input_length=1, holding_length=1)  # noqa: SLF001
-        finally:
-            device_lock.release()
+    with pytest.raises(AirfiApiClientConnectionError, match="Unable to connect") as exc_info:
+        await client.async_get_lookup_registers()
 
     assert not isinstance(exc_info.value, AirfiApiClientNoResponseError)
-    mock_tcp_client.assert_not_called()
