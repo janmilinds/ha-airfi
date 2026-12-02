@@ -156,8 +156,8 @@ rules:
 
   # Platinum
   async-dependency:
-    status: todo
-    comment: The synchronous pymodbus client runs in a worker thread.
+    status: done
+    comment: The client uses pymodbus's asyncio client (AsyncModbusTcpClient) on the event loop.
   inject-websession:
     status: exempt
     comment: Modbus TCP, no HTTP session.
