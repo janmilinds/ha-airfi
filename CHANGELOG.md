@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.1](https://github.com/janmilinds/ha-airfi/compare/v2.0.0...v2.0.1) (2026-12-02)
+
+
+### ⚡ More reliable
+
+* **api:** run Modbus requests on the event loop instead of a worker thread ([#127](https://github.com/janmilinds/ha-airfi/issues/127)) ([baa4d65](https://github.com/janmilinds/ha-airfi/commit/baa4d6533dff25ef416a10ec6eb9dbdb311d5201))
+
 ## [2.0.0](https://github.com/janmilinds/ha-airfi/compare/v2.0.0-beta.2...v2.0.0) (2026-11-29)
 
 
