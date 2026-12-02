@@ -45,7 +45,7 @@ The rules marked `exempt` do not apply to an integration of this shape:
 
 ## Updating the assessment
 
-1. Run the `ha-quality-review` skill against the branch.
+1. Run the `haci-quality-review` skill against the branch.
 2. Change the rule's entry in `quality_scale.yaml`, with the evidence in its `comment`.
 3. Raise `quality_scale` in `manifest.json` only when every rule of the new tier is `done` or `exempt`;
    `script/test` refuses anything else.
