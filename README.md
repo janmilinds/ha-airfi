@@ -70,8 +70,7 @@ place. The move takes a few steps:
 3. Delete each unit, ignored ones included: **Settings** > **Devices & services** > **Airfi** > ⋮ > **Delete**. When
    you delete the last one, Home Assistant asks whether to uninstall Airfi too: select **Uninstall**. If it does not
    ask, uninstall Airfi in the Marketplace.
-4. Uninstalling also removes Airfi from the Marketplace, so open it again with this button, download Airfi, and
-   restart Home Assistant.
+4. Open Airfi in the Marketplace again, for example with this button, download it, and restart Home Assistant.
 
    [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=janmilinds&repository=ha-airfi&category=integration)
 
@@ -92,11 +91,11 @@ icons, labels and hidden entities are set again. The full steps are in
 
 <!-- ha-marketplace:exclude-start -->
 
-Airfi is not in the Marketplace catalog, so the button below adds it as a custom repository first:
+Or open Airfi in the Marketplace straight from here:
 
 [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=janmilinds&repository=ha-airfi&category=integration)
 
-Airfi 1.0.0 is the last release for Home Assistant 2026.4 to 2026.10. There, install [HACS](https://hacs.xyz/) first, add this repository in HACS as a custom repository of the category **Integration**, download it, and restart Home Assistant.
+On Home Assistant 2026.4 to 2026.10, the last release that works is [Airfi 1.0.0](https://github.com/janmilinds/ha-airfi/releases/tag/v1.0.0), but it is not recommended: version 2.0.0 moved the integration to a new domain, so a 1.x install has to be set up again later. Update Home Assistant first and install the current version instead.
 
 <details>
 <summary><strong>Manual installation</strong></summary>
@@ -139,6 +138,8 @@ If the search finds nothing, or you choose to, add the unit manually with:
 - Serial number (digits only)
 - Model
 - Name (optional; Airfi and the model when left empty)
+
+The type plate inside the unit shows the serial number and the exact model. Both are also in the Airfi app, and in [Airfi Cloud](https://cloud.airfi.fi) if the unit is added there.
 
 If Home Assistant finds the unit but it does not answer, setup asks for the unit's [Modbus ID](docs/user/CONFIGURATION.md#modbus-id), which is almost always 1. Units found by Home Assistant are checked the same way.
 
@@ -233,6 +234,7 @@ a repair issue for the integration. The repair flow lets you:
 - Check that the unit is reachable on your network, on Modbus TCP port `502`
 - Entities that show **Unavailable** mean Home Assistant cannot reach or read the unit
 - If units are not found, check that multicast reaches Home Assistant on your network
+- If the Airfi app shows the unit but Home Assistant does not find it, your phone and the unit are on the same network and Home Assistant is on another one: connect Home Assistant to that network, let multicast through between the two, or add the unit manually
 - Download diagnostics from **Settings** > **Devices & services** > **Airfi** for a closer look
 
 Enable debug logging in [config/configuration.yaml](config/configuration.yaml):
@@ -265,8 +267,8 @@ This project is licensed under the MIT License. See [LICENSE](LICENSE).
 
 [commits-shield]: https://img.shields.io/github/commit-activity/y/janmilinds/ha-airfi.svg?style=for-the-badge
 [commits]: https://github.com/janmilinds/ha-airfi/commits/main
-[hacs]: https://github.com/hacs/integration
-[hacsbadge]: https://img.shields.io/badge/HACS-Custom-orange.svg?style=for-the-badge
+[hacs]: https://github.com/hacs/default
+[hacsbadge]: https://img.shields.io/badge/HACS-Default-41BDF5.svg?style=for-the-badge
 [license-shield]: https://img.shields.io/github/license/janmilinds/ha-airfi.svg?style=for-the-badge
 [maintenance-shield]: https://img.shields.io/badge/maintainer-%40janmilinds-blue.svg?style=for-the-badge
 [releases-shield]: https://img.shields.io/github/release/janmilinds/ha-airfi.svg?style=for-the-badge

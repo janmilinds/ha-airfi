@@ -17,12 +17,12 @@ reason, or when a rule of the claimed tier or below is still `todo`.
 
 ## Current tier: Gold
 
-| Tier     | Status     | Open rules                          |
-| -------- | ---------- | ----------------------------------- |
-| Bronze   | ⚠️ met¹    | `dependency-transparency`           |
-| Silver   | ✅ met     | —                                   |
-| Gold     | ✅ met     | —                                   |
-| Platinum | ❌ not yet | `async-dependency`, `strict-typing` |
+| Tier     | Status     | Open rules                |
+| -------- | ---------- | ------------------------- |
+| Bronze   | ⚠️ met¹    | `dependency-transparency` |
+| Silver   | ✅ met     | —                         |
+| Gold     | ✅ met     | —                         |
+| Platinum | ❌ not yet | `strict-typing`           |
 
 ¹ The integration's own code meets every Bronze rule. `dependency-transparency` stays open because of
 [pymodbus](https://github.com/pymodbus-dev/pymodbus), the one library it uses: it is open source, on PyPI and tagged on

@@ -136,25 +136,35 @@ def modbus_unit() -> Generator[SimpleNamespace]:
     """
     Patch the Modbus connection with a supported unit that answers only to its own Modbus ID.
 
-    Like a real unit, it stays silent towards any other ID. Set `modbus_id` to change the ID it answers to;
-    `connection` is the patched pymodbus client, for asserting which ID a request used.
+    Like a real unit, it stays silent towards any other ID. Set `modbus_id` to change the ID it answers to, and
+    `input_registers` or `holding_registers` to change what it holds. `connection` is the patched pymodbus client, for
+    asserting what was sent, and `factory` the patched class, for asserting where it connected.
     """
-    unit = SimpleNamespace(modbus_id=DEFAULT_MODBUS_ID, connection=MagicMock())
+    unit = SimpleNamespace(
+        modbus_id=DEFAULT_MODBUS_ID,
+        input_registers=INPUT_REGISTERS,
+        holding_registers=HOLDING_REGISTERS,
+        connection=MagicMock(),
+    )
 
-    def _reader(registers: list[int]) -> Callable[..., MagicMock]:
-        def _read(address: int, *, count: int, device_id: int) -> MagicMock:
+    def _reader(register_type: str) -> Callable[..., Coroutine[None, None, MagicMock]]:
+        async def _read(address: int, *, count: int, device_id: int) -> MagicMock:
             if device_id != unit.modbus_id:
                 raise ModbusIOException("No response received after 0 retries")
+            registers = getattr(unit, register_type)
             return MagicMock(
                 isError=MagicMock(return_value=False), registers=registers[address - 1 : address - 1 + count]
             )
 
         return _read
 
-    unit.connection.connect.return_value = True
-    unit.connection.read_input_registers.side_effect = _reader(INPUT_REGISTERS)
-    unit.connection.read_holding_registers.side_effect = _reader(HOLDING_REGISTERS)
-    with patch("custom_components.airfi_home.api.client.ModbusTcpClient", return_value=unit.connection):
+    unit.connection.connect = AsyncMock(return_value=True)
+    unit.connection.read_input_registers = AsyncMock(side_effect=_reader("input_registers"))
+    unit.connection.read_holding_registers = AsyncMock(side_effect=_reader("holding_registers"))
+    unit.connection.write_register = AsyncMock(return_value=MagicMock(isError=MagicMock(return_value=False)))
+    with patch(
+        "custom_components.airfi_home.api.client.AsyncModbusTcpClient", return_value=unit.connection
+    ) as unit.factory:
         yield unit
 
 
