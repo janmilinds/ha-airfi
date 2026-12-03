@@ -25,5 +25,5 @@ async def async_setup_entry(
             entity_description=desc,
         )
         for desc in FUNCTION_DESCRIPTIONS
-        if coordinator.feature_manager.has_feature(desc.feature_flag) and desc.is_read(coordinator.data)
+        if desc.is_read(coordinator.data)
     )

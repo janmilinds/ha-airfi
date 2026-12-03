@@ -36,9 +36,6 @@ class AirfiFeatureManager:
     _FEATURE_VERSION_MAP: dict[str, MapVersion] = {
         "boost": (2, 9, 0),
         "minimum_temperature_set": (2, 1, 0),
-        "fireplace_function": (2, 5, 0),
-        "boosted_cooling": (2, 1, 0),
-        "sauna_function": (2, 5, 0),
     }
 
     def __init__(self) -> None:
@@ -147,7 +144,7 @@ class AirfiFeatureManager:
         """Check whether the device supports a given feature.
 
         Args:
-            feature: Feature flag key (e.g. ``"fireplace_function"``).
+            feature: Feature flag key (e.g. ``"boost"``).
 
         """
         return self._feature_flags.get(feature, False)

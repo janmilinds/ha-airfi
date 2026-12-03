@@ -14,11 +14,10 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, kw_only=True)
 class AirfiSwitchEntityDescription(SwitchEntityDescription, AirfiRegisterDescription[bool]):
-    """Switch description backed by a 0/1 holding register, created only when the unit has the feature."""
+    """Switch description backed by a 0/1 holding register."""
 
     register_type: RegisterType = RegisterType.HOLDING
     value_fn: Callable[[int], bool] = is_on
-    feature_flag: str
 
 
 ENTITY_DESCRIPTIONS: tuple[AirfiSwitchEntityDescription, ...] = (
@@ -26,21 +25,18 @@ ENTITY_DESCRIPTIONS: tuple[AirfiSwitchEntityDescription, ...] = (
         key="fireplace_function",
         translation_key="fireplace_function",
         address=58,
-        feature_flag="fireplace_function",
         entity_registry_enabled_default=False,
     ),
     AirfiSwitchEntityDescription(
         key="sauna_function",
         translation_key="sauna_function",
         address=57,
-        feature_flag="sauna_function",
         entity_registry_enabled_default=False,
     ),
     AirfiSwitchEntityDescription(
         key="boosted_cooling",
         translation_key="boosted_cooling",
         address=51,
-        feature_flag="boosted_cooling",
         entity_registry_enabled_default=False,
     ),
 )

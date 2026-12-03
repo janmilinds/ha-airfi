@@ -230,18 +230,6 @@ async def test_optimistic_state_set_and_cleared() -> None:
     assert entity._optimistic_state is None  # noqa: SLF001
 
 
-@pytest.mark.unit
-def test_entity_description_feature_flags() -> None:
-    """Test that each switch description has the correct feature flag."""
-    expected = {
-        "fireplace_function": "fireplace_function",
-        "sauna_function": "sauna_function",
-        "boosted_cooling": "boosted_cooling",
-    }
-    for desc in ENTITY_DESCRIPTIONS:
-        assert desc.feature_flag == expected[desc.key]
-
-
 @pytest.mark.integration
 @pytest.mark.parametrize(
     ("map_version", "lookup", "holding_count", "expected"),

@@ -56,8 +56,8 @@ custom_components/airfi_home/
 │   ├── boost.py             # Boost end time entity
 │   ├── diagnostics.py       # Firmware and register map version entities
 │   └── register.py          # Register-backed sensors (temperatures, humidity)
-├── switch/                  # Switch platform (feature-gated)
-│   ├── __init__.py          # Platform setup (filters by feature flags)
+├── switch/                  # Switch platform
+│   ├── __init__.py          # Platform setup (functions the register map provides)
 │   └── functions.py         # Special function switches (fireplace, sauna, boosted cooling)
 ├── translations/            # Localization files
 │   ├── en.json              # English
