@@ -3,19 +3,19 @@
 from dataclasses import dataclass
 
 from custom_components.airfi_home.entity import AirfiEntity
-from custom_components.airfi_home.entity_utils import AirfiRegisterDescription, RegisterType, signed_tenths
+from custom_components.airfi_home.entity_utils.registers import AirfiRegisterDescription, RegisterType, signed_tenths
 from custom_components.airfi_home.utils.number import HOLDING_REGISTER_MINIMUM_TEMPERATURE
 from homeassistant.components.number import NumberDeviceClass, NumberEntity, NumberEntityDescription, NumberMode
 from homeassistant.const import UnitOfTemperature
 
 
 @dataclass(frozen=True, kw_only=True)
-class AirfiTemperatureNumberEntityDescription(NumberEntityDescription, AirfiRegisterDescription[float]):
-    """Temperature setting description backed by one holding register in tenths of a degree."""
+class AirfiNumberEntityDescription(NumberEntityDescription, AirfiRegisterDescription[float]):
+    """Number description backed by one register."""
 
 
-ENTITY_DESCRIPTIONS: tuple[AirfiTemperatureNumberEntityDescription, ...] = (
-    AirfiTemperatureNumberEntityDescription(
+ENTITY_DESCRIPTIONS: tuple[AirfiNumberEntityDescription, ...] = (
+    AirfiNumberEntityDescription(
         key="supply_air_temperature_setting",
         translation_key="supply_air_temperature_setting",
         register_type=RegisterType.HOLDING,
@@ -39,7 +39,7 @@ class AirfiTemperatureNumber(NumberEntity, AirfiEntity):
     settings stay in parity.
     """
 
-    entity_description: AirfiTemperatureNumberEntityDescription
+    entity_description: AirfiNumberEntityDescription
 
     @property
     def native_value(self) -> float | None:

@@ -3,19 +3,19 @@
 from dataclasses import dataclass
 
 from custom_components.airfi_home.entity import AirfiEntity
-from custom_components.airfi_home.entity_utils import AirfiRegisterDescription, RegisterType, signed_tenths
+from custom_components.airfi_home.entity_utils.registers import AirfiRegisterDescription, RegisterType, signed_tenths
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription, SensorStateClass
 from homeassistant.const import UnitOfRatio, UnitOfTemperature
 from homeassistant.helpers.typing import StateType
 
 
 @dataclass(frozen=True, kw_only=True)
-class AirfiRegisterSensorEntityDescription(SensorEntityDescription, AirfiRegisterDescription[StateType]):
+class AirfiSensorEntityDescription(SensorEntityDescription, AirfiRegisterDescription[StateType]):
     """Sensor description backed by one register."""
 
 
-def _temperature(key: str, address: int) -> AirfiRegisterSensorEntityDescription:
-    return AirfiRegisterSensorEntityDescription(
+def _temperature(key: str, address: int) -> AirfiSensorEntityDescription:
+    return AirfiSensorEntityDescription(
         key=key,
         translation_key=key,
         register_type=RegisterType.INPUT,
@@ -27,12 +27,12 @@ def _temperature(key: str, address: int) -> AirfiRegisterSensorEntityDescription
     )
 
 
-ENTITY_DESCRIPTIONS: tuple[AirfiRegisterSensorEntityDescription, ...] = (
+ENTITY_DESCRIPTIONS: tuple[AirfiSensorEntityDescription, ...] = (
     _temperature("outdoor_air_temperature", 4),
     _temperature("extract_air_temperature", 6),
     _temperature("exhaust_air_temperature", 7),
     _temperature("supply_air_temperature", 8),
-    AirfiRegisterSensorEntityDescription(
+    AirfiSensorEntityDescription(
         key="relative_humidity",
         translation_key="relative_humidity",
         register_type=RegisterType.INPUT,
@@ -49,7 +49,7 @@ ENTITY_DESCRIPTIONS: tuple[AirfiRegisterSensorEntityDescription, ...] = (
 class AirfiRegisterSensor(SensorEntity, AirfiEntity):
     """Sensor showing one register, converted by its description."""
 
-    entity_description: AirfiRegisterSensorEntityDescription
+    entity_description: AirfiSensorEntityDescription
 
     @property
     def native_value(self) -> StateType:

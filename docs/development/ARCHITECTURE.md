@@ -37,7 +37,7 @@ custom_components/airfi_home/
 │   ├── __init__.py          # Exports AirfiEntity
 │   └── base.py              # Base entity class (device info, unique ID)
 ├── entity_utils/            # Entity helpers
-│   ├── __init__.py          # Package exports
+│   ├── __init__.py
 │   └── registers.py         # Register description mixin and value conversions
 ├── fan/                     # Fan platform
 │   ├── __init__.py          # Platform setup

@@ -2,7 +2,7 @@
 
 import pytest
 
-from custom_components.airfi_home.entity_utils import is_on, signed_tenths
+from custom_components.airfi_home.entity_utils.registers import is_on, signed_tenths
 
 
 @pytest.mark.unit

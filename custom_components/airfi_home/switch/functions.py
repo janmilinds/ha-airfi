@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from custom_components.airfi_home.entity import AirfiEntity
-from custom_components.airfi_home.entity_utils import AirfiRegisterDescription, RegisterType, is_on
+from custom_components.airfi_home.entity_utils.registers import AirfiRegisterDescription, RegisterType, is_on
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 
 if TYPE_CHECKING:
