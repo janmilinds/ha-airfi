@@ -77,20 +77,12 @@ from custom_components.airfi_home.const import (
     MODBUS_ID_MAX,
     MODBUS_ID_MIN,
 )
-from custom_components.airfi_home.sensor.humidity import INPUT_REGISTER_RELATIVE_HUMIDITY
+from custom_components.airfi_home.number.temperature import ENTITY_DESCRIPTIONS as SETPOINT_DESCRIPTIONS
+from custom_components.airfi_home.sensor.register import ENTITY_DESCRIPTIONS as SENSOR_DESCRIPTIONS
 from custom_components.airfi_home.utils.boost import HOLDING_REGISTER_BOOST_SPEED, HOLDING_REGISTER_BOOST_TIME
 from custom_components.airfi_home.utils.discovery import get_model_name
 from custom_components.airfi_home.utils.fan import HOLDING_REGISTER_FAN_ACTIVE, HOLDING_REGISTER_FAN_SPEED
-from custom_components.airfi_home.utils.number import (
-    HOLDING_REGISTER_MINIMUM_TEMPERATURE,
-    HOLDING_REGISTER_TARGET_TEMPERATURE,
-)
-from custom_components.airfi_home.utils.temperature import (
-    INPUT_REGISTER_EXHAUST_AIR_TEMP,
-    INPUT_REGISTER_EXTRACT_AIR_TEMP,
-    INPUT_REGISTER_OUTDOOR_AIR_TEMP,
-    INPUT_REGISTER_SUPPLY_AIR_TEMP,
-)
+from custom_components.airfi_home.utils.number import HOLDING_REGISTER_MINIMUM_TEMPERATURE
 
 logging.basicConfig(
     level=logging.INFO,
@@ -112,6 +104,13 @@ ILLEGAL_DATA_VALUE = 3
 MBAP_HEADER = struct.Struct(">HHHB")
 
 HARDWARE_VERSION = 160
+SENSOR_ADDRESSES = {description.key: description.address for description in SENSOR_DESCRIPTIONS}
+INPUT_REGISTER_OUTDOOR_AIR_TEMP = SENSOR_ADDRESSES["outdoor_air_temperature"]
+INPUT_REGISTER_EXTRACT_AIR_TEMP = SENSOR_ADDRESSES["extract_air_temperature"]
+INPUT_REGISTER_EXHAUST_AIR_TEMP = SENSOR_ADDRESSES["exhaust_air_temperature"]
+INPUT_REGISTER_SUPPLY_AIR_TEMP = SENSOR_ADDRESSES["supply_air_temperature"]
+INPUT_REGISTER_RELATIVE_HUMIDITY = SENSOR_ADDRESSES["relative_humidity"]
+HOLDING_REGISTER_TARGET_TEMPERATURE = SETPOINT_DESCRIPTIONS[0].address
 TEMPERATURE_REGISTERS = (
     INPUT_REGISTER_OUTDOOR_AIR_TEMP,
     INPUT_REGISTER_EXTRACT_AIR_TEMP,

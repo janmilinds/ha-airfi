@@ -1,14 +1,11 @@
 """Switch entities for Airfi special functions (sauna, fireplace, boosted cooling)."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from custom_components.airfi_home.entity import AirfiEntity
-from custom_components.airfi_home.utils.switch import (
-    HOLDING_REGISTER_BOOSTED_COOLING,
-    HOLDING_REGISTER_FIREPLACE_FUNCTION,
-    HOLDING_REGISTER_SAUNA_FUNCTION,
-)
+from custom_components.airfi_home.entity_utils import AirfiRegisterDescription, RegisterType, is_on
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 
 if TYPE_CHECKING:
@@ -16,10 +13,11 @@ if TYPE_CHECKING:
 
 
 @dataclass(frozen=True, kw_only=True)
-class AirfiSwitchEntityDescription(SwitchEntityDescription):
-    """Extended switch description with Modbus register address and feature flag."""
+class AirfiSwitchEntityDescription(SwitchEntityDescription, AirfiRegisterDescription[bool]):
+    """Switch description backed by a 0/1 holding register, created only when the unit has the feature."""
 
-    register_address: int
+    register_type: RegisterType = RegisterType.HOLDING
+    value_fn: Callable[[int], bool] = is_on
     feature_flag: str
 
 
@@ -27,21 +25,21 @@ ENTITY_DESCRIPTIONS: tuple[AirfiSwitchEntityDescription, ...] = (
     AirfiSwitchEntityDescription(
         key="fireplace_function",
         translation_key="fireplace_function",
-        register_address=HOLDING_REGISTER_FIREPLACE_FUNCTION,
+        address=58,
         feature_flag="fireplace_function",
         entity_registry_enabled_default=False,
     ),
     AirfiSwitchEntityDescription(
         key="sauna_function",
         translation_key="sauna_function",
-        register_address=HOLDING_REGISTER_SAUNA_FUNCTION,
+        address=57,
         feature_flag="sauna_function",
         entity_registry_enabled_default=False,
     ),
     AirfiSwitchEntityDescription(
         key="boosted_cooling",
         translation_key="boosted_cooling",
-        register_address=HOLDING_REGISTER_BOOSTED_COOLING,
+        address=51,
         feature_flag="boosted_cooling",
         entity_registry_enabled_default=False,
     ),
@@ -75,11 +73,7 @@ class AirfiFunctionSwitch(SwitchEntity, AirfiEntity):
         """Return True if the function is active."""
         if self._optimistic_state is not None:
             return self._optimistic_state
-        registers: list[int] = self.coordinator.data.holding_registers
-        index = self.entity_description.register_address - 1
-        if index >= len(registers):
-            return None
-        return registers[index] == 1
+        return self.entity_description.value(self.coordinator.data)
 
     def _handle_coordinator_update(self) -> None:
         """Clear optimistic state when real data arrives from coordinator."""
@@ -88,14 +82,14 @@ class AirfiFunctionSwitch(SwitchEntity, AirfiEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Activate the function."""
-        await self.coordinator.async_set_holding_register(self.entity_description.register_address, 1)
+        await self.coordinator.async_set_holding_register(self.entity_description.address, 1)
         self._optimistic_state = True
         self.async_write_ha_state()
         await self.coordinator.async_request_refresh()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Deactivate the function."""
-        await self.coordinator.async_set_holding_register(self.entity_description.register_address, 0)
+        await self.coordinator.async_set_holding_register(self.entity_description.address, 0)
         self._optimistic_state = False
         self.async_write_ha_state()
         await self.coordinator.async_request_refresh()

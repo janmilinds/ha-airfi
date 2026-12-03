@@ -17,11 +17,7 @@ async def async_setup_entry(
     entry: AirfiConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up the switch platform.
-
-    Only creates entities whose feature flag is supported by the device's
-    Modbus register map version.
-    """
+    """Set up the switch platform with the functions the unit's register map supports."""
     coordinator = entry.runtime_data.coordinator
     async_add_entities(
         AirfiFunctionSwitch(
@@ -29,5 +25,5 @@ async def async_setup_entry(
             entity_description=desc,
         )
         for desc in FUNCTION_DESCRIPTIONS
-        if coordinator.feature_manager.has_feature(desc.feature_flag)
+        if coordinator.feature_manager.has_feature(desc.feature_flag) and desc.is_read(coordinator.data)
     )
