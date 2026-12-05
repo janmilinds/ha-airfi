@@ -77,20 +77,13 @@ from custom_components.airfi_home.const import (
     MODBUS_ID_MAX,
     MODBUS_ID_MIN,
 )
-from custom_components.airfi_home.sensor.humidity import INPUT_REGISTER_RELATIVE_HUMIDITY
+from custom_components.airfi_home.number.temperature import ENTITY_DESCRIPTIONS as SETPOINT_DESCRIPTIONS
+from custom_components.airfi_home.sensor.register import ENTITY_DESCRIPTIONS as SENSOR_DESCRIPTIONS
 from custom_components.airfi_home.utils.boost import HOLDING_REGISTER_BOOST_SPEED, HOLDING_REGISTER_BOOST_TIME
 from custom_components.airfi_home.utils.discovery import get_model_name
 from custom_components.airfi_home.utils.fan import HOLDING_REGISTER_FAN_ACTIVE, HOLDING_REGISTER_FAN_SPEED
-from custom_components.airfi_home.utils.number import (
-    HOLDING_REGISTER_MINIMUM_TEMPERATURE,
-    HOLDING_REGISTER_TARGET_TEMPERATURE,
-)
-from custom_components.airfi_home.utils.temperature import (
-    INPUT_REGISTER_EXHAUST_AIR_TEMP,
-    INPUT_REGISTER_EXTRACT_AIR_TEMP,
-    INPUT_REGISTER_OUTDOOR_AIR_TEMP,
-    INPUT_REGISTER_SUPPLY_AIR_TEMP,
-)
+from custom_components.airfi_home.utils.number import HOLDING_REGISTER_MINIMUM_TEMPERATURE
+from homeassistant.components.sensor import SensorDeviceClass
 
 logging.basicConfig(
     level=logging.INFO,
@@ -112,11 +105,22 @@ ILLEGAL_DATA_VALUE = 3
 MBAP_HEADER = struct.Struct(">HHHB")
 
 HARDWARE_VERSION = 160
-TEMPERATURE_REGISTERS = (
-    INPUT_REGISTER_OUTDOOR_AIR_TEMP,
-    INPUT_REGISTER_EXTRACT_AIR_TEMP,
-    INPUT_REGISTER_EXHAUST_AIR_TEMP,
-    INPUT_REGISTER_SUPPLY_AIR_TEMP,
+SENSOR_ADDRESSES = {description.key: description.address for description in SENSOR_DESCRIPTIONS}
+SENSOR_START_VALUES = {
+    "outdoor_air_temperature": 52,
+    "extract_air_temperature": 215,
+    "exhaust_air_temperature": 83,
+    "supply_air_temperature": 200,
+    "relative_humidity": 45,
+}
+TEMPERATURE_REGISTERS = tuple(
+    description.address
+    for description in SENSOR_DESCRIPTIONS
+    if description.device_class is SensorDeviceClass.TEMPERATURE
+)
+INPUT_REGISTER_RELATIVE_HUMIDITY = SENSOR_ADDRESSES["relative_humidity"]
+HOLDING_REGISTER_TARGET_TEMPERATURE = next(
+    description.address for description in SETPOINT_DESCRIPTIONS if description.key == "supply_air_temperature_setting"
 )
 DRIFT_INTERVAL_SECONDS = 5.0
 BOOST_TICK_SECONDS = 60.0
@@ -206,11 +210,8 @@ def build_input_registers(*, firmware: Version, map_version: Version) -> list[in
     _set(values, 1, HARDWARE_VERSION)
     _set(values, 2, version_to_register(firmware))
     _set(values, 3, version_to_register(map_version))
-    _set(values, INPUT_REGISTER_OUTDOOR_AIR_TEMP, 52)
-    _set(values, INPUT_REGISTER_EXTRACT_AIR_TEMP, 215)
-    _set(values, INPUT_REGISTER_EXHAUST_AIR_TEMP, 83)
-    _set(values, INPUT_REGISTER_SUPPLY_AIR_TEMP, 200)
-    _set(values, INPUT_REGISTER_RELATIVE_HUMIDITY, 45)
+    for key, value in SENSOR_START_VALUES.items():
+        _set(values, SENSOR_ADDRESSES[key], value)
     return values
 
 

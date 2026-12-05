@@ -27,6 +27,7 @@ async def async_setup_entry(
     async_add_entities(
         AirfiTemperatureNumber(coordinator=coordinator, entity_description=entity_description)
         for entity_description in TEMPERATURE_DESCRIPTIONS
+        if entity_description.is_read(coordinator.data)
     )
     if coordinator.feature_manager.has_feature("boost"):
         async_add_entities(

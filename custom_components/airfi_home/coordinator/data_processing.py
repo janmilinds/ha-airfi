@@ -13,12 +13,20 @@ class AirfiDeviceData:
     holding_registers: list[int]
     input_registers: list[int]
 
+    def input_register(self, address: int) -> int | None:
+        """Return input register 3x<address>, or None when the poll did not reach it."""
+        return _register(self.input_registers, address)
+
     def holding_register(self, address: int) -> int | None:
         """Return holding register 4x<address>, or None when the poll did not reach it."""
-        index = address - 1
-        if not 0 <= index < len(self.holding_registers):
-            return None
-        return self.holding_registers[index]
+        return _register(self.holding_registers, address)
+
+
+def _register(registers: list[int], address: int) -> int | None:
+    index = address - 1
+    if not 0 <= index < len(registers):
+        return None
+    return registers[index]
 
 
 def parse_device_data(raw_data: dict[str, Any]) -> AirfiDeviceData:

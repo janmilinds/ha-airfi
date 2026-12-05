@@ -55,11 +55,8 @@ class AirfiFan(FanEntity, AirfiEntity):
         """
         if self._optimistic_is_on is not None:
             return self._optimistic_is_on
-        registers: list[int] = self.coordinator.data.holding_registers
-        index = HOLDING_REGISTER_FAN_ACTIVE - 1
-        if index >= len(registers):
-            return None
-        return registers[index] == 0
+        active = self.coordinator.data.holding_register(HOLDING_REGISTER_FAN_ACTIVE)
+        return None if active is None else active == 0
 
     @property
     def percentage(self) -> int | None:
@@ -71,12 +68,8 @@ class AirfiFan(FanEntity, AirfiEntity):
             return self._optimistic_percentage
         if self.is_on is False:
             return 0
-        registers: list[int] = self.coordinator.data.holding_registers
-        index = HOLDING_REGISTER_FAN_SPEED - 1
-        if index >= len(registers):
-            return None
-        device_speed = registers[index]
-        return ranged_value_to_percentage(SPEED_RANGE, device_speed)
+        device_speed = self.coordinator.data.holding_register(HOLDING_REGISTER_FAN_SPEED)
+        return None if device_speed is None else ranged_value_to_percentage(SPEED_RANGE, device_speed)
 
     def _handle_coordinator_update(self) -> None:
         """Clear optimistic state when real data arrives from coordinator."""

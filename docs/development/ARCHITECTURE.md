@@ -36,6 +36,9 @@ custom_components/airfi_home/
 ├── entity/                  # Base entity package
 │   ├── __init__.py          # Exports AirfiEntity
 │   └── base.py              # Base entity class (device info, unique ID)
+├── entity_utils/            # Entity helpers
+│   ├── __init__.py
+│   └── registers.py         # Register description mixin and value conversions
 ├── fan/                     # Fan platform
 │   ├── __init__.py          # Platform setup
 │   └── fan.py               # Ventilation fan entity (5-speed)
@@ -51,10 +54,10 @@ custom_components/airfi_home/
 ├── sensor/                  # Sensor platform
 │   ├── __init__.py          # Platform setup
 │   ├── boost.py             # Boost end time entity
-│   ├── humidity.py          # Humidity sensor entity
-│   └── temperature.py       # Temperature sensor entities (4 types)
-├── switch/                  # Switch platform (feature-gated)
-│   ├── __init__.py          # Platform setup (filters by feature flags)
+│   ├── diagnostics.py       # Firmware and register map version entities
+│   └── register.py          # Register-backed sensors (temperatures, humidity)
+├── switch/                  # Switch platform
+│   ├── __init__.py          # Platform setup (functions the register map provides)
 │   └── functions.py         # Special function switches (fireplace, sauna, boosted cooling)
 ├── translations/            # Localization files
 │   ├── en.json              # English
@@ -66,14 +69,17 @@ custom_components/airfi_home/
     ├── boost.py             # Boost register constants and remaining time
     ├── discovery.py         # UDP multicast scan and long-lived listener
     ├── error_mapping.py     # Modbus error code mapping
-    ├── fan.py               # Fan speed conversion helpers
+    ├── fan.py               # Fan speed and home/away register addresses
     ├── frontend.py          # Serves the card and loads it on every dashboard page
-    ├── number.py            # Number register address constants
-    └── switch.py            # Switch register address constants
+    └── number.py            # Minimum temperature register address
 ```
 
-`entity_utils/` is part of the permitted package set in [`AGENTS.md`](../../AGENTS.md) but does
-not exist until something needs it — an entity helper used by three or more entity classes.
+An entity backed by one register describes it in its `EntityDescription` through the
+`AirfiRegisterDescription` mixin in `entity_utils/registers.py`: the register type, its address and a
+`value_fn` that turns the raw value into the entity's value. A platform creates such an entity only when
+the unit's register map reaches its register, so adding one is a description entry. The fan, the boost
+entities and the supply air setpoint's write keep their own logic and read registers through
+`AirfiDeviceData.holding_register()`.
 
 ## Core Components
 

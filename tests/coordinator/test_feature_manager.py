@@ -70,9 +70,6 @@ def test_feature_flags_all_false_before_initialize() -> None:
     """Test that all feature flags are False before initialize() is called."""
     manager = AirfiFeatureManager()
 
-    assert manager.has_feature("fireplace_function") is False
-    assert manager.has_feature("sauna_function") is False
-    assert manager.has_feature("boosted_cooling") is False
     assert manager.has_feature("minimum_temperature_set") is False
     assert manager.has_feature("boost") is False
 
@@ -105,51 +102,20 @@ def test_feature_flags_unknown_feature_returns_false() -> None:
 
 
 @pytest.mark.unit
-def test_feature_flags_modbus_270_all_enabled() -> None:
-    """Test that all features are enabled with modbus map version 2.7.0."""
+@pytest.mark.parametrize(
+    ("map_version", "expected"),
+    [
+        pytest.param(200, False, id="2.0"),
+        pytest.param(210, True, id="2.1"),
+        pytest.param(270, True, id="2.7"),
+    ],
+)
+def test_feature_flags_minimum_temperature_needs_register_map_2_1(map_version: int, *, expected: bool) -> None:
+    """The supply air minimum temperature register arrives with register map 2.1."""
     manager = AirfiFeatureManager()
-    manager.initialize("Airfi AIRFI-12345", [0, 381, 270])
+    manager.initialize("Airfi AIRFI-12345", [0, 381, map_version])
 
-    assert manager.has_feature("minimum_temperature_set") is True
-    assert manager.has_feature("fireplace_function") is True
-    assert manager.has_feature("sauna_function") is True
-    assert manager.has_feature("boosted_cooling") is True
-
-
-@pytest.mark.unit
-def test_feature_flags_modbus_250_all_enabled() -> None:
-    """Test that all features are enabled with modbus map version 2.5.0."""
-    manager = AirfiFeatureManager()
-    manager.initialize("Airfi AIRFI-12345", [0, 381, 250])
-
-    assert manager.has_feature("minimum_temperature_set") is True
-    assert manager.has_feature("fireplace_function") is True
-    assert manager.has_feature("sauna_function") is True
-    assert manager.has_feature("boosted_cooling") is True
-
-
-@pytest.mark.unit
-def test_feature_flags_modbus_210_minimum_temperature_and_boosted_cooling() -> None:
-    """Test that register map 2.1.0 enables the supply minimum and boosted cooling, but not sauna or fireplace."""
-    manager = AirfiFeatureManager()
-    manager.initialize("Airfi AIRFI-12345", [0, 381, 210])
-
-    assert manager.has_feature("minimum_temperature_set") is True
-    assert manager.has_feature("fireplace_function") is False
-    assert manager.has_feature("sauna_function") is False
-    assert manager.has_feature("boosted_cooling") is True
-
-
-@pytest.mark.unit
-def test_feature_flags_modbus_200_none_enabled() -> None:
-    """Test that no features are enabled with modbus map version 2.0.0."""
-    manager = AirfiFeatureManager()
-    manager.initialize("Airfi AIRFI-12345", [0, 381, 200])
-
-    assert manager.has_feature("minimum_temperature_set") is False
-    assert manager.has_feature("fireplace_function") is False
-    assert manager.has_feature("sauna_function") is False
-    assert manager.has_feature("boosted_cooling") is False
+    assert manager.has_feature("minimum_temperature_set") is expected
 
 
 # ——— is_configuration_unsupported tests ———

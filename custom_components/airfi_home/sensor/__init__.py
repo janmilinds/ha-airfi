@@ -6,8 +6,7 @@ from homeassistant.components.sensor import SensorEntityDescription
 
 from .boost import ENTITY_DESCRIPTIONS as BOOST_DESCRIPTIONS, AirfiBoostEndSensor
 from .diagnostics import ENTITY_DESCRIPTIONS as DIAGNOSTIC_DESCRIPTIONS, AirfiDiagnosticSensor
-from .humidity import ENTITY_DESCRIPTIONS as HUMIDITY_DESCRIPTIONS, AirfiHumiditySensor
-from .temperature import ENTITY_DESCRIPTIONS as TEMPERATURE_DESCRIPTIONS, AirfiTemperatureSensor
+from .register import ENTITY_DESCRIPTIONS as REGISTER_DESCRIPTIONS, AirfiRegisterSensor
 
 # Read-only platform — no limit on concurrent entity updates
 PARALLEL_UPDATES = 0
@@ -20,8 +19,7 @@ if TYPE_CHECKING:
 ENTITY_DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
     *BOOST_DESCRIPTIONS,
     *DIAGNOSTIC_DESCRIPTIONS,
-    *HUMIDITY_DESCRIPTIONS,
-    *TEMPERATURE_DESCRIPTIONS,
+    *REGISTER_DESCRIPTIONS,
 )
 
 
@@ -36,10 +34,9 @@ async def async_setup_entry(
         AirfiDiagnosticSensor(coordinator=coordinator, entity_description=desc) for desc in DIAGNOSTIC_DESCRIPTIONS
     )
     async_add_entities(
-        AirfiHumiditySensor(coordinator=coordinator, entity_description=desc) for desc in HUMIDITY_DESCRIPTIONS
-    )
-    async_add_entities(
-        AirfiTemperatureSensor(coordinator=coordinator, entity_description=desc) for desc in TEMPERATURE_DESCRIPTIONS
+        AirfiRegisterSensor(coordinator=coordinator, entity_description=desc)
+        for desc in REGISTER_DESCRIPTIONS
+        if desc.is_read(coordinator.data)
     )
     if coordinator.feature_manager.has_feature("boost"):
         async_add_entities(

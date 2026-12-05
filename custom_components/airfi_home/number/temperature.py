@@ -1,22 +1,26 @@
 """Supply air temperature number entity for Airfi air handling unit."""
 
-from typing import TYPE_CHECKING
+from dataclasses import dataclass
 
 from custom_components.airfi_home.entity import AirfiEntity
-from custom_components.airfi_home.utils.number import (
-    HOLDING_REGISTER_MINIMUM_TEMPERATURE,
-    HOLDING_REGISTER_TARGET_TEMPERATURE,
-)
+from custom_components.airfi_home.entity_utils.registers import AirfiRegisterDescription, RegisterType, signed_tenths
+from custom_components.airfi_home.utils.number import HOLDING_REGISTER_MINIMUM_TEMPERATURE
 from homeassistant.components.number import NumberDeviceClass, NumberEntity, NumberEntityDescription, NumberMode
 from homeassistant.const import UnitOfTemperature
 
-if TYPE_CHECKING:
-    from custom_components.airfi_home.coordinator import AirfiDataUpdateCoordinator
 
-ENTITY_DESCRIPTIONS: tuple[NumberEntityDescription, ...] = (
-    NumberEntityDescription(
+@dataclass(frozen=True, kw_only=True)
+class AirfiNumberEntityDescription(NumberEntityDescription, AirfiRegisterDescription[float]):
+    """Number description backed by one register."""
+
+
+ENTITY_DESCRIPTIONS: tuple[AirfiNumberEntityDescription, ...] = (
+    AirfiNumberEntityDescription(
         key="supply_air_temperature_setting",
         translation_key="supply_air_temperature_setting",
+        register_type=RegisterType.HOLDING,
+        address=5,
+        value_fn=signed_tenths,
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         native_min_value=13.0,
@@ -30,36 +34,22 @@ ENTITY_DESCRIPTIONS: tuple[NumberEntityDescription, ...] = (
 class AirfiTemperatureNumber(NumberEntity, AirfiEntity):
     """Supply air target temperature control.
 
-    Reads/writes holding register 5 (4x00005).
-    Device stores the value as °C x 10 (e.g. 200 = 20.0 °C).
-
     When the ``minimum_temperature_set`` feature is available (modbus >= 2.1.0),
-    also writes holding register 50 (4x00050) with the raw °C value so the two
+    also writes holding register 50 (4x00050) with the whole °C value so the two
     settings stay in parity.
     """
 
-    def __init__(
-        self,
-        coordinator: AirfiDataUpdateCoordinator,
-        entity_description: NumberEntityDescription,
-    ) -> None:
-        """Initialize the number entity."""
-        super().__init__(coordinator, entity_description)
+    entity_description: AirfiNumberEntityDescription
 
     @property
     def native_value(self) -> float | None:
         """Return the current target temperature in °C."""
-        registers: list[int] = self.coordinator.data.holding_registers
-        index = HOLDING_REGISTER_TARGET_TEMPERATURE - 1
-        if index >= len(registers):
-            return None
-        raw = registers[index]
-        return round(raw / 10.0, 1)
+        return self.entity_description.value(self.coordinator.data)
 
     async def async_set_native_value(self, value: float) -> None:
         """Set the supply air temperature (°C, written as value x 10)."""
         device_value = round(value * 10)
-        await self.coordinator.async_set_holding_register(HOLDING_REGISTER_TARGET_TEMPERATURE, device_value)
+        await self.coordinator.async_set_holding_register(self.entity_description.address, device_value)
         try:
             if self.coordinator.feature_manager.has_feature("minimum_temperature_set"):
                 await self.coordinator.async_set_holding_register(HOLDING_REGISTER_MINIMUM_TEMPERATURE, round(value))

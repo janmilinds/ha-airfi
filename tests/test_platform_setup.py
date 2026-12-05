@@ -1,84 +1,63 @@
-"""Tests for platform async_setup_entry functions."""
+"""Test which entities each register map gets, and the state each one shows."""
 
-from unittest.mock import MagicMock
+from types import SimpleNamespace
+from typing import Any
 
+from freezegun.api import FrozenDateTimeFactory
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
+from syrupy.assertion import SnapshotAssertion
 
-from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
-from custom_components.airfi_home.data import AirfiData
-from custom_components.airfi_home.fan import async_setup_entry as fan_setup
-from custom_components.airfi_home.number import async_setup_entry as number_setup
-from custom_components.airfi_home.sensor import async_setup_entry as sensor_setup
-from custom_components.airfi_home.switch import async_setup_entry as switch_setup
+from custom_components.airfi_home.api.register_map import register_lengths
+from custom_components.airfi_home.utils import version_tuple
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
-
-def _make_entry(hass, *, features: dict[str, bool] | None = None) -> MagicMock:
-    """Build a mock config entry with runtime data containing a coordinator."""
-    feature_manager = MagicMock()
-    feature_manager.has_feature = MagicMock(side_effect=lambda f: (features or {}).get(f, False))
-
-    coordinator = MagicMock()
-    coordinator.data = AirfiDeviceData(
-        firmware_version="3.8.1", modbus_register_version="3.0.0", holding_registers=[], input_registers=[]
-    )
-    coordinator.feature_manager = feature_manager
-    entry = MagicMock()
-    entry.runtime_data = AirfiData(
-        client=MagicMock(),
-        coordinator=coordinator,
-        integration=MagicMock(),
-    )
-    entry.entry_id = "test-entry-id"
-    return entry
+LOOKUP_REGISTERS_BY_MAP: dict[str, list[int]] = {
+    "2.0.0": [100, 300, 200],
+    "2.1.0": [100, 300, 210],
+    "2.5.0": [100, 310, 250],
+    "2.7.0": [100, 310, 270],
+    "2.9.0": [100, 381, 290],
+}
+INPUT_VALUES = {4: 193, 6: 204, 7: 65534, 8: 206, 23: 47}
+HOLDING_VALUES = {1: 3, 5: 190, 12: 0, 50: 19, 51: 1, 57: 0, 58: 1, 62: 45, 63: 50}
 
 
-@pytest.mark.unit
-async def test_fan_setup_entry_adds_entities(hass) -> None:
-    """Test that fan platform adds fan entities."""
-    entry = _make_entry(hass)
-    added = []
-    await fan_setup(hass, entry, added.extend)
-    assert len(added) >= 1
+@pytest.mark.integration
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
+@pytest.mark.parametrize("map_version", list(LOOKUP_REGISTERS_BY_MAP))
+async def test_entities_per_register_map(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    mock_api: SimpleNamespace,
+    config_entry: MockConfigEntry,
+    snapshot: SnapshotAssertion,
+    freezer: FrozenDateTimeFactory,
+    map_version: str,
+) -> None:
+    """Every entity a unit on this register map gets, with its unique ID and the state its register gives it."""
+    freezer.move_to("2026-12-01T12:00:00+00:00")
+    lookup_registers = LOOKUP_REGISTERS_BY_MAP[map_version]
+    input_count, holding_count = register_lengths(version_tuple(lookup_registers[2]))
+    input_registers = [
+        *lookup_registers,
+        *(INPUT_VALUES.get(address, 0) for address in range(len(lookup_registers) + 1, input_count + 1)),
+    ]
+    holding_registers = [HOLDING_VALUES.get(address, 0) for address in range(1, holding_count + 1)]
+    mock_api.get_lookup_registers.return_value = lookup_registers
+    data = mock_api.get_data.return_value
+    data["modbus_register_version"] = map_version
+    data["input_registers"] = input_registers
+    data["holding_registers"] = holding_registers
 
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
 
-@pytest.mark.unit
-async def test_sensor_setup_entry_adds_entities(hass) -> None:
-    """Test that sensor platform adds humidity and temperature entities."""
-    entry = _make_entry(hass)
-    added = []
-    await sensor_setup(hass, entry, added.extend)
-    assert len(added) >= 5  # 1 humidity + 4 temperature
-
-
-@pytest.mark.unit
-async def test_number_setup_entry_adds_entities(hass) -> None:
-    """Test that number platform adds temperature number entity."""
-    entry = _make_entry(hass)
-    added = []
-    await number_setup(hass, entry, added.extend)
-    assert len(added) >= 1
-
-
-@pytest.mark.unit
-async def test_switch_setup_entry_adds_entities_when_features_available(hass) -> None:
-    """Test that switch platform adds entities when features are supported."""
-    entry = _make_entry(
-        hass,
-        features={
-            "fireplace_function": True,
-            "sauna_function": True,
-            "boosted_cooling": True,
-        },
-    )
-    added = []
-    await switch_setup(hass, entry, added.extend)
-    assert len(added) == 3
-
-
-@pytest.mark.unit
-async def test_switch_setup_entry_adds_no_entities_when_features_unavailable(hass) -> None:
-    """Test that switch platform adds no entities when features are not supported."""
-    entry = _make_entry(hass, features={})
-    added = []
-    await switch_setup(hass, entry, added.extend)
-    assert len(added) == 0
+    entities: dict[str, tuple[str, str, dict[str, Any]]] = {}
+    for entry in er.async_entries_for_config_entry(entity_registry, config_entry.entry_id):
+        state = hass.states.get(entry.entity_id)
+        assert state is not None
+        entities[entry.entity_id] = (entry.unique_id, state.state, dict(state.attributes))
+    assert dict(sorted(entities.items())) == snapshot
