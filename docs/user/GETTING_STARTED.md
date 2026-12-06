@@ -18,10 +18,11 @@ Airfi is a Home Assistant integration for **Airfi ventilation units** (heat reco
 - Home Assistant 2026.11 or newer
 - An Airfi ventilation unit connected to the same network as Home Assistant, with software on Modbus register map 2.0 or newer (not firmware 3.2.0)
 
-On Home Assistant 2026.4 to 2026.10, the last release that works is
-[Airfi 1.0.0](https://github.com/janmilinds/ha-airfi/releases/tag/v1.0.0), but it is not recommended: version 2.0.0
-moved the integration to a new domain, so a 1.x install has to be set up again later. Update Home Assistant first and
-install the current version instead.
+> [!NOTE]
+> On Home Assistant 2026.4 to 2026.10, the last release that works is
+> [Airfi 1.0.0](https://github.com/janmilinds/ha-airfi/releases/tag/v1.0.0), but it is not recommended: version 2.0.0
+> moved the integration to a new domain, so a 1.x install has to be set up again later. Update Home Assistant first and
+> install the current version instead.
 
 ## Installation
 
@@ -42,12 +43,13 @@ install the current version instead.
 
 ## Moving from version 1.x
 
-Version 2.0.0 changes the integration's domain from `airfi` to `airfi_home`, so it now installs into
-`custom_components/airfi_home/` instead of `custom_components/airfi/`. Home Assistant cannot move a unit from one
-domain to another, and the Marketplace does not update an integration whose domain changes: its update stops with a
-message asking you to uninstall and install again. So each unit is deleted, the integration is installed again, and
-each unit is added again. Done in this order, the new entities take over the entity IDs of the old ones, so history,
-long-term statistics, automations and dashboards carry on.
+> [!CAUTION]
+> Version 2.0.0 changes the integration's domain from `airfi` to `airfi_home`, so it now installs into
+> `custom_components/airfi_home/` instead of `custom_components/airfi/`. Home Assistant cannot move a unit from one
+> domain to another, and the Marketplace does not update an integration whose domain changes: its update stops with a
+> message asking you to uninstall and install again. So each unit is deleted, the integration is installed again, and
+> each unit is added again. Done in this order, the new entities take over the entity IDs of the old ones, so history,
+> long-term statistics, automations and dashboards carry on.
 
 1. **Take a backup** of Home Assistant: **Settings** > **System** > **Backups**.
 2. **Write down each unit's name and one of its entity IDs**, for example `fan.airfi_model_60_l_ventilation`. The
@@ -101,7 +103,8 @@ After installation and a restart, Home Assistant offers Airfi units under **Sett
 
 Select **Add**, give the unit a name if you want one, and select **Submit**.
 
-A unit with a static IP address may not be offered on its own. Add it as below; the search finds it without the IP address.
+> [!TIP]
+> A unit with a static IP address may not be offered on its own. Add it as below; the search finds it without the IP address.
 
 ### Adding a unit yourself
 
@@ -196,7 +199,8 @@ automation:
           option: "30"
 ```
 
-The boost needs register map 2.9 or newer; see [Boost](./CONFIGURATION.md#boost).
+> [!NOTE]
+> The boost needs register map 2.9 or newer; see [Boost](./CONFIGURATION.md#boost).
 
 **Example — reduce ventilation at night:**
 
@@ -298,7 +302,8 @@ To remove the integration:
 
 No other cleanup is needed: the integration does not create any files outside of Home Assistant's database.
 
-If you add the same unit again within 30 days, Home Assistant restores what you had set: the device's area and name, and each entity's ID, name, icon, and hidden or disabled state. History and automations then carry on as before.
+> [!TIP]
+> If you add the same unit again within 30 days, Home Assistant restores what you had set: the device's area and name, and each entity's ID, name, icon, and hidden or disabled state. History and automations then carry on as before.
 
 ## Next Steps
 
