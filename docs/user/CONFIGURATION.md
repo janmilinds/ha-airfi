@@ -71,9 +71,11 @@ A boost raises the ventilation for a set time, like the boost key on the unit's 
 | **Boost ends**     | sensor, timestamp                     | When the running boost ends; unknown when no boost runs.                                                                                 |
 | **Boost increase** | number, 0–100 % (disabled by default) | How much a boost raises the fan speeds, relative to their current speed: with 50 %, a fan running at 40 % runs at 60 % during the boost. |
 
-To start a boost of the time already shown again, choose a longer time, or run the action from an automation: a dashboard's select row sends nothing when you pick the option it already shows.
+> [!TIP]
+> To start a boost of the time already shown again, choose a longer time, or run the action from an automation: a dashboard's select row sends nothing when you pick the option it already shows.
 
-The options are numbers written as text. In YAML, quote them, also in a state trigger or condition (`to: "0"`); a template can pass the minutes as they are (`option: "{{ minutes }}"`).
+> [!IMPORTANT]
+> The options are numbers written as text. In YAML, quote them, also in a state trigger or condition (`to: "0"`); a template can pass the minutes as they are (`option: "{{ minutes }}"`).
 
 **Example — boost for 30 minutes when the bathroom humidity rises:**
 
@@ -130,7 +132,8 @@ To enable a switch:
 3. Click the settings icon (⚙)
 4. Toggle **Enable entity** on
 
-**Note:** If a switch doesn't appear at all, your unit's firmware may not support that feature. Check the Modbus register version diagnostic sensor — boosted cooling needs 2.1.0 or newer, the fireplace and sauna functions 2.5.0 or newer.
+> [!NOTE]
+> If a switch doesn't appear at all, your unit's firmware may not support that feature. Check the Modbus register version diagnostic sensor — boosted cooling needs 2.1.0 or newer, the fireplace and sauna functions 2.5.0 or newer.
 
 ### Disabling Entities
 
@@ -145,7 +148,10 @@ Disabled entities are hidden from normal use and stop updating as entities in Ho
 
 ## Control panel card
 
-The integration brings a dashboard card laid out like the unit's own control panel. It comes with the integration, so there is nothing else to install and no dashboard resource to add: the card is offered when you add a card, and shows on a dashboard only once you add it there. After an update, reload the browser page to get the new card.
+The integration brings a dashboard card laid out like the unit's own control panel. It comes with the integration, so there is nothing else to install and no dashboard resource to add: the card is offered when you add a card, and shows on a dashboard only once you add it there.
+
+> [!TIP]
+> After an update, reload the browser page to get the new card.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/panel-card-dark.png">
@@ -243,6 +249,9 @@ Ensure:
 - UDP multicast is allowed if using automatic discovery
 - For DHCP discovery, Home Assistant sees the network directly: Home Assistant OS, or a container with host networking
 
+> [!WARNING]
+> Modbus TCP has no password: any device that reaches port 502 on the unit can change its settings. Keep the unit on a trusted network, and do not open port 502 to the internet.
+
 ## Supported Devices
 
 The integration supports all Airfi ventilation unit models whose software has Modbus register map 2.0 or newer. The **Modbus register version** diagnostic sensor shows it. Supported models (L = left, R = right variant):
@@ -269,7 +278,8 @@ The integration supports all Airfi ventilation unit models whose software has Mo
 | **350 ENT Electric** | 350 ENT L Electric, 350 ENT R Electric |
 | **350 ENT Water**    | 350 ENT L Water, 350 ENT R Water       |
 
-**Software note:** A unit on an older register map (1.5) and firmware 3.2.0, which has known issues, are not supported. Setup refuses such a unit, and a unit already set up stops with a repair issue that says what to update; after updating the unit's software, reload the integration.
+> [!IMPORTANT]
+> A unit on an older register map (1.5) and firmware 3.2.0, which has known issues, are not supported. Setup refuses such a unit, and a unit already set up stops with a repair issue that says what to update; after updating the unit's software, reload the integration.
 
 ## Data Update Mechanism
 
