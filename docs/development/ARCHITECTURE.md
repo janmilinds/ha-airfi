@@ -81,6 +81,8 @@ the unit's register map reaches its register, so adding one is a description ent
 entities and the supply air setpoint's write keep their own logic and read registers through
 `AirfiDeviceData.holding_register()`.
 
+Every register's address, range, scale and the map version that introduced it: [REGISTER_MAP.md](REGISTER_MAP.md).
+
 ## Core Components
 
 ### Data Update Coordinator
