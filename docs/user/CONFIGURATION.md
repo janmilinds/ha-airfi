@@ -277,6 +277,10 @@ The integration supports all Airfi ventilation unit models whose software has Mo
 | **250 ENT Water**    | 250 ENT L Water, 250 ENT R Water       |
 | **350 ENT Electric** | 350 ENT L Electric, 350 ENT R Electric |
 | **350 ENT Water**    | 350 ENT L Water, 350 ENT R Water       |
+| **ReFit 10**         | ReFit 10 L, ReFit 10 R                 |
+| **60 Arctic**        | 60 Arctic L, 60 Arctic R               |
+| **100 Arctic**       | 100 Arctic L, 100 Arctic R             |
+| **130 Arctic**       | 130 Arctic L, 130 Arctic R             |
 
 > [!IMPORTANT]
 > A unit on an older register map (1.5) and firmware 3.2.0, which has known issues, are not supported. Setup refuses such a unit, and a unit already set up stops with a repair issue that says what to update; after updating the unit's software, reload the integration.

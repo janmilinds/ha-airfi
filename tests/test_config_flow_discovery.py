@@ -81,7 +81,7 @@ async def test_unit_of_a_model_not_in_the_table_is_added_as_airfi(
     hass: HomeAssistant, device_registry: dr.DeviceRegistry
 ) -> None:
     """A unit whose model ID the table lacks is named Airfi and gets no model, rather than an English placeholder."""
-    unit = AirfiDiscoveredDevice(host="192.168.1.61", serial=67891, model_id=39)
+    unit = AirfiDiscoveredDevice(host="192.168.1.61", serial=67891, model_id=47)
     with _scan_finds(unit):
         result = await _dhcp_sees(hass, unit.host)
 

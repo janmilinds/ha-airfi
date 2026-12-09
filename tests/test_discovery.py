@@ -43,6 +43,13 @@ from homeassistant.core import HomeAssistant
         (3, "Model 100 L"),
         (4, "Model 100 R"),
         (5, "Model 150 L"),
+        (38, "Model 350 ENT R Water"),
+        (39, "Model ReFit 10 L"),
+        (40, "Model ReFit 10 R"),
+        (41, "Model 60 Arctic L"),
+        (43, "Model 100 Arctic L"),
+        (45, "Model 130 Arctic L"),
+        (46, "Model 130 Arctic R"),
     ],
 )
 def test_get_model_name_valid(model_id: int, expected: str) -> None:
@@ -51,7 +58,7 @@ def test_get_model_name_valid(model_id: int, expected: str) -> None:
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("model_id", [0, 39, 255])
+@pytest.mark.parametrize("model_id", [0, 47, 255])
 def test_get_model_name_is_none_for_a_model_not_in_the_table(model_id: int) -> None:
     """A model ID the table lacks has no name, rather than an English placeholder."""
     assert get_model_name(model_id) is None

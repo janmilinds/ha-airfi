@@ -70,4 +70,8 @@ AIRFI_MODELS = [
     "250 ENT {} Water",  # 0x21-0x22 "250ELW, 250ERW",
     "350 ENT {} Electric",  # 0x23-0x24 "350ELE, 350ERE",
     "350 ENT {} Water",  # 0x25-0x26 "350ELW, 350ERW",
+    "ReFit 10 {}",  # 0x27-0x28
+    "60 Arctic {}",  # 0x29-0x2A
+    "100 Arctic {}",  # 0x2B-0x2C
+    "130 Arctic {}",  # 0x2D-0x2E
 ]
