@@ -1,6 +1,9 @@
 # Airfi
 
-<img src="https://raw.githubusercontent.com/janmilinds/ha-airfi/main/docs/logo.svg" alt="Airfi Logo" width="120" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/janmilinds/ha-airfi/main/docs/dark_logo.svg">
+  <img src="https://raw.githubusercontent.com/janmilinds/ha-airfi/main/docs/logo.svg" alt="Airfi Logo" width="120" />
+</picture>
 
 [![GitHub Release][releases-shield]][releases]
 [![GitHub Activity][commits-shield]][commits]
@@ -11,7 +14,8 @@
 A user-friendly Home Assistant integration for Airfi ventilation units: local control, with native Home Assistant
 entities that are ready for Apple Home and voice assistants.
 
-> ⚠️ **Updating from 1.x?** Version 2.0.0 moves the integration to a domain of its own, and the Marketplace cannot
+> [!CAUTION]
+> **Updating from 1.x?** Version 2.0.0 moves the integration to a domain of its own, and the Marketplace cannot
 > update it in place. Before you update, follow [Moving from version 1.x](#moving-from-version-1x): delete your
 > units, uninstall Airfi and download it again, then add the units back with the same names.
 
@@ -44,7 +48,7 @@ Also included: a guided repair when the unit stays unreachable, a warning for un
 
 ## Supported models
 
-The unit's software needs Modbus register map 2.0 or newer; map 1.5 and firmware 3.2.0 are not supported. The integration includes model mapping for Airfi model families and variants (L/R, Electric/Water, ENT/C5/mini where applicable), including:
+The unit's software needs Modbus register map 2.0 or newer; map 1.5 and firmware 3.2.0 are not supported. The integration includes model mapping for Airfi model families and variants (L/R, Electric/Water, ENT/C5/mini/Arctic where applicable), including:
 
 - 60, 100, 130, 150
 - 250 (Electric/Water)
@@ -52,17 +56,23 @@ The unit's software needs Modbus register map 2.0 or newer; map 1.5 and firmware
 - C5 variants
 - 53 mini / miniENT variants
 - ENT variants (60/130/150/250/350)
+- Arctic variants (60/100/130)
+- ReFit 10
 
 ## Installation
 
-**Prerequisite:** Home Assistant 2026.11 or newer, which has the Marketplace built in (**Settings** > **Marketplace**).
+> [!IMPORTANT]
+> Airfi needs Home Assistant 2026.11 or newer, which has the Marketplace built in (**Settings** > **Marketplace**).
 
 In the Marketplace, open this repository and select **Download**.
 
 ### Moving from version 1.x
 
-⚠️ Version 2.0.0 changes the integration's domain from `airfi` to `airfi_home`, and the Marketplace cannot update it in
-place. The move takes a few steps:
+> [!CAUTION]
+> Version 2.0.0 changes the integration's domain from `airfi` to `airfi_home`, and the Marketplace cannot update it in
+> place.
+
+The move takes a few steps:
 
 1. Take a backup of Home Assistant.
 2. Note each unit's name and one of its entity IDs, any entity ID you changed by hand, the entities you turned on
@@ -95,7 +105,8 @@ Or open Airfi in the Marketplace straight from here:
 
 [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=janmilinds&repository=ha-airfi&category=integration)
 
-On Home Assistant 2026.4 to 2026.10, the last release that works is [Airfi 1.0.0](https://github.com/janmilinds/ha-airfi/releases/tag/v1.0.0), but it is not recommended: version 2.0.0 moved the integration to a new domain, so a 1.x install has to be set up again later. Update Home Assistant first and install the current version instead.
+> [!NOTE]
+> On Home Assistant 2026.4 to 2026.10, the last release that works is [Airfi 1.0.0](https://github.com/janmilinds/ha-airfi/releases/tag/v1.0.0), but it is not recommended: version 2.0.0 moved the integration to a new domain, so a 1.x install has to be set up again later. Update Home Assistant first and install the current version instead.
 
 <details>
 <summary><strong>Manual installation</strong></summary>
@@ -125,7 +136,10 @@ Home Assistant offers Airfi units under **Settings** > **Devices & services** > 
 - The first unit appears when Home Assistant sees it on your network, by the address of its network card. This happens when the unit gets its IP address from your router, or at the latest within an hour.
 - Once one unit is set up, further units appear within seconds.
 
-Select **Add**, give the unit a name if you want one, and confirm. A unit with a static IP address may not be offered on its own; add it as below.
+Select **Add**, give the unit a name if you want one, and confirm.
+
+> [!TIP]
+> A unit with a static IP address may not be offered on its own; add it as below.
 
 ### Search and manual setup
 
