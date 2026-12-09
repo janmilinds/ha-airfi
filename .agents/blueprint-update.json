@@ -7,5 +7,8 @@
     "repository": "ha-airfi",
     "author": "Jan Lindstr\u00f6m"
   },
-  "reviewed": "3660a9f193df73e3f54c33aaac79eebcb215126d"
+  "reviewed": "7892ed97f67b0712d3c37e9c004758b67a674455",
+  "skipped": [
+    "user-docs-mapping"
+  ]
 }
