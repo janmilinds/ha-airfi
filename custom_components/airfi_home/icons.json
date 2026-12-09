@@ -5,13 +5,13 @@
         "default": "mdi:fan-off",
         "state": {
           "on": "mdi:fan",
-          "off": "mdi:briefcase"
+          "off": "mdi:home-export-outline"
         }
       }
     },
     "number": {
       "boost_increase": {
-        "default": "mdi:fan-chevron-up"
+        "default": "mdi:fan-plus"
       },
       "supply_air_temperature_setting": {
         "default": "mdi:thermometer-chevron-down"
@@ -77,10 +77,10 @@
         }
       },
       "sauna_function": {
-        "default": "mdi:heat-wave"
+        "default": "mdi:hot-tub"
       },
       "boosted_cooling": {
-        "default": "mdi:fan-plus"
+        "default": "mdi:snowflake-thermometer"
       }
     }
   }

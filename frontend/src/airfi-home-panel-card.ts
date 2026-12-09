@@ -479,14 +479,14 @@ class AirfiPanelCard extends LitElement {
       <div class="card">
         <div class="panel ${middle ? "" : "no-middle"}">
           <div class="cell">
-            ${this._key(() => this._step(1), "mdi:fan-plus", t.faster, {
+            ${this._key(() => this._step(1), "mdi:fan-chevron-up", t.faster, {
               spoken: t.fasterSpoken,
               disabled: !fan || speed === speedCount,
             })}
           </div>
           ${middle ? html`<div class="cell">${this._slotKey("top")}</div>` : nothing}
           <div class="cell">
-            ${this._key(() => this._call(away ? "turn_on" : "turn_off", "fan"), "mdi:briefcase", t.away, {
+            ${this._key(() => this._call(away ? "turn_on" : "turn_off", "fan"), "mdi:home-export-outline", t.away, {
               on: away,
               pressed: away,
               disabled: !fan,
@@ -518,14 +518,14 @@ class AirfiPanelCard extends LitElement {
           </div>
 
           <div class="cell">
-            ${this._key(() => this._step(-1), "mdi:fan-minus", t.slower, {
+            ${this._key(() => this._step(-1), "mdi:fan-chevron-down", t.slower, {
               spoken: t.slowerSpoken,
               disabled: !fan || speed === 1,
             })}
           </div>
           ${middle ? html`<div class="cell">${this._slotKey("bottom")}</div>` : nothing}
           <div class="cell ${boostSupported ? "" : "dim"}">
-            ${this._key(() => this._cycleBoost(), "mdi:chevron-double-up", t.boost, {
+            ${this._key(() => this._cycleBoost(), "mdi:fan-plus", t.boost, {
               on: Number(boostOption) > 0,
               disabled: !boostSupported,
             })}
