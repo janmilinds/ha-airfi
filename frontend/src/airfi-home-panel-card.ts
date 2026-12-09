@@ -1,12 +1,20 @@
 import { LitElement, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 
-import type { EntityNameConfig, HassEntity, HomeAssistant, LovelaceCardConfig } from "./hass";
+import {
+  CARD_TYPE,
+  DEFAULT_ENTITY_NAME,
+  DOMAIN,
+  readoutConfigs,
+  type AirfiPanelCardConfig,
+  type ReadoutConfig,
+  type Slot,
+} from "./config";
+import { EDITOR_TYPE, loadHaForm } from "./editor";
+import type { EntityNameConfig, HassEntity, HomeAssistant } from "./hass";
 import ROLES from "./roles.json";
 import { strings } from "./strings";
 import { cardStyles } from "./styles";
 
-const DOMAIN = "airfi_home";
-const CARD_TYPE = "airfi-home-panel-card";
 const BOOST_OFF = "0";
 
 /** What the unit's own panel shows, for keys whose entity cannot say: an unavailable fan, a unit without boost. */
@@ -18,36 +26,6 @@ type Role = keyof typeof ROLES;
 type RoleIds = Partial<Record<Role, string>>;
 const ROLE_BY_KEY = new Map(Object.entries(ROLES).map(([role, [domain, key]]) => [`${domain}.${key}`, role as Role]));
 
-/** What a middle-column slot may hold: a switch it turns on and off, or a sensor whose value it shows. */
-const SLOT_DOMAINS = ["switch", "sensor"];
-
-/** What the middle can show as a reading. */
-const READOUT_DOMAINS = ["sensor", "number"];
-
-type Slot = "top" | "bottom";
-
-interface AirfiPanelCardConfig extends LovelaceCardConfig {
-  device?: string;
-  name?: string;
-  top?: string;
-  top_name?: EntityNameConfig;
-  bottom?: string;
-  bottom_name?: EntityNameConfig;
-  labels?: boolean;
-  show_name?: boolean;
-  show_status?: boolean;
-  readouts?: ReadoutConfig[];
-}
-
-interface ReadoutConfig {
-  entity: string;
-  name?: EntityNameConfig;
-}
-
-/** How the card names a slot or a reading the settings leave unnamed; the name picker shows it as the default. */
-const DEFAULT_ENTITY_NAME: EntityNameConfig = { type: "entity" };
-const NAME_SELECTOR = { entity_name: { default_name: DEFAULT_ENTITY_NAME } };
-
 /**
  * The entity's name as the settings chose it, or its own name when that comes out empty.
  *
@@ -55,16 +33,6 @@ const NAME_SELECTOR = { entity_name: { default_name: DEFAULT_ENTITY_NAME } };
  */
 function entityLabel(hass: HomeAssistant, stateObj: HassEntity, name: EntityNameConfig | undefined): string {
   return (name && hass.formatEntityName(stateObj, name)) || hass.formatEntityName(stateObj, DEFAULT_ENTITY_NAME);
-}
-
-/** The readings in the settings, dropping any without an entity; YAML may list a bare entity ID. */
-function readoutConfigs(value: unknown): ReadoutConfig[] {
-  const items: unknown[] = Array.isArray(value) ? value : value === undefined ? [] : [value];
-  return items.flatMap((item): ReadoutConfig[] => {
-    if (typeof item === "string") return [{ entity: item }];
-    const readout = item as Partial<ReadoutConfig> | null;
-    return typeof readout?.entity === "string" ? [readout as ReadoutConfig] : [];
-  });
 }
 
 /** The entity of each role on the device, in one pass over the entity registry. */
@@ -93,42 +61,9 @@ class AirfiPanelCard extends LitElement {
   private _roleIds: RoleIds = {};
   private _roleIdsFrom?: { entities: HomeAssistant["entities"]; device?: string };
 
-  static getConfigForm() {
-    const t = strings(document.documentElement.lang);
-    const helpers: Record<string, string> = { top: t.editor.slotHelper, name: t.editor.nameHelper };
-    return {
-      schema: [
-        { name: "device", required: true, selector: { device: { filter: { integration: DOMAIN } } } },
-        { name: "name", selector: { text: {} } },
-        { name: "top", selector: { entity: { filter: { integration: DOMAIN, domain: SLOT_DOMAINS } } } },
-        { name: "top_name", selector: NAME_SELECTOR, context: { entity: "top" } },
-        { name: "bottom", selector: { entity: { filter: { integration: DOMAIN, domain: SLOT_DOMAINS } } } },
-        { name: "bottom_name", selector: NAME_SELECTOR, context: { entity: "bottom" } },
-        { name: "labels", selector: { boolean: {} } },
-        { name: "show_name", default: true, selector: { boolean: {} } },
-        { name: "show_status", default: true, selector: { boolean: {} } },
-        {
-          name: "readouts",
-          selector: {
-            object: {
-              multiple: true,
-              label_field: "entity",
-              fields: {
-                entity: {
-                  label: t.editor.readoutEntity,
-                  required: true,
-                  selector: { entity: { filter: { integration: DOMAIN, domain: READOUT_DOMAINS } } },
-                },
-                name: { label: t.editor.readoutName, selector: NAME_SELECTOR },
-              },
-            },
-          },
-        },
-      ],
-      computeLabel: (schema: { name: string }) =>
-        (t.editor as Record<string, string>)[schema.name] ?? schema.name,
-      computeHelper: (schema: { name: string }) => helpers[schema.name],
-    };
+  static async getConfigElement(): Promise<HTMLElement> {
+    await loadHaForm();
+    return document.createElement(EDITOR_TYPE);
   }
 
   /** A new card puts the fireplace and sauna switches in the middle column when those entities are enabled. */

@@ -1,0 +1,175 @@
+/** The card's visual editor: Home Assistant's form, limited to the chosen device's entities. */
+
+import { LitElement, html, nothing, type TemplateResult } from "lit";
+
+import {
+  CARD_TYPE,
+  DEFAULT_ENTITY_NAME,
+  DOMAIN,
+  READOUT_DOMAINS,
+  SLOT_DOMAINS,
+  SLOTS,
+  readoutConfigs,
+  type AirfiPanelCardConfig,
+} from "./config";
+import type { HomeAssistant } from "./hass";
+import { strings } from "./strings";
+
+export const EDITOR_TYPE = `${CARD_TYPE}-editor`;
+
+const NAME_SELECTOR = { entity_name: { default_name: DEFAULT_ENTITY_NAME } };
+
+type Strings = ReturnType<typeof strings>;
+
+function entityDomain(entityId: string): string {
+  return entityId.split(".")[0];
+}
+
+/** This integration's entities on the device, in the given domains. */
+function deviceEntities(hass: HomeAssistant, device: string, domains: string[]): string[] {
+  return Object.values(hass.entities).flatMap((entry) =>
+    entry?.device_id === device && entry.platform === DOMAIN && domains.includes(entityDomain(entry.entity_id))
+      ? [entry.entity_id]
+      : [],
+  );
+}
+
+/** An entity picker for this integration's entities in the domains, on the device once one is chosen. */
+function entitySelector(hass: HomeAssistant, device: string | undefined, domains: string[]) {
+  return {
+    entity: {
+      filter: { integration: DOMAIN, domain: domains },
+      ...(device ? { include_entities: deviceEntities(hass, device, domains) } : {}),
+    },
+  };
+}
+
+function editorSchema(hass: HomeAssistant, device: string | undefined, t: Strings) {
+  const slotSelector = entitySelector(hass, device, SLOT_DOMAINS);
+  return [
+    { name: "device", required: true, selector: { device: { filter: { integration: DOMAIN } } } },
+    { name: "name", selector: { text: {} } },
+    { name: "top", selector: slotSelector },
+    { name: "top_name", selector: NAME_SELECTOR, context: { entity: "top" } },
+    { name: "bottom", selector: slotSelector },
+    { name: "bottom_name", selector: NAME_SELECTOR, context: { entity: "bottom" } },
+    { name: "labels", selector: { boolean: {} } },
+    { name: "show_name", default: true, selector: { boolean: {} } },
+    { name: "show_status", default: true, selector: { boolean: {} } },
+    {
+      name: "readouts",
+      selector: {
+        object: {
+          multiple: true,
+          label_field: "entity",
+          fields: {
+            entity: {
+              label: t.editor.readoutEntity,
+              required: true,
+              selector: entitySelector(hass, device, READOUT_DOMAINS),
+            },
+            name: { label: t.editor.readoutName, selector: NAME_SELECTOR },
+          },
+        },
+      },
+    },
+  ];
+}
+
+/**
+ * The entity on the device that does what the given one does on its own: the same platform and translation key.
+ *
+ * Undefined when the device has no such entity, or the given one is not this integration's.
+ */
+function counterpart(hass: HomeAssistant, entityId: string, device: string): string | undefined {
+  const entry = hass.entities[entityId];
+  if (entry?.platform !== DOMAIN || !entry.translation_key) return undefined;
+  if (entry.device_id === device) return entityId;
+  const domain = entityDomain(entityId);
+  return Object.values(hass.entities).find(
+    (other) =>
+      other?.device_id === device &&
+      other.platform === DOMAIN &&
+      other.translation_key === entry.translation_key &&
+      entityDomain(other.entity_id) === domain,
+  )?.entity_id;
+}
+
+/** The settings moved to another device: each slot and reading to its counterpart there, or dropped without one. */
+export function moveToDevice(hass: HomeAssistant, config: AirfiPanelCardConfig, device: string): AirfiPanelCardConfig {
+  const moved: AirfiPanelCardConfig = { ...config, device };
+  for (const slot of SLOTS) {
+    const entityId = config[slot];
+    if (!entityId) continue;
+    const target = counterpart(hass, entityId, device);
+    if (target) {
+      moved[slot] = target;
+    } else {
+      delete moved[slot];
+      delete moved[`${slot}_name`];
+    }
+  }
+  if (config.readouts !== undefined) {
+    moved.readouts = readoutConfigs(config.readouts).flatMap((readout) => {
+      const target = counterpart(hass, readout.entity, device);
+      return target ? [{ ...readout, entity: target }] : [];
+    });
+  }
+  return moved;
+}
+
+/**
+ * Have Home Assistant define its form element, which it loads with the editors of its own cards.
+ *
+ * An editor rendered before then still works: the element upgrades and takes its properties once defined.
+ */
+export async function loadHaForm(): Promise<void> {
+  if (customElements.get("ha-form")) return;
+  for (const card of ["hui-tile-card", "hui-button-card"]) {
+    const element = customElements.get(card) as unknown as { getConfigElement?: () => Promise<unknown> } | undefined;
+    if (element?.getConfigElement) {
+      await element.getConfigElement();
+      return;
+    }
+  }
+}
+
+export class AirfiPanelCardEditor extends LitElement {
+  static properties = {
+    hass: { attribute: false },
+    _config: { state: true },
+  };
+
+  hass?: HomeAssistant;
+  private _config?: AirfiPanelCardConfig;
+
+  setConfig(config: AirfiPanelCardConfig): void {
+    this._config = config;
+  }
+
+  protected render(): TemplateResult | typeof nothing {
+    if (!this.hass || !this._config) return nothing;
+    const t = strings(this.hass.language);
+    const helpers: Record<string, string> = { top: t.editor.slotHelper, name: t.editor.nameHelper };
+    return html`<ha-form
+      .hass=${this.hass}
+      .data=${this._config}
+      .schema=${editorSchema(this.hass, this._config.device, t)}
+      .computeLabel=${(schema: { name: string }) => (t.editor as Record<string, string>)[schema.name] ?? schema.name}
+      .computeHelper=${(schema: { name: string }) => helpers[schema.name]}
+      @value-changed=${this._valueChanged}
+    ></ha-form>`;
+  }
+
+  private _valueChanged(event: CustomEvent<{ value: AirfiPanelCardConfig }>): void {
+    event.stopPropagation();
+    let config = event.detail.value;
+    if (this.hass && config.device && config.device !== this._config?.device) {
+      config = moveToDevice(this.hass, config, config.device);
+    }
+    this._config = config;
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
+  }
+}
+
+customElements.define(EDITOR_TYPE, AirfiPanelCardEditor);

@@ -183,16 +183,16 @@ The boost keys are dimmed on a unit whose register map has no boost (older than 
 
 All settings are in the card's visual editor.
 
-| Setting                                      | Option                    | Description                                                                                                                                                                                                |
-| -------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Airfi device**                             | `device`                  | The unit the card controls. Required.                                                                                                                                                                      |
-| **Name in the middle**                       | `name`                    | A name to show instead of the unit's own.                                                                                                                                                                  |
-| **Upper middle slot**, **Lower middle slot** | `top`, `bottom`           | An enabled Airfi switch or sensor for each slot. An empty slot stays empty; with both slots empty and nothing to show in the middle, the middle column is left out and the card needs only half the width. |
-| **Upper slot name**, **Lower slot name**     | `top_name`, `bottom_name` | The slot key's name: shown under the key when **Button names** is on, and read out by screen readers. By default, the entity's name without the unit's name.                                               |
-| **Button names**                             | `labels`                  | Show a name under every key. Off by default.                                                                                                                                                               |
-| **Show the name**                            | `show_name`               | Show the name in the middle. On by default.                                                                                                                                                                |
-| **Show the status**                          | `show_status`             | Show the status in the middle. On by default.                                                                                                                                                              |
-| **States in the middle**                     | `readouts`                | Airfi sensors and settings to show in the middle, in the order you drag them to. Select the pencil to give one a name; by default, the entity's own name.                                                  |
+| Setting                                      | Option                    | Description                                                                                                                                                                                                      |
+| -------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Airfi device**                             | `device`                  | The unit the card controls. Required.                                                                                                                                                                            |
+| **Name in the middle**                       | `name`                    | A name to show instead of the unit's own.                                                                                                                                                                        |
+| **Upper middle slot**, **Lower middle slot** | `top`, `bottom`           | An enabled switch or sensor of the unit for each slot. An empty slot stays empty; with both slots empty and nothing to show in the middle, the middle column is left out and the card needs only half the width. |
+| **Upper slot name**, **Lower slot name**     | `top_name`, `bottom_name` | The slot key's name: shown under the key when **Button names** is on, and read out by screen readers. By default, the entity's name without the unit's name.                                                     |
+| **Button names**                             | `labels`                  | Show a name under every key. Off by default.                                                                                                                                                                     |
+| **Show the name**                            | `show_name`               | Show the name in the middle. On by default.                                                                                                                                                                      |
+| **Show the status**                          | `show_status`             | Show the status in the middle. On by default.                                                                                                                                                                    |
+| **States in the middle**                     | `readouts`                | The unit's sensors and settings to show in the middle, in the order you drag them to. Select the pencil to give one a name; by default, the entity's own name.                                                   |
 
 In YAML:
 
@@ -208,6 +208,8 @@ readouts:
     name: Outside
 labels: false
 ```
+
+When you choose another unit in the editor, the slots and readings move to that unit's matching entities; one the new unit lacks is removed.
 
 The card finds the unit's own keys by the device, not by their entity IDs, so renaming an entity ID does not break them. The middle slots and readings name their entities, so they follow a renamed entity ID only when you select the entity again.
 
