@@ -87,7 +87,7 @@ Skills are validated by `script/skills-check` (part of `script/lint-check`, so C
 ### Agent plugins
 
 Home Assistant knowledge and working habits that a developer may want to turn off ship as plugins from
-[ha-custom-integration-skills](https://github.com/jpawlowski/ha-custom-integration-skills), pinned to one tag in
+[ha-custom-integration-skills](https://github.com/jpawlowski/ha-custom-integration-skills), pinned to the major tag `v1` in
 `.claude/settings.json`, `.github/copilot/settings.json`, `.codex/config.toml` and the OpenCode catalog URLs in
 `opencode.json`; `script/setup/bootstrap` installs them. Interviewing and planning are `haci-grill` and
 `haci-planning` (plugin `haci-plan`), the review pass is `haci-change-review` (`haci-review`), building is
@@ -96,8 +96,8 @@ Home Assistant knowledge and working habits that a developer may want to turn of
 `haci-testing`, `haci-modern-apis`, `haci-breaking-changes` and `haci-quality-review` (`haci-quality`), publishing is
 `haci-marketplace` (`haci-publish`), and backlog triage is `haci-issue-triage` with the autonomous `haci-issues` run
 (`haci-triage`, off by default). A skill's rules reach the files they govern as
-`.agents/instructions/haci.*.instructions.md`, which `script/haci-vendor` copies from the pinned tag — never edit them
-by hand.
+`.agents/instructions/haci.*.instructions.md`, which `script/haci-vendor` copies from the release that tag points at,
+and the weekly haci Rules Update pull request keeps current — never edit them by hand.
 A plugin that is turned off leaves its task to the developer's own way of doing it. Those skills know no repository;
 this one gives them:
 
@@ -164,7 +164,8 @@ unique only within their owning entry — never assume they are globally unique.
 - One device per config subentry; model a hub or account parent and its subentry devices as separate devices related
   by `via_device_id`. `via_device_id` means "reached through"; the parts of one product — the outlets of a power
   strip — are child devices (`ChildDeviceInfo`).
-- Do not rely on the compatibility shims — composite-device resolution goes in HA Core 2027.8, the rest by 2027.10.
+- Do not rely on the single-ownership compatibility shims — composite-device resolution goes in HA Core 2027.8, the
+  rest of them by 2027.10. The `DeviceInfo` shims have dates of their own, in the table below.
 
 Full "do not use → use instead" table: `haci-modern-apis` (`references/device-registry.md`).
 
@@ -240,13 +241,17 @@ The dev container is one way in, not a requirement. Every agent runs `.agents/ho
 starts — Claude Code and Copilot through `.claude/settings.json`, Codex through `.codex/hooks.json`, OpenCode through
 its plugin:
 
-- **In a Claude Code cloud session** it installs mise and runs `script/setup/bootstrap` in the background. Before
-  `script/test`, `script/lint`, `script/type-check` or `script/develop`, wait until `.local/bootstrap.status` reads
-  `done`; `.local/bootstrap.log` has the progress and, on `failed`, the reason.
+- **In a Claude Code cloud session** it installs the agent plugins first, then mise and `script/setup/bootstrap` in
+  the background. Before `script/test`, `script/lint`, `script/type-check` or `script/develop`, wait until
+  `.local/bootstrap.status` reads `done`; `.local/bootstrap.log` has the progress and, on `failed`, the reason.
+- **A `haci-*` skill the routing table names but your skill list lacks**: where the developer turned its plugin off
+  (`false` under `enabledPlugins` in `.claude/settings.local.json`), work their own way. Otherwise, in Claude Code, read
+  its `SKILL.md` under `~/.claude/plugins/marketplaces/*/plugins/*/skills/` and follow it — a cloud session never adds
+  it to the list later, and a local one only in its first moments.
 - **On someone's own machine** it installs the pinned tools when mise is present and only reports a checkout that still
   needs `script/setup/bootstrap`. Run that yourself when the report comes — never install mise there unasked.
-- **A cloud environment that asks for an install script** — Codex cloud writes one from this repository — uses
-  `script/setup/toolchain --install-mise && script/setup/bootstrap`. Nothing else needs configuring.
+- **In Codex cloud**, whose environment asks for a setup script, the script is `script/setup/codex-cloud`. Nothing
+  else needs configuring.
 
 ## Home Assistant test instance
 
