@@ -243,11 +243,11 @@ var P=globalThis,H=P.ShadowRoot&&(P.ShadyCSS===void 0||P.ShadyCSS.nativeShadow)&
       <div class="card">
         <div class="panel ${d?"":"no-middle"}">
           <div class="cell">
-            ${this._key(()=>this._step(1),"mdi:fan-plus",e.faster,{spoken:e.fasterSpoken,disabled:!s||i===o})}
+            ${this._key(()=>this._step(1),"mdi:fan-chevron-up",e.faster,{spoken:e.fasterSpoken,disabled:!s||i===o})}
           </div>
           ${d?m`<div class="cell">${this._slotKey("top")}</div>`:h}
           <div class="cell">
-            ${this._key(()=>this._call(r?"turn_on":"turn_off","fan"),"mdi:briefcase",e.away,{on:r,pressed:r,disabled:!s})}
+            ${this._key(()=>this._call(r?"turn_on":"turn_off","fan"),"mdi:home-export-outline",e.away,{on:r,pressed:r,disabled:!s})}
           </div>
 
           <div class="column">
@@ -259,11 +259,11 @@ var P=globalThis,H=P.ShadowRoot&&(P.ShadyCSS===void 0||P.ShadyCSS.nativeShadow)&
           </div>
 
           <div class="cell">
-            ${this._key(()=>this._step(-1),"mdi:fan-minus",e.slower,{spoken:e.slowerSpoken,disabled:!s||i===1})}
+            ${this._key(()=>this._step(-1),"mdi:fan-chevron-down",e.slower,{spoken:e.slowerSpoken,disabled:!s||i===1})}
           </div>
           ${d?m`<div class="cell">${this._slotKey("bottom")}</div>`:h}
           <div class="cell ${c?"":"dim"}">
-            ${this._key(()=>this._cycleBoost(),"mdi:chevron-double-up",e.boost,{on:Number(a)>0,disabled:!c})}
+            ${this._key(()=>this._cycleBoost(),"mdi:fan-plus",e.boost,{on:Number(a)>0,disabled:!c})}
           </div>
           ${c?h:m`<div class="note">${e.noBoost}</div>`}
         </div>
