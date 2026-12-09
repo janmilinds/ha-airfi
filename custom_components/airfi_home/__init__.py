@@ -18,7 +18,6 @@ from homeassistant.config_entries import (
     SOURCE_INTEGRATION_DISCOVERY,
     ConfigEntry,
     ConfigEntryChange,
-    DiscoveryKey,
 )
 from homeassistant.const import CONF_HOST, EVENT_HOMEASSISTANT_STOP, Platform
 from homeassistant.core import callback
@@ -73,7 +72,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             DOMAIN,
             context={"source": SOURCE_INTEGRATION_DISCOVERY},
             data=device,
-            discovery_key=DiscoveryKey(domain=DOMAIN, key=device.unique_key, version=1),
+            discovery_key=discovery_flow.DiscoveryKey(domain=DOMAIN, key=device.unique_key, version=1),
         )
 
     listener = AirfiDiscoveryListener(hass, _async_announced)
