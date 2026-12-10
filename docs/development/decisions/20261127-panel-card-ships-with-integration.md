@@ -1,7 +1,7 @@
 ---
 id: 20261127-panel-card-ships-with-integration
-status: accepted
-rule: .agents/instructions/airfi.frontend.instructions.md
+status: superseded
+superseded-by: 20261210-panel-card-built-at-release
 ---
 
 # Ship the panel card inside the integration, built from TypeScript

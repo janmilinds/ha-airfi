@@ -1,2 +1,4 @@
 # Re-includes your integration; kept here so the root .gitignore stays template-synced.
 !airfi_home/
+# Built from frontend/ by script/hooks/build.post.sh
+airfi_home/frontend/
