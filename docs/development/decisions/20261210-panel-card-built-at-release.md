@@ -1,8 +1,8 @@
 ---
 id: 20261210-panel-card-built-at-release
-status: accepted
+status: superseded
 supersedes: 20261127-panel-card-ships-with-integration
-rule: .agents/instructions/airfi.frontend.instructions.md
+superseded-by: 20261212-panel-card-built-at-release-missing-file-tolerated
 ---
 
 # Build the panel card when the release is made, and ship it inside the integration

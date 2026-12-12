@@ -52,7 +52,6 @@ function editorSchema(hass: HomeAssistant, device: string | undefined, t: String
     { name: "name", selector: { text: {} } },
     {
       name: "style",
-      default: "panel",
       selector: {
         select: { mode: "dropdown", options: STYLES.map((value) => ({ value, label: t.editor.styles[value] })) },
       },
@@ -161,7 +160,7 @@ export class AirfiPanelCardEditor extends LitElement {
     const helpers: Record<string, string> = { top: t.editor.slotHelper, name: t.editor.nameHelper };
     return html`<ha-form
       .hass=${this.hass}
-      .data=${this._config}
+      .data=${{ ...this._config, style: this._config.style ?? "panel" }}
       .schema=${editorSchema(this.hass, this._config.device, t)}
       .computeLabel=${(schema: { name: string }) => {
         const label = (t.editor as Record<string, unknown>)[schema.name];

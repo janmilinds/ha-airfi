@@ -9,10 +9,11 @@ paths:
 
 # Panel Card Instructions
 
-The card's sources are `frontend/src/`. `custom_components/airfi_home/frontend/airfi-home-panel-card.js` is built
-from them and never committed or edited by hand: git ignores the whole `custom_components/airfi_home/frontend/`
-folder, so nothing placed there reaches a release except what `script/hooks/build.post.sh` writes. `script/develop`
-and `script/test` rebuild the card first when it is missing or older than its sources.
+The card's sources are `frontend/src/`. `custom_components/airfi_home/frontend/airfi-home-panel-card.js` is built from
+them and never committed or edited by hand: git ignores the whole `custom_components/airfi_home/frontend/` folder, so
+nothing placed there reaches a release except what `script/hooks/build.post.sh` writes. `script/setup/bootstrap`,
+`script/develop` and `script/test` rebuild the card first when it is missing or older than its sources. Without the
+file, the rest of the integration still loads and logs a warning.
 
 ```bash
 cd frontend && npm ci --ignore-scripts   # once, or after a lockfile change
@@ -35,4 +36,4 @@ startup, and browsers keep each URL for a month.
   `bottom_name`, `labels`, `show_name`, `show_status`, `readouts`) and the `style` values `panel` and `minimal` are in
   users' dashboards: renaming one is a breaking change.
 
-Source: docs/development/decisions/20261210-panel-card-built-at-release.md
+Source: docs/development/decisions/20261212-panel-card-built-at-release-missing-file-tolerated.md
