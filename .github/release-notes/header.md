@@ -1,0 +1,2 @@
+> [!CAUTION]
+> **Updating from 1.x?** Version 2.0.0 changed the integration's domain, so a 1.x install cannot be updated in place. Before you install any 2.x version, take the steps in the [2.0.0 release notes](https://github.com/janmilinds/ha-airfi/releases/tag/v2.0.0) or in the README's [Moving from version 1.x](https://github.com/janmilinds/ha-airfi#moving-from-version-1x). Updating from 2.0.0 or later needs no steps.

@@ -11,12 +11,23 @@ People who use Home Assistant and own an Airfi unit. Most know their unit and Ho
 are advanced users who read the unit's registers, set up entities for them, and want to know exactly what changed.
 
 - Say first, in plain language, what changes for the user and what they need to do.
-- Then add the technical detail an advanced user needs, where the change has one: the register address (such as
-  `4x00051`), the register map or firmware version it depends on, the entity it affects. Keep it short, after the
-  plain sentence, never instead of it.
+- Technical detail only where an advanced user needs it to act: the register address (such as `4x00051`) or the
+  register map or firmware version a change depends on, in parentheses at the end of the plain sentence.
 - Leave out how the integration works inside: its classes, functions, tests and internal terms such as coordinator,
   config entry or listener. Network details (multicast, DHCP) only where a user has to act on them, for example to
   let discovery reach Home Assistant.
+
+## Length
+
+The notes are read in Home Assistant's update dialog, and the full changelog is one link away. Keep the body to about
+15 lines.
+
+- One bullet per change a user notices: one sentence, two at most. No nested lists.
+- Name what changed; leave out how it works, examples, error message texts, and lists of icons or model codes.
+- A fix to something added in the same release is part of that feature, not a fix of its own.
+- All fixes to one language's wording share one bullet, starting with the language and "translations", such as
+  "Polish translations:", never the language name alone.
+- Nothing the commits do not say, such as a minimum Home Assistant version.
 
 ## Order
 
@@ -34,3 +45,4 @@ are advanced users who read the unit's registers, set up entities for them, and 
 - Use Home Assistant's own names for its menus, in bold, with `>` between steps: **Settings** > **Devices & services**.
 - "Unit" or "device" for the ventilation unit, never "air handling unit".
 - No internal work: tests, refactoring, tooling, agent review.
+- Never repeat the caution about updating from 1.x: `header.md` adds it above every release's notes.
