@@ -32,8 +32,8 @@
         },
         "data_description": {
           "host": "Airfi-enhetens IP-adress i ditt lokala nätverk.",
-          "serial_number": "Siffrorna som står på enhetens typskylt, i Airfi-appen eller webbgränssnittet, eller i listan över hittade enheter. Home Assistant använder serienumret för att hitta enheten igen om dess IP-adress ändras.",
-          "model_name": "Välj modellen på enhetens typskylt, till exempel Model 60, eller det exakta modellnamnet från Airfi-appen. Om du inte anger något namn ger modellen enheten dess namn i Home Assistant.",
+          "serial_number": "Siffrorna på typskylten inuti enheten. De visas också i Airfi-appen, i Airfi Cloud (cloud.airfi.fi) om enheten har lagts till där, och i listan över hittade enheter. Home Assistant använder serienumret för att hitta enheten igen om dess IP-adress ändras.",
+          "model_name": "Välj den exakta modellen, till exempel Model 60 R. Den står på typskylten inuti enheten och visas i Airfi-appen och i Airfi Cloud. Om du inte anger något namn ger modellen enheten dess namn i Home Assistant.",
           "name": "Lämna tomt för att ge enheten namnet Airfi och modellen. Entiteternas ID:n bildas av det här namnet, så när du lägger till en enhet igen ska du ge den samma namn som tidigare."
         }
       },

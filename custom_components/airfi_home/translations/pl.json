@@ -32,8 +32,8 @@
         },
         "data_description": {
           "host": "Adres IP urządzenia Airfi w Twojej sieci lokalnej.",
-          "serial_number": "Cyfry widoczne na tabliczce znamionowej urządzenia, w aplikacji Airfi lub interfejsie webowym albo na liście znalezionych urządzeń. Home Assistant używa numeru seryjnego, aby ponownie odnaleźć urządzenie, gdy zmieni się jego adres IP.",
-          "model_name": "Wybierz model widoczny na tabliczce znamionowej urządzenia, na przykład Model 60, lub dokładną nazwę modelu z aplikacji Airfi. Jeśli nie podasz nazwy, model nadaje urządzeniu nazwę w Home Assistant.",
+          "serial_number": "Cyfry na tabliczce znamionowej wewnątrz urządzenia. Są też widoczne w aplikacji Airfi, w Airfi Cloud (cloud.airfi.fi), jeśli urządzenie zostało tam dodane, oraz na liście znalezionych urządzeń. Home Assistant używa numeru seryjnego, aby ponownie odnaleźć urządzenie, gdy zmieni się jego adres IP.",
+          "model_name": "Wybierz dokładny model, na przykład Model 60 R. Jest podany na tabliczce znamionowej wewnątrz urządzenia oraz w aplikacji Airfi i w Airfi Cloud. Jeśli nie podasz nazwy, model nadaje urządzeniu nazwę w Home Assistant.",
           "name": "Pozostaw puste, aby urządzenie otrzymało nazwę Airfi i model. Identyfikatory encji są tworzone z tej nazwy, więc przy ponownym dodawaniu urządzenia nadaj mu tę samą nazwę co wcześniej."
         }
       },
