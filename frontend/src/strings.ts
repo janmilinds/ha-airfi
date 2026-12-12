@@ -26,6 +26,8 @@ interface Strings {
     bottom: string;
     bottom_name: string;
     slotHelper: string;
+    style: string;
+    styles: Record<"panel" | "minimal", string>;
     labels: string;
     show_name: string;
     show_status: string;
@@ -59,6 +61,8 @@ const en: Strings = {
     bottom_name: "Lower slot name",
     slotHelper:
       "Lists the chosen unit's switches and sensors that are enabled: a switch turns on and off, a sensor shows its value. Fireplace function, Sauna function and Boosted cooling are disabled until you enable them on the device's page.",
+    style: "Style",
+    styles: { panel: "Control panel", minimal: "Minimal" },
     labels: "Button names",
     show_name: "Show the name",
     show_status: "Show the status",
@@ -94,6 +98,8 @@ const fi: Strings = {
     bottom_name: "Alemman keskipaikan nimi",
     slotHelper:
       "Listassa ovat valitun laitteen käytössä olevat kytkimet ja anturit: kytkin kytketään päälle ja pois, anturista näytetään arvo. Takkatoiminto, Saunatoiminto ja Tehostettu viilennys ovat poissa käytöstä, kunnes otat ne käyttöön laitteen sivulla.",
+    style: "Tyyli",
+    styles: { panel: "Ohjauspaneeli", minimal: "Minimalistinen" },
     labels: "Painikkeiden nimet",
     show_name: "Näytä nimi",
     show_status: "Näytä tila",
@@ -127,6 +133,8 @@ const sv: Strings = {
     bottom_name: "Namn i nedre mittplatsen",
     slotHelper:
       "Listan visar den valda enhetens brytare och sensorer som är aktiverade: en brytare slås på och av, en sensor visar sitt värde. Braständningsfunktion, Bastufunktion och Förbättrad kylning är inaktiverade tills du aktiverar dem på enhetens sida.",
+    style: "Stil",
+    styles: { panel: "Kontrollpanel", minimal: "Minimalistisk" },
     labels: "Knappnamn",
     show_name: "Visa namnet",
     show_status: "Visa statusen",
@@ -160,6 +168,8 @@ const pl: Strings = {
     bottom_name: "Nazwa dolnego miejsca",
     slotHelper:
       "Lista zawiera włączone przełączniki i czujniki wybranego urządzenia: przełącznik włącza i wyłącza, czujnik pokazuje swoją wartość. Funkcja kominka, Funkcja sauny i Wzmocnione chłodzenie są wyłączone, dopóki nie włączysz ich na stronie urządzenia.",
+    style: "Styl",
+    styles: { panel: "Panel sterowania", minimal: "Minimalistyczny" },
     labels: "Nazwy przycisków",
     show_name: "Pokaż nazwę",
     show_status: "Pokaż stan",

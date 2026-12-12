@@ -281,7 +281,7 @@ class AirfiPanelCard extends LitElement {
       @click=${action}
     >
       <span class="main">
-        ${typeof icon === "string" ? html`<ha-icon .icon=${icon}></ha-icon>` : icon}
+        <span class="icon">${typeof icon === "string" ? html`<ha-icon .icon=${icon}></ha-icon>` : icon}</span>
         ${options.value === undefined ? nothing : html`<span class="value">${options.value}</span>`}
       </span>
       ${this._config?.labels ? html`<span class="label">${label}</span>` : nothing}
@@ -309,7 +309,7 @@ class AirfiPanelCard extends LitElement {
             ?disabled=${disabled}
             @click=${() => pick(value)}
           >
-            ${content(value)}
+            <span class="pip">${content(value)}</span>
           </button>`,
       )}
     </div>`;
@@ -412,7 +412,7 @@ class AirfiPanelCard extends LitElement {
 
     return html`<ha-card>
       <div class="card">
-        <div class="panel ${middle ? "" : "no-middle"}">
+        <div class="panel ${middle ? "" : "no-middle"} ${this._config.style === "minimal" ? "minimal" : ""}">
           <div class="cell">
             ${this._key(() => this._step(1), "mdi:fan-chevron-up", t.faster, {
               spoken: t.fasterSpoken,

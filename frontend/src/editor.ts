@@ -9,6 +9,7 @@ import {
   READOUT_DOMAINS,
   SLOT_DOMAINS,
   SLOTS,
+  STYLES,
   readoutConfigs,
   type AirfiPanelCardConfig,
 } from "./config";
@@ -49,6 +50,13 @@ function editorSchema(hass: HomeAssistant, device: string | undefined, t: String
   return [
     { name: "device", required: true, selector: { device: { filter: { integration: DOMAIN } } } },
     { name: "name", selector: { text: {} } },
+    {
+      name: "style",
+      default: "panel",
+      selector: {
+        select: { mode: "dropdown", options: STYLES.map((value) => ({ value, label: t.editor.styles[value] })) },
+      },
+    },
     { name: "top", selector: slotSelector },
     { name: "top_name", selector: NAME_SELECTOR, context: { entity: "top" } },
     { name: "bottom", selector: slotSelector },
@@ -155,7 +163,10 @@ export class AirfiPanelCardEditor extends LitElement {
       .hass=${this.hass}
       .data=${this._config}
       .schema=${editorSchema(this.hass, this._config.device, t)}
-      .computeLabel=${(schema: { name: string }) => (t.editor as Record<string, string>)[schema.name] ?? schema.name}
+      .computeLabel=${(schema: { name: string }) => {
+        const label = (t.editor as Record<string, unknown>)[schema.name];
+        return typeof label === "string" ? label : schema.name;
+      }}
       .computeHelper=${(schema: { name: string }) => helpers[schema.name]}
       @value-changed=${this._valueChanged}
     ></ha-form>`;
