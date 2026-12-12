@@ -114,28 +114,28 @@
   },
   "exceptions": {
     "device_unreachable": {
-      "message": "Unable to connect to device at {host}."
+      "message": "Could not connect to the device at {host}. Check that it is powered on and connected to your network."
     },
     "setup_firmware_error": {
       "message": "The device's software is not supported: firmware {firmware_version}, register map {map_version}. Update the device's software, then reload the integration."
     },
     "update_failed": {
-      "message": "Failed to update data from the device."
+      "message": "Could not read the device. Home Assistant tries again shortly."
     },
     "update_failed_rediscovery": {
-      "message": "Device was rediscovered but data refresh still failed."
+      "message": "The device was found at a new IP address, but could not be read. Home Assistant tries again shortly."
     },
     "first_refresh_failed": {
-      "message": "Could not load initial data from the device at {host}."
+      "message": "Could not read the device at {host}. Home Assistant tries again shortly."
     },
     "setup_invalid_device_data": {
-      "message": "Failed to retrieve valid device data from the air handling unit. Check that it is powered on and connected to the network."
+      "message": "The device sent unexpected data. Check that it is powered on and connected to your network."
     },
     "write_failed": {
-      "message": "Could not send the command to the Airfi unit: the write to register {register} failed."
+      "message": "The Airfi device did not accept the command."
     },
     "write_failed_unreachable": {
-      "message": "Could not send the command to the Airfi unit at {host}: the unit did not respond."
+      "message": "Could not send the command: the Airfi device at {host} did not respond. Check that it is powered on and connected to your network."
     }
   },
   "issues": {

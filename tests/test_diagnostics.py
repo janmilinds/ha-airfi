@@ -87,7 +87,7 @@ async def test_diagnostics_report_the_last_failed_poll(
 
     assert result["coordinator"]["last_update_success"] is False
     assert result["error"]["last_exception_type"] == "UpdateFailed"
-    assert result["error"]["last_exception"] == "Failed to update data from the device"
+    assert result["error"]["last_exception"] == "Could not read the device. Home Assistant tries again shortly"
 
 
 @pytest.mark.integration

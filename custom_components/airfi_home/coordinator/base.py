@@ -378,10 +378,10 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
                 translation_placeholders={"host": self.config_entry.data[CONF_HOST]},
             ) from exception
         except AirfiApiClientError as exception:
+            log_modbus_failure(exception, f"write of {value} to register {register_address('4x', address)}")
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="write_failed",
-                translation_placeholders={"register": register_address("4x", address)},
             ) from exception
 
     async def _async_try_recover_host(self, *, force: bool = False) -> bool:

@@ -114,28 +114,28 @@
   },
   "exceptions": {
     "device_unreachable": {
-      "message": "Det gick inte att ansluta till enheten på {host}."
+      "message": "Det gick inte att ansluta till enheten på {host}. Kontrollera att den är påslagen och ansluten till nätverket."
     },
     "setup_firmware_error": {
       "message": "Enhetens programvara stöds inte: firmware {firmware_version}, registerkarta {map_version}. Uppdatera enhetens programvara och läs sedan in integrationen igen."
     },
     "update_failed": {
-      "message": "Misslyckades med att uppdatera data från enheten."
+      "message": "Det gick inte att läsa enheten. Home Assistant försöker igen om en stund."
     },
     "update_failed_rediscovery": {
-      "message": "Enheten upptäcktes igen, men datauppdateringen misslyckades fortfarande."
+      "message": "Enheten hittades på en ny IP-adress, men det gick inte att läsa den. Home Assistant försöker igen om en stund."
     },
     "first_refresh_failed": {
-      "message": "Kunde inte ladda initiala data från enheten på {host}."
+      "message": "Det gick inte att läsa enheten på {host}. Home Assistant försöker igen om en stund."
     },
     "setup_invalid_device_data": {
-      "message": "Kunde inte hämta giltig enhetsdata från ventilationsaggregatet. Kontrollera att det är påslaget och anslutet till nätverket."
+      "message": "Enheten skickade oväntade data. Kontrollera att den är påslagen och ansluten till nätverket."
     },
     "write_failed": {
-      "message": "Det gick inte att skicka kommandot till Airfi-enheten: skrivningen till register {register} misslyckades."
+      "message": "Airfi-enheten godtog inte kommandot."
     },
     "write_failed_unreachable": {
-      "message": "Det gick inte att skicka kommandot till Airfi-enheten på {host}: enheten svarade inte."
+      "message": "Det gick inte att skicka kommandot: Airfi-enheten på {host} svarade inte. Kontrollera att den är påslagen och ansluten till nätverket."
     }
   },
   "issues": {
