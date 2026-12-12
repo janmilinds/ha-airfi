@@ -121,8 +121,8 @@ async def test_async_set_holding_register_delegates_to_client(hass, config_entry
     ("error", "translation_key", "placeholders"),
     [
         (AirfiApiClientConnectionError("timeout"), "write_failed_unreachable", {"host": "192.168.1.10"}),
-        (AirfiApiClientModbusError("illegal data value"), "write_failed", {"register": "4x00012"}),
-        (AirfiApiClientError("unexpected"), "write_failed", {"register": "4x00012"}),
+        (AirfiApiClientModbusError("illegal data value"), "write_failed", None),
+        (AirfiApiClientError("unexpected"), "write_failed", None),
     ],
 )
 async def test_async_set_holding_register_raises_translated_error(
@@ -131,7 +131,7 @@ async def test_async_set_holding_register_raises_translated_error(
     mock_integration,
     error: AirfiApiClientError,
     translation_key: str,
-    placeholders: dict[str, str],
+    placeholders: dict[str, str] | None,
 ) -> None:
     """Test that a failed write becomes a translated error that keeps the client error as its cause."""
     coordinator, client = _build_coordinator(hass, config_entry, mock_integration)
@@ -144,6 +144,24 @@ async def test_async_set_holding_register_raises_translated_error(
     assert exc_info.value.translation_key == translation_key
     assert exc_info.value.translation_placeholders == placeholders
     assert exc_info.value.__cause__ is error
+
+
+@pytest.mark.unit
+async def test_rejected_write_logs_the_register(
+    hass,
+    config_entry,
+    mock_integration,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test that a rejected write names the register in the debug log, which the user-facing message leaves out."""
+    coordinator, client = _build_coordinator(hass, config_entry, mock_integration)
+    client.async_write_holding_register.side_effect = AirfiApiClientModbusError("illegal data value")
+    caplog.set_level("DEBUG", logger="custom_components.airfi_home")
+
+    with pytest.raises(HomeAssistantError):
+        await coordinator.async_set_holding_register(address=12, value=1)
+
+    assert "write of 1 to register 4x00012: illegal data value" in caplog.text
 
 
 @pytest.mark.integration

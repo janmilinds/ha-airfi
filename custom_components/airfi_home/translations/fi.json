@@ -114,28 +114,28 @@
   },
   "exceptions": {
     "device_unreachable": {
-      "message": "Laitteeseen ei saatu yhteyttä osoitteessa {host}."
+      "message": "Laitteeseen osoitteessa {host} ei saatu yhteyttä. Tarkista, että laite on päällä ja yhdistetty verkkoon."
     },
     "setup_firmware_error": {
       "message": "Laitteen ohjelmistoa ei tueta: laiteohjelmisto {firmware_version}, rekisterikartta {map_version}. Päivitä laitteen ohjelmisto ja lataa integraatio sitten uudelleen."
     },
     "update_failed": {
-      "message": "Laitteen tietojen päivitys epäonnistui."
+      "message": "Laitteen tietoja ei voitu lukea. Home Assistant yrittää pian uudelleen."
     },
     "update_failed_rediscovery": {
-      "message": "Laite löydettiin uudelleen, mutta tietojen päivitys epäonnistui edelleen."
+      "message": "Laite löytyi uudesta IP-osoitteesta, mutta sen tietoja ei voitu lukea. Home Assistant yrittää pian uudelleen."
     },
     "first_refresh_failed": {
-      "message": "Alkutietojen lataaminen laitteelta osoitteessa {host} epäonnistui."
+      "message": "Laitteen tietoja ei voitu lukea osoitteesta {host}. Home Assistant yrittää pian uudelleen."
     },
     "setup_invalid_device_data": {
-      "message": "Laitteesta ei saatu kelvollista tietoa. Tarkista, että ilmanvaihtokone on päällä ja yhdistetty verkkoon."
+      "message": "Laite lähetti odottamattomia tietoja. Tarkista, että laite on päällä ja yhdistetty verkkoon."
     },
     "write_failed": {
-      "message": "Komentoa ei voitu lähettää Airfi-laitteelle: kirjoitus rekisteriin {register} epäonnistui."
+      "message": "Airfi-laite ei hyväksynyt komentoa."
     },
     "write_failed_unreachable": {
-      "message": "Komentoa ei voitu lähettää Airfi-laitteelle osoitteessa {host}: laite ei vastannut."
+      "message": "Komentoa ei voitu lähettää: Airfi-laite osoitteessa {host} ei vastannut. Tarkista, että laite on päällä ja yhdistetty verkkoon."
     }
   },
   "issues": {

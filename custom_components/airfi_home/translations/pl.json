@@ -114,28 +114,28 @@
   },
   "exceptions": {
     "device_unreachable": {
-      "message": "Nie udało się połączyć z urządzeniem pod adresem {host}."
+      "message": "Nie udało się połączyć z urządzeniem pod adresem {host}. Sprawdź, czy jest włączone i podłączone do sieci."
     },
     "setup_firmware_error": {
       "message": "Oprogramowanie urządzenia nie jest obsługiwane: firmware {firmware_version}, mapa rejestrów {map_version}. Zaktualizuj oprogramowanie urządzenia, a następnie ponownie wczytaj integrację."
     },
     "update_failed": {
-      "message": "Nie udało się zaktualizować danych z urządzenia."
+      "message": "Nie udało się odczytać danych z urządzenia. Home Assistant wkrótce spróbuje ponownie."
     },
     "update_failed_rediscovery": {
-      "message": "Urządzenie zostało ponownie wykryte, ale odświeżenie danych nadal nie powiodło się."
+      "message": "Urządzenie znaleziono pod nowym adresem IP, ale nie udało się odczytać jego danych. Home Assistant wkrótce spróbuje ponownie."
     },
     "first_refresh_failed": {
-      "message": "Nie udało się załadować początkowych danych z urządzenia pod adresem {host}."
+      "message": "Nie udało się odczytać danych z urządzenia pod adresem {host}. Home Assistant wkrótce spróbuje ponownie."
     },
     "setup_invalid_device_data": {
-      "message": "Nie udało się pobrać prawidłowych danych z centrali wentylacyjnej. Sprawdź, czy jest włączona i podłączona do sieci."
+      "message": "Urządzenie przesłało nieoczekiwane dane. Sprawdź, czy jest włączone i podłączone do sieci."
     },
     "write_failed": {
-      "message": "Nie udało się wysłać polecenia do urządzenia Airfi: zapis do rejestru {register} nie powiódł się."
+      "message": "Urządzenie Airfi nie przyjęło polecenia."
     },
     "write_failed_unreachable": {
-      "message": "Nie udało się wysłać polecenia do urządzenia Airfi pod adresem {host}: urządzenie nie odpowiedziało."
+      "message": "Nie udało się wysłać polecenia: urządzenie Airfi pod adresem {host} nie odpowiedziało. Sprawdź, czy jest włączone i podłączone do sieci."
     }
   },
   "issues": {
