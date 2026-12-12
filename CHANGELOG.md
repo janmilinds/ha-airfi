@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0](https://github.com/janmilinds/ha-airfi/compare/v2.0.0...v2.1.0) (2026-12-12)
+
+
+### 🎉 What's new
+
+* **frontend:** add a minimal style to the control panel card ([#146](https://github.com/janmilinds/ha-airfi/issues/146)) ([8bff1d3](https://github.com/janmilinds/ha-airfi/commit/8bff1d32eb2e0246bccbc2da76e3a5816ec64099))
+* show the model name of ReFit 10 and Arctic units ([#136](https://github.com/janmilinds/ha-airfi/issues/136)) ([dc2188e](https://github.com/janmilinds/ha-airfi/commit/dc2188e1a4631f24339d9206b1d5e49ab3ab64eb))
+
+
+### 🐛 Fixed
+
+* **config-flow:** say where the serial number and model are shown ([#149](https://github.com/janmilinds/ha-airfi/issues/149)) ([926a3b6](https://github.com/janmilinds/ha-airfi/commit/926a3b6446fe2dd9f2ace2cc4844a00b9ed8b3c6))
+* **frontend:** keep the card's slots and readings on the chosen device ([#142](https://github.com/janmilinds/ha-airfi/issues/142)) ([c7d126b](https://github.com/janmilinds/ha-airfi/commit/c7d126b09f45bae962d0838ec8904fce5232877a))
+* give each speed, boost and away icon one meaning ([#141](https://github.com/janmilinds/ha-airfi/issues/141)) ([8654c55](https://github.com/janmilinds/ha-airfi/commit/8654c5599389b58daee71b6a70487480d34d66dd))
+* **translations:** say what failed and what happens next in error messages ([#151](https://github.com/janmilinds/ha-airfi/issues/151)) ([2775b28](https://github.com/janmilinds/ha-airfi/commit/2775b28e4a4e9d4e224ed23f9aaff8420653262f))
+* **translations:** use the Polish manual's terms for air streams and boost ([#150](https://github.com/janmilinds/ha-airfi/issues/150)) ([98e1881](https://github.com/janmilinds/ha-airfi/commit/98e18817b9de3ef4ef4cd8cc2fe7ce39c14a4523))
+
+
+### ⚡ More reliable
+
+* **api:** run Modbus requests on the event loop instead of a worker thread ([#127](https://github.com/janmilinds/ha-airfi/issues/127)) ([363bb62](https://github.com/janmilinds/ha-airfi/commit/363bb620c2f109e03543eb82fa00e412c0c71c22))
+
 ## [2.0.0](https://github.com/janmilinds/ha-airfi/compare/v2.0.0-beta.2...v2.0.0) (2026-11-29)
 
 
