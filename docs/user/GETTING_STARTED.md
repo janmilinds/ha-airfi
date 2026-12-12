@@ -4,14 +4,14 @@ This guide covers installation, setup, and first steps for the Airfi custom inte
 
 ## What is Airfi?
 
-Airfi is a Home Assistant integration for **Airfi ventilation units** (heat recovery ventilators). It communicates with the unit over **Modbus TCP** on your local network and provides, among other things:
+Airfi is a Home Assistant integration for **Airfi ventilation units** (heat recovery ventilators). It connects to the unit over **Modbus TCP** on your local network and provides, among other things:
 
 - **Ventilation control** — 5 speeds and at-home or away mode; the ventilation never stops
 - **Temperature and humidity sensors** — outdoor, extract, exhaust, and supply air, and relative humidity
 - **Supply air temperature setting**
 - **Timed boost** — 30 to 120 minutes (register map 2.9 or newer)
 - **Control panel card** — a dashboard card laid out like the unit's own panel
-- **Automatic device discovery** — finds Airfi units on your network and follows a unit to a new IP address
+- **Automatic device discovery** — finds Airfi units on your network and updates a unit's IP address when it changes
 
 ## Prerequisites
 
@@ -72,7 +72,7 @@ Airfi is a Home Assistant integration for **Airfi ventilation units** (heat reco
    manually, delete `custom_components/airfi/` yourself and extract `airfi_home.zip` into
    `custom_components/airfi_home/`.
 5. **Add each unit again:** **Settings** > **Devices & services** > **Add integration** > **Airfi**. The search finds
-   the unit at once; you can also select it under **Discovered** if Home Assistant already offers it there. **Give the
+   the unit at once; you can also select it under **Discovered** if Home Assistant already lists it there. **Give the
    unit the same name it had**: leave the name empty if its entity IDs start with `airfi_model_`, and type the custom
    name otherwise. A different name gives different entity IDs.
 6. **Check the entity IDs** against your notes, and change any that differ back in the entity's settings (⚙️ >
@@ -96,15 +96,15 @@ Airfi is a Home Assistant integration for **Airfi ventilation units** (heat reco
 
 ### Found by Home Assistant
 
-After installation and a restart, Home Assistant offers Airfi units under **Settings** > **Devices & services** > **Discovered**:
+After installation and a restart, Home Assistant lists Airfi units under **Settings** > **Devices & services** > **Discovered**:
 
-- The first unit appears when Home Assistant sees it on your network. This happens when the unit gets its IP address from your router, or at the latest within an hour.
-- Once one unit is set up, further units appear within seconds, and a unit that gets a new IP address is followed at once.
+- The first unit appears when Home Assistant detects it on your network. This happens when the unit gets its IP address from your router, or at the latest within an hour.
+- Once one unit is set up, further units appear within seconds, and a new IP address of a unit is picked up immediately.
 
 Select **Add**, give the unit a name if you want one, and select **Submit**.
 
 > [!TIP]
-> A unit with a static IP address may not be offered on its own. Add it as below; the search finds it without the IP address.
+> A unit with a static IP address may not be detected automatically. Add it as described below; the search finds it without the IP address.
 
 ### Adding a unit yourself
 
@@ -126,7 +126,7 @@ If automatic discovery does not find your device, for example because the unit i
 
 The type plate inside the unit shows both the serial number and the exact model. Both are also in the Airfi app, and in [Airfi Cloud](https://cloud.airfi.fi) if the unit is added there.
 
-Modbus TCP port 502 is used automatically. Select **Submit** to test the connection and complete setup. If Home Assistant finds the unit but the unit does not answer, it asks for the unit's [Modbus ID](./CONFIGURATION.md#modbus-id). Units found by Home Assistant are checked the same way.
+Modbus TCP port 502 is used automatically. Select **Submit** to test the connection and complete setup. If Home Assistant finds the unit but the unit does not respond, setup asks for the unit's [Modbus ID](./CONFIGURATION.md#modbus-id). Units found by Home Assistant are checked the same way.
 
 ## What Gets Created
 
@@ -227,18 +227,18 @@ automation:
 
 ## Update interval
 
-The integration reads the unit every 10 seconds, and there is nothing to configure after setup. To read the unit on your own schedule, see [Data update mechanism](./CONFIGURATION.md#data-update-mechanism).
+The integration reads the unit every 10 seconds, and there is nothing to configure after setup. To update the values on your own schedule, see [Data update mechanism](./CONFIGURATION.md#data-update-mechanism).
 
 ## Troubleshooting
 
 ### The unit is not found
 
-Home Assistant finds a unit by the announcements it sends to its own network, and the Airfi app finds it by the same
-announcements. So if the app on your phone shows the unit but Home Assistant does not find it, the phone and the unit
-are on the same network and Home Assistant is on another one, for example a different VLAN or subnet.
+Home Assistant and the Airfi app both find a unit through the announcements the unit sends to its local network. If
+the app on your phone shows the unit but Home Assistant does not find it, the phone and the unit are probably on the
+same network and Home Assistant on a different one, for example a different VLAN or subnet.
 
-- Connect Home Assistant to the unit's network, or let multicast through between the two networks
-- Or add the unit manually, which only needs Modbus TCP port 502 to reach the unit
+- Connect Home Assistant to the unit's network, or allow multicast traffic between the two networks
+- Or add the unit manually, which only requires that Home Assistant can reach the unit on Modbus TCP port 502
 
 ### Connection Failed
 
@@ -249,19 +249,19 @@ If setup fails with connection errors:
 3. Check that the Airfi unit is powered on and connected to the network
 4. Check Home Assistant logs for detailed error messages
 
-### The unit is found but does not answer
+### The unit is found but does not respond
 
-If setup or a repair asks for the unit's Modbus ID, Home Assistant reached the unit, but the unit did not answer. This usually means the unit uses a Modbus ID other than 1.
+If setup or a repair asks for the unit's Modbus ID, Home Assistant can reach the unit, but the unit does not respond. This usually means the unit uses a Modbus ID other than 1.
 
 1. Look up the Modbus ID in the Airfi app under **Info**, or on the unit in the **Potentiometric setup** menu, item **U1**.
-2. Enter it and select **Submit**. Home Assistant tries the ID before saving it.
+2. Enter it and select **Submit**. Home Assistant tests the ID before saving it.
 
 ### Entities Not Updating
 
 Entities show "Unavailable" when Home Assistant cannot reach or read the unit. If they do, or if they stop updating:
 
 1. Check that the ventilation unit is powered on and on the network
-2. The integration automatically attempts to rediscover the device if its IP address changes, for example when the router hands out a new one
+2. If the unit's IP address has changed, for example because the router assigned a new one, the integration searches for the unit automatically
 3. Review logs: **Settings** > **System** > **Logs**
 4. Try reloading the integration
 
@@ -269,13 +269,13 @@ Entities show "Unavailable" when Home Assistant cannot reach or read the unit. I
 
 If the unit is unreachable for more than 10 minutes, a **repair issue** is created in Home Assistant. Select **Fix** in the repairs panel and enter the unit's IP address; the integration tests the connection before saving.
 
-- If the address belongs to another Airfi unit, it is refused.
-- If Home Assistant cannot tell which unit is at the address, it asks you to confirm. This is normal on networks where the units' announcements do not reach Home Assistant.
-- If the unit is reached but does not answer, for example because its Modbus ID was changed, the repair asks for the [Modbus ID](./CONFIGURATION.md#modbus-id) and saves it with the address.
+- If the address belongs to another Airfi unit, it is rejected.
+- If Home Assistant cannot determine which unit is at the address, it asks you to confirm. This is normal on networks where the units' announcements do not reach Home Assistant.
+- If the unit can be reached but does not respond, for example because its Modbus ID was changed, the repair asks for the [Modbus ID](./CONFIGURATION.md#modbus-id) and saves it with the address.
 
-### A unit is not offered under Discovered
+### A unit is not listed under Discovered
 
-- A unit with a static IP address does not ask your router for an address, so Home Assistant may not see it. Add it from **Add integration**.
+- A unit with a static IP address does not request an address from your router, so Home Assistant may not detect it. Add it from **Add integration**.
 - Home Assistant must be on the same network as the unit. In a container, use host networking.
 - If the search in **Add integration** finds nothing either, the units' announcements do not reach Home Assistant; see [Network requirements](./CONFIGURATION.md#network-requirements), or add the unit manually.
 
