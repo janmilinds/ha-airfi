@@ -7,10 +7,11 @@ How to write one: the `blueprint-decisions` skill, `references/decision-records.
 
 ## In force
 
-| Record                                                                                                                        | Decision                                                                           | Rule                                                  |
-| ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| [20261212-panel-card-built-at-release-missing-file-tolerated](20261212-panel-card-built-at-release-missing-file-tolerated.md) | Build the panel card when the release is made, and load the integration without it | `.agents/instructions/airfi.frontend.instructions.md` |
-| [20260407-reauthentication-not-applicable](20260407-reauthentication-not-applicable.md)                                       | Reauthentication Flow Not Applicable                                               | —                                                     |
+| Record                                                                                                                        | Decision                                                                           | Rule                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| [20261212-panel-card-built-at-release-missing-file-tolerated](20261212-panel-card-built-at-release-missing-file-tolerated.md) | Build the panel card when the release is made, and load the integration without it | `.agents/instructions/airfi.frontend.instructions.md`                                                        |
+| [20261125-ventilation-never-off](20261125-ventilation-never-off.md)                                                           | Never stop the ventilation from a user-facing control                              | `.agents/instructions/airfi.entities.instructions.md`, `.agents/instructions/airfi.frontend.instructions.md` |
+| [20260407-reauthentication-not-applicable](20260407-reauthentication-not-applicable.md)                                       | Reauthentication Flow Not Applicable                                               | —                                                                                                            |
 
 ## History
 

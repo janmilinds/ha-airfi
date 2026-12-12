@@ -25,7 +25,7 @@ A rebuilt card reaches the browser once Home Assistant restarts: its URL carries
 startup, and browsers keep each URL for a month.
 
 - The card drives entities through their services only (`fan`, `switch`, `select`, …), never the API or Modbus
-  directly, and never stops the ventilation.
+  directly, and never stops the ventilation (Source: docs/development/decisions/20261125-ventilation-never-off.md).
 - Card text lives in `frontend/src/strings.ts`, one block per language the integration ships (`en`, `fi`, `sv`, `pl`),
   not in `translations/*.json`.
 - The card finds entities by platform and `translation_key`, listed in `frontend/src/roles.json`.
