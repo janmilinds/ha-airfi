@@ -155,7 +155,14 @@ The integration brings a dashboard card laid out like the unit's own control pan
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/panel-card-dark.png">
-  <img src="images/panel-card-light.png" alt="The Airfi control panel card: speed keys and speeds 1 to 5 on the left, the unit's name and speed in the middle with the fireplace and sauna keys above and below, away and boost keys and boost times on the right" width="480">
+  <img src="images/panel-card-light.png" alt="The Airfi control panel card at speed 3 with 25 minutes of a 30-minute boost left: speed keys and speeds 1 to 5 on the left, the unit's name and status in the middle with the fireplace and sauna keys above and below, away and boost keys and boost times on the right" width="480">
+</picture>
+
+With **Style** set to **Minimal**, the same card without the key shapes:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/panel-card-minimal-dark.png">
+  <img src="images/panel-card-minimal-light.png" alt="The same card in the minimal style: the keys show only their icons, the boost key has a colored circle behind its icon, and the current speed and boost time have a colored background" width="480">
 </picture>
 
 ### Adding the card
@@ -183,16 +190,17 @@ The boost keys are dimmed on a unit whose register map has no boost (older than 
 
 All settings are in the card's visual editor.
 
-| Setting                                      | Option                    | Description                                                                                                                                                                                                      |
-| -------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Airfi device**                             | `device`                  | The unit the card controls. Required.                                                                                                                                                                            |
-| **Name in the middle**                       | `name`                    | A name to show instead of the unit's own.                                                                                                                                                                        |
-| **Upper middle slot**, **Lower middle slot** | `top`, `bottom`           | An enabled switch or sensor of the unit for each slot. An empty slot stays empty; with both slots empty and nothing to show in the middle, the middle column is left out and the card needs only half the width. |
-| **Upper slot name**, **Lower slot name**     | `top_name`, `bottom_name` | The slot key's name: shown under the key when **Button names** is on, and read out by screen readers. By default, the entity's name without the unit's name.                                                     |
-| **Button names**                             | `labels`                  | Show a name under every key. Off by default.                                                                                                                                                                     |
-| **Show the name**                            | `show_name`               | Show the name in the middle. On by default.                                                                                                                                                                      |
-| **Show the status**                          | `show_status`             | Show the status in the middle. On by default.                                                                                                                                                                    |
-| **States in the middle**                     | `readouts`                | The unit's sensors and settings to show in the middle, in the order you drag them to. Select the pencil to give one a name; by default, the entity's own name.                                                   |
+| Setting                                      | Option                    | Description                                                                                                                                                                                                                                            |
+| -------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Airfi device**                             | `device`                  | The unit the card controls. Required.                                                                                                                                                                                                                  |
+| **Name in the middle**                       | `name`                    | A name to show instead of the unit's own.                                                                                                                                                                                                              |
+| **Style**                                    | `style`                   | **Control panel** (`panel`, the default) draws the keys as the unit's own panel does. **Minimal** (`minimal`) leaves their shapes out: an active key gets a colored circle behind its icon, and the current speed and boost time a colored background. |
+| **Upper middle slot**, **Lower middle slot** | `top`, `bottom`           | An enabled switch or sensor of the unit for each slot. An empty slot stays empty; with both slots empty and nothing to show in the middle, the middle column is left out and the card needs only half the width.                                       |
+| **Upper slot name**, **Lower slot name**     | `top_name`, `bottom_name` | The slot key's name: shown under the key when **Button names** is on, and read out by screen readers. By default, the entity's name without the unit's name.                                                                                           |
+| **Button names**                             | `labels`                  | Show a name under every key. Off by default.                                                                                                                                                                                                           |
+| **Show the name**                            | `show_name`               | Show the name in the middle. On by default.                                                                                                                                                                                                            |
+| **Show the status**                          | `show_status`             | Show the status in the middle. On by default.                                                                                                                                                                                                          |
+| **States in the middle**                     | `readouts`                | The unit's sensors and settings to show in the middle, in the order you drag them to. Select the pencil to give one a name; by default, the entity's own name.                                                                                         |
 
 In YAML:
 

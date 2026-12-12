@@ -11,12 +11,17 @@ export const SLOT_DOMAINS = ["switch", "sensor"];
 /** What the middle can show as a reading. */
 export const READOUT_DOMAINS = ["sensor", "number"];
 
+/** The card's look: the unit's panel with visible keys, or keys without shapes like Home Assistant's tile cards. */
+export const STYLES = ["panel", "minimal"] as const;
+export type Style = (typeof STYLES)[number];
+
 export type Slot = "top" | "bottom";
 export const SLOTS: readonly Slot[] = ["top", "bottom"];
 
 export interface AirfiPanelCardConfig extends LovelaceCardConfig {
   device?: string;
   name?: string;
+  style?: Style;
   top?: string;
   top_name?: EntityNameConfig;
   bottom?: string;

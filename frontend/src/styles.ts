@@ -18,6 +18,7 @@ export const cardStyles = css`
     --c-tile: var(--secondary-background-color, rgba(127, 127, 127, 0.1));
     --c-primary: var(--primary-color);
     --c-primary-soft: rgba(var(--rgb-primary-color, 3, 169, 244), 0.15);
+    --c-switch-on: var(--state-switch-on-color, var(--state-switch-active-color, var(--amber-color, #ffc107)));
     --key-max-width: 176px;
     box-sizing: border-box;
     height: 100%;
@@ -138,10 +139,13 @@ export const cardStyles = css`
 
   .key.on {
     color: var(--c-primary);
+  }
+  .key.on,
+  .minimal .key.on .icon {
     background: color-mix(in srgb, currentColor 15%, transparent);
   }
   .key.on.switch {
-    color: var(--state-switch-on-color, var(--state-switch-active-color, var(--amber-color, #ffc107)));
+    color: var(--c-switch-on);
   }
   .key.on.switch .label {
     color: var(--primary-text-color);
@@ -197,9 +201,72 @@ export const cardStyles = css`
     cursor: not-allowed;
   }
 
+  .icon,
+  .pip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .minimal {
+    --c-active: var(--state-fan-on-color, var(--state-fan-active-color, var(--state-active-color, #00bcd4)));
+    --c-hover: color-mix(in srgb, var(--primary-text-color) 6%, transparent);
+  }
+  .minimal .key,
+  .minimal .key.on {
+    background: transparent;
+    color: inherit;
+  }
+  .minimal .key {
+    min-height: 48px;
+    padding: 2px;
+  }
+  .minimal .key .icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+  }
+  .minimal .key.on .icon {
+    color: var(--c-active);
+  }
+  .minimal .key.on.switch .icon {
+    color: var(--c-switch-on);
+  }
+  .minimal .vseg {
+    background: transparent;
+  }
+  .minimal .vseg button,
+  .minimal .vseg button.selected {
+    background: transparent;
+    color: var(--primary-text-color);
+  }
+  .minimal .vseg .pip {
+    box-sizing: border-box;
+    align-self: stretch;
+    padding: 0 10px;
+    border-radius: 10px;
+  }
+  .minimal .vseg button.selected .pip {
+    background: var(--c-primary);
+    color: var(--text-primary-color, #fff);
+  }
+  .minimal .vseg button:hover:not(.selected):not(:disabled) {
+    background: transparent;
+  }
+  @media (hover: hover) {
+    .minimal .key:hover:not(:disabled) {
+      background: var(--c-hover);
+    }
+    .minimal .vseg button:hover:not(.selected):not(:disabled) .pip {
+      background: var(--c-hover);
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .key,
-    .vseg button {
+    .vseg button,
+    .pip,
+    .icon {
       transition:
         background-color 0.15s,
         transform 0.08s;

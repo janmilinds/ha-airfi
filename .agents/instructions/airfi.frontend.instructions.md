@@ -31,8 +31,8 @@ startup, and browsers keep each URL for a month.
   `tests/test_frontend.py` fails when a key there has no entity of that platform.
 - What an entity already publishes — the fan's `percentage_step`, the boost select's `options` — the card reads from
   its state rather than repeating it.
-- The card type `airfi-home-panel-card` and its option names (`device`, `name`, `top`, `top_name`, `bottom`,
-  `bottom_name`, `labels`, `show_name`, `show_status`, `readouts`) are in users' dashboards: renaming one is a
-  breaking change.
+- The card type `airfi-home-panel-card`, its option names (`device`, `name`, `style`, `top`, `top_name`, `bottom`,
+  `bottom_name`, `labels`, `show_name`, `show_status`, `readouts`) and the `style` values `panel` and `minimal` are in
+  users' dashboards: renaming one is a breaking change.
 
 Source: docs/development/decisions/20261210-panel-card-built-at-release.md
