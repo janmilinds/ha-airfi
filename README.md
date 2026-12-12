@@ -1,4 +1,4 @@
-# Airfi
+# Airfi Home Assistant
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/janmilinds/ha-airfi/main/docs/dark_logo.svg">
@@ -21,9 +21,9 @@ entities that are ready for Apple Home and voice assistants.
 
 ## Why Airfi for Home Assistant
 
-- **Real Home Assistant entities.** The unit appears as a fan with on/off (away and at home on the unit, so the ventilation never stops completely) and speed, together with temperature and humidity sensors that carry the right device classes. They work in Apple Home through HomeKit Bridge, and are designed to work with Google Assistant, Alexa and Assist in the same way.
-- **Finds the unit and follows it.** Home Assistant offers Airfi units on your network under **Discovered** on its own, and setup can search the network too, so there is no IP address to look up. If a unit later gets a new IP address, the integration notices as soon as the unit tells the network, and carries on.
-- **Local only.** Home Assistant talks to the unit over your own network with Modbus TCP. No cloud account and no internet connection are needed.
+- **Real Home Assistant entities.** The unit appears as a fan with on/off and speed control, where off switches the unit to away mode so the ventilation never stops completely, together with temperature and humidity sensors that carry the right device classes. They work in Apple Home through HomeKit Bridge, and are designed to work with Google Assistant, Alexa and Assist in the same way.
+- **Automatic discovery and address updates.** Home Assistant lists Airfi units on your network under **Discovered** automatically, and setup can also search the network, so you do not need to look up an IP address. If a unit later gets a new IP address, the integration picks it up from the unit's next network announcement and keeps working.
+- **Local only.** Home Assistant connects to the unit over your local network using Modbus TCP. No cloud account and no internet connection are needed.
 
 Also included: a guided repair when the unit stays unreachable, a warning for unsupported firmware, switches only for the functions your unit's firmware offers, diagnostics with the host and serial number removed, and translations in English, Finnish, Swedish and Polish.
 
@@ -39,7 +39,7 @@ Also included: a guided repair when the unit stays unreachable, a warning for un
 - A dashboard card laid out like the unit's control panel, installed with the integration ([Control panel card](docs/user/CONFIGURATION.md#control-panel-card))
 - Diagnostic sensors: firmware version, Modbus register version (disabled by default)
 - Change the unit's IP address without removing it
-- Reads the unit every 10 seconds; all entities update together
+- Values are read from the unit every 10 seconds, and all entities are updated at the same time
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/janmilinds/ha-airfi/main/docs/user/images/panel-card-dark.png">
@@ -131,15 +131,15 @@ Or go to **Settings** > **Devices & services** > **Add integration** > **Airfi**
 
 ### Found automatically
 
-Home Assistant offers Airfi units under **Settings** > **Devices & services** > **Discovered**, without you starting a setup:
+Home Assistant lists Airfi units under **Settings** > **Devices & services** > **Discovered** without you having to start setup:
 
-- The first unit appears when Home Assistant sees it on your network, by the address of its network card. This happens when the unit gets its IP address from your router, or at the latest within an hour.
+- The first unit appears when Home Assistant detects it on your network by the hardware address (MAC address) of its network card. This happens when the unit gets its IP address from your router, or at the latest within an hour.
 - Once one unit is set up, further units appear within seconds.
 
 Select **Add**, give the unit a name if you want one, and confirm.
 
 > [!TIP]
-> A unit with a static IP address may not be offered on its own; add it as below.
+> A unit with a static IP address may not be detected automatically; add it as described below.
 
 ### Search and manual setup
 
@@ -155,15 +155,15 @@ If the search finds nothing, or you choose to, add the unit manually with:
 
 The type plate inside the unit shows the serial number and the exact model. Both are also in the Airfi app, and in [Airfi Cloud](https://cloud.airfi.fi) if the unit is added there.
 
-If Home Assistant finds the unit but it does not answer, setup asks for the unit's [Modbus ID](docs/user/CONFIGURATION.md#modbus-id), which is almost always 1. Units found by Home Assistant are checked the same way.
+If Home Assistant finds the unit but the unit does not respond, setup asks for the unit's [Modbus ID](docs/user/CONFIGURATION.md#modbus-id), which is almost always 1. Units found by Home Assistant are checked the same way.
 
 ### Reconfigure
 
-Reconfigure updates the host, and the Modbus ID under **Advanced**. Serial number and model remain fixed for the configured device entry. An address that belongs to another Airfi unit is refused; when Home Assistant cannot tell which unit is at the address, it asks you to confirm.
+Reconfiguring lets you change the host and, under **Advanced**, the Modbus ID. The serial number and model cannot be changed. An address that belongs to another Airfi unit is rejected; if Home Assistant cannot determine which unit is at the address, it asks you to confirm.
 
 ### Update interval
 
-The integration reads the unit every 10 seconds. There is no option for it; to read the unit on your own schedule instead, see [Data update mechanism](docs/user/CONFIGURATION.md#data-update-mechanism).
+The integration reads the unit's values every 10 seconds. The interval cannot be changed; to update the values on your own schedule instead, see [Data update mechanism](docs/user/CONFIGURATION.md#data-update-mechanism).
 
 ## Created entities
 
@@ -215,40 +215,41 @@ Auto-discovery uses UDP multicast:
 - Group: `239.255.100.200`
 - Port: `3000`
 
-If Home Assistant and device are on different VLANs/subnets, multicast routing is required for discovery.
+If Home Assistant and the unit are on different VLANs or subnets, discovery requires multicast routing between them.
 
-The first unit is recognised through Home Assistant's DHCP discovery, by the start of its MAC address (`BC:97:40:7`). Home Assistant sees it when the unit requests an address from your router, so a unit with a static IP address may never be offered this way; set it up from **Add integration** instead, whose search finds it by its multicast announcement.
+The first unit is detected through Home Assistant's DHCP discovery, by the start of its MAC address (`BC:97:40:7`). Home Assistant detects it when the unit requests an IP address from your router, so a unit with a static IP address may never be found this way; add it from **Add integration** instead, where the search finds it by its multicast announcement.
 
-Manual setup works without multicast as long as Modbus TCP to the device is reachable.
+Manual setup works without multicast as long as Home Assistant can reach the unit over Modbus TCP.
 
 ## IP address changes
 
-If the device IP changes, the integration follows it automatically:
+If the unit's IP address changes, the integration updates it automatically:
 
-- The unit announces itself regularly; an announcement from a new address is stored at once
-- If no announcement arrives and the unit stops answering, it runs a short rediscovery after 90 seconds
-- It matches by serial number
-- It updates the stored host and continues polling
+- The unit sends regular announcements to the network; when one arrives from a new address, the address is saved immediately
+- If no announcement arrives and the unit stops responding, the integration searches the network for the unit after 90 seconds
+- The unit is identified by its serial number
+- The new address is saved, and updates continue
 
-This reduces the need for manual reconfiguration after DHCP changes.
+You therefore rarely need to reconfigure the unit when your router assigns it a new address.
 
 ## Repairs
 
-If the device stays unreachable for an extended period, Home Assistant can show
-a repair issue for the integration. The repair flow lets you:
+If the unit cannot be reached for more than 10 minutes, Home Assistant shows a repair issue for the integration.
+The repair lets you:
 
-- Update the stored host/IP address
-- Enter the unit's Modbus ID when the unit is reached but does not answer
-- Validate connectivity before saving, and refuse an address that belongs to another Airfi unit
-- Confirm an address when Home Assistant cannot tell which unit is there
-- Reload the config entry after applying the fix
+- Update the unit's IP address
+- Enter the unit's Modbus ID if the unit can be reached but does not respond
+- Confirm the address if Home Assistant cannot determine which unit is at it
+
+The connection is tested before the address is saved, and an address that belongs to another Airfi unit is rejected.
+After the fix, the integration is reloaded.
 
 ## Troubleshooting
 
 - Check that the unit is reachable on your network, on Modbus TCP port `502`
-- Entities that show **Unavailable** mean Home Assistant cannot reach or read the unit
-- If units are not found, check that multicast reaches Home Assistant on your network
-- If the Airfi app shows the unit but Home Assistant does not find it, your phone and the unit are on the same network and Home Assistant is on another one: connect Home Assistant to that network, let multicast through between the two, or add the unit manually
+- If entities show **Unavailable**, Home Assistant cannot connect to the unit or read its values
+- If units are not found, check that multicast traffic reaches Home Assistant on your network
+- If the Airfi app shows the unit but Home Assistant does not find it, your phone and the unit are probably on the same network and Home Assistant on a different one: connect Home Assistant to that network, allow multicast traffic between the two networks, or add the unit manually
 - Download diagnostics from **Settings** > **Devices & services** > **Airfi** for a closer look
 
 Enable debug logging in [config/configuration.yaml](config/configuration.yaml):

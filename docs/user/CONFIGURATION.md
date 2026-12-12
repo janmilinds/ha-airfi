@@ -15,17 +15,17 @@ These values are set during initial setup and stored in the config entry:
 | **Host**          | string | Auto-discovered or manual | IP address of the ventilation unit                        |
 | **Serial Number** | string | Auto-discovered or manual | Unique device identifier, digits only (used as unique ID) |
 | **Model Name**    | string | Auto-discovered or manual | Device model (e.g., "Airfi 100 L")                        |
-| **Modbus ID**     | number | 1, or asked during setup  | The ID the unit answers to, 1–247 (see below)             |
+| **Modbus ID**     | number | 1, or asked during setup  | The unit's Modbus ID, 1–247 (see below)                   |
 
 - **Port** is always 502 (Modbus TCP standard) and not configurable
 - **No authentication** — Modbus TCP does not use credentials
 - **No SSL** — communication is local-network Modbus TCP
 
-When using **automatic discovery**, the host, serial number and model are populated from the device's UDP announcement. When using **manual setup**, you must enter these three yourself: host IP, serial number, and model (selected from a dropdown). The type plate inside the unit shows both the serial number and the exact model. Both are also in the Airfi app, and in [Airfi Cloud](https://cloud.airfi.fi) if the unit is added there. The optional name in either path names the device; left empty, it is Airfi and the model. The entity IDs are formed from that name.
+When using **automatic discovery**, the host, serial number and model are taken from the unit's network announcement. When using **manual setup**, you must enter these three yourself: host IP, serial number, and model (selected from a dropdown). The type plate inside the unit shows both the serial number and the exact model. Both are also in the Airfi app, and in [Airfi Cloud](https://cloud.airfi.fi) if the unit is added there. The optional name in either path names the device; left empty, it is Airfi and the model. The entity IDs are formed from that name.
 
 ### Modbus ID
 
-Almost every unit answers to Modbus ID 1, so setup uses 1 without asking. Some installations give a unit another ID, for example the number of the flat. When Home Assistant finds the unit but the unit does not answer, setup asks for its Modbus ID and tries it before adding the unit.
+Almost every unit uses Modbus ID 1, so setup uses 1 without asking. Some installations give a unit another ID, for example the number of the flat. When Home Assistant finds the unit but the unit does not respond, setup asks for its Modbus ID and tests it before adding the unit.
 
 You can find the Modbus ID in the Airfi app under **Info**, or on the unit in the **Potentiometric setup** menu, item **U1**. It is a number from 1 to 247.
 
@@ -33,13 +33,13 @@ You can find the Modbus ID in the Airfi app under **Info**, or on the unit in th
 
 To change the device IP address or Modbus ID after setup:
 
-1. Go to **Settings** → **Devices & Services**
-2. Find "Airfi"
-3. Click the three-dot menu (⋮) → **Reconfigure**
+1. Go to **Settings** > **Devices & services**
+2. Find **Airfi**
+3. Select the three-dot menu (⋮) > **Reconfigure**
 4. Enter the new IP address. To change the Modbus ID, open **Advanced**
-5. Click **Submit**
+5. Select **Submit**
 
-If the unit does not answer to the Modbus ID, the form says so and keeps **Advanced** open, so you can correct it. The integration usually follows a new IP address on its own, so this is rarely needed. An address that belongs to another Airfi unit is refused; when Home Assistant cannot tell which unit is at the address, it asks you to confirm.
+If the unit does not respond to the Modbus ID, the form shows an error and keeps **Advanced** open so you can correct it. The integration usually picks up a new IP address automatically, so this is rarely needed. An address that belongs to another Airfi unit is rejected; if Home Assistant cannot determine which unit is at the address, it asks you to confirm.
 
 ## Entities
 
@@ -63,7 +63,7 @@ The supply air temperature setting controls the target temperature for air deliv
 
 ### Boost
 
-A boost raises the ventilation for a set time, like the boost key on the unit's own panel. The unit counts the time down once a minute; when it runs out, the fans return to the current speed. The boost needs Modbus register map 2.9 or newer; on an older map these entities are not created.
+A boost increases the ventilation for a set time, like the boost key on the unit's own control panel. The unit updates the remaining time once a minute; when the time runs out, the fans return to the selected speed. The boost needs Modbus register map 2.9 or newer; on an older map these entities are not created.
 
 | Entity             | Type                                  | Description                                                                                                                              |
 | ------------------ | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -72,7 +72,7 @@ A boost raises the ventilation for a set time, like the boost key on the unit's 
 | **Boost increase** | number, 0–100 % (disabled by default) | How much a boost raises the fan speeds, relative to their current speed: with 50 %, a fan running at 40 % runs at 60 % during the boost. |
 
 > [!TIP]
-> To start a boost of the time already shown again, choose a longer time, or run the action from an automation: a dashboard's select row sends nothing when you pick the option it already shows.
+> To start a boost of the time already shown again, choose a longer time, or run the action from an automation: selecting the option a dashboard already shows has no effect.
 
 > [!IMPORTANT]
 > The options are numbers written as text. In YAML, quote them, also in a state trigger or condition (`to: "0"`); a template can pass the minutes as they are (`option: "{{ minutes }}"`).
@@ -113,24 +113,24 @@ These entities are disabled by default and can be enabled in entity settings if 
 | **Firmware version**        | sensor | diagnostic | Current firmware version of the unit |
 | **Modbus register version** | sensor | diagnostic | Modbus register map version          |
 
-The version sensors are useful for tracking firmware updates. Whether the unit can be reached needs no entity of its own: when it cannot, every entity of the unit shows **Unavailable**.
+The version sensors are useful for tracking firmware updates. There is no separate connection entity: when the unit cannot be reached, all of its entities show **Unavailable**.
 
 ### Special Function Switches (Disabled by Default, Feature-Gated)
 
 These switches are only available when the device's Modbus register map version supports them: boosted cooling from 2.1.0, the fireplace and sauna functions from 2.5.0. They are disabled by default and must be manually enabled:
 
-| Entity                 | Feature Flag         | Description                                                                                                                                                                                 |
-| ---------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Fireplace function** | `fireplace_function` | When activated, the unit maintains overpressure indoors.                                                                                                                                    |
-| **Sauna function**     | `sauna_function`     | When activated, the unit does not increase ventilation when it detects an increase in humidity.                                                                                             |
-| **Boosted cooling**    | `boosted_cooling`    | When activated, the unit monitors temperatures and boosts air volumes as needed depending on conditions. Useful especially during summer time to draw in cool outside air during nighttime. |
+| Entity                 | Feature Flag         | Description                                                                                                                                                                   |
+| ---------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Fireplace function** | `fireplace_function` | When activated, the unit maintains overpressure indoors.                                                                                                                      |
+| **Sauna function**     | `sauna_function`     | When activated, the unit does not increase ventilation when it detects an increase in humidity.                                                                               |
+| **Boosted cooling**    | `boosted_cooling`    | When activated, the unit monitors temperatures and boosts air volumes as needed depending on conditions. Especially useful on summer nights for bringing in cool outdoor air. |
 
 To enable a switch:
 
-1. Go to **Settings** → **Devices & Services** → **Entities**
+1. Go to **Settings** > **Devices & services** > **Entities**
 2. Find the switch entity (it may be hidden — use the filter)
-3. Click the settings icon (⚙)
-4. Toggle **Enable entity** on
+3. Select the settings icon (⚙)
+4. Turn on **Enable entity**
 
 > [!NOTE]
 > If a switch doesn't appear at all, your unit's firmware may not support that feature. Check the Modbus register version diagnostic sensor — boosted cooling needs 2.1.0 or newer, the fireplace and sauna functions 2.5.0 or newer.
@@ -139,16 +139,16 @@ To enable a switch:
 
 If you don't need certain entities:
 
-1. Go to **Settings** → **Devices & Services** → **Entities**
-2. Find and click the entity
-3. Click the settings icon (⚙)
-4. Toggle **Enable entity** off
+1. Go to **Settings** > **Devices & services** > **Entities**
+2. Find and select the entity
+3. Select the settings icon (⚙)
+4. Turn off **Enable entity**
 
-Disabled entities are hidden from normal use and stop updating as entities in Home Assistant.
+Disabled entities are hidden and are no longer updated in Home Assistant.
 
 ## Control panel card
 
-The integration brings a dashboard card laid out like the unit's own control panel. It comes with the integration, so there is nothing else to install and no dashboard resource to add: the card is offered when you add a card, and shows on a dashboard only once you add it there.
+The integration includes a dashboard card laid out like the unit's own control panel. Because the card is installed with the integration, there is nothing else to install and no dashboard resource to add. The card is available when you add a card to a dashboard, and appears on a dashboard only after you add it there.
 
 > [!TIP]
 > After an update, reload the browser page to get the new card.
@@ -171,7 +171,7 @@ With **Style** set to **Minimal**, the same card without the key shapes:
 2. Select **Add card** and search for **Airfi**.
 3. Under **Airfi device**, choose the unit. With several units, add one card for each.
 
-A new card puts the **Fireplace function** and **Sauna function** switches in the middle column when they are enabled.
+When the **Fireplace function** and **Sauna function** switches are enabled, a new card shows them in the middle column.
 
 ### What the keys do
 
@@ -182,9 +182,9 @@ A new card puts the **Fireplace function** and **Sauna function** switches in th
 | **Away**                    | Turns away mode on and off. Away mode runs the ventilation at the lowest speed; the card never stops it.                           |
 | Boost 30–120 min            | Starts a boost of that time. Selecting the lit time stops the boost.                                                               |
 | **Boost**                   | Moves to the next longer time: 30, 60, 90, 120 minutes, then off. The lit time is the remaining time, rounded up to the next step. |
-| Middle slots                | A switch turns on and off; a sensor shows its value and opens its details.                                                         |
+| Middle slots                | A switch is turned on or off; a sensor shows its value, and selecting it opens its details.                                        |
 
-The boost keys are dimmed on a unit whose register map has no boost (older than 2.9). The middle shows the unit's name and status by default: the speed or away mode, the fireplace and sauna functions when on, and the remaining boost time.
+The boost keys are dimmed on a unit whose register map has no boost (older than 2.9). By default, the middle column shows the unit's name and status: the speed or away mode, the fireplace and sauna functions when on, and the remaining boost time.
 
 ### Card settings
 
@@ -217,47 +217,47 @@ readouts:
 labels: false
 ```
 
-When you choose another unit in the editor, the slots and readings move to that unit's matching entities; one the new unit lacks is removed.
+When you choose another unit in the editor, the slots and readings switch to the matching entities of that unit; an entity the new unit does not have is removed.
 
-The card finds the unit's own keys by the device, not by their entity IDs, so renaming an entity ID does not break them. The middle slots and readings name their entities, so they follow a renamed entity ID only when you select the entity again.
+The card's own keys are linked to the device, not to entity IDs, so they keep working when you rename an entity ID. The middle slots and readings refer to entity IDs, so after renaming one, select the entity again in the card settings.
 
 ## Multiple Devices
 
-You can add multiple Airfi ventilation units — each gets its own config entry:
+You can add multiple Airfi ventilation units, each one separately.
 
-Once one unit is set up, further units are offered under **Settings** > **Devices & services** > **Discovered** within seconds. You can also add one yourself:
+Once one unit is set up, further units are listed under **Settings** > **Devices & services** > **Discovered** within seconds. You can also add one yourself:
 
 1. Go to **Settings** > **Devices & services**.
 2. Select **Add integration**.
 3. Search for **Airfi**.
 4. The search finds any new units on the network.
 
-Each unit is identified by its serial number, so re-adding an already-configured unit is prevented automatically. The device and its entities are keyed by the serial number too, so a unit deleted and added again within 30 days gets back its area, names, entity IDs, and hidden or disabled entities.
+Each unit is identified by its serial number, so the same unit cannot be added twice. Because the device and its entities are also tied to the serial number, a unit that is deleted and added again within 30 days gets back its area, names, entity IDs, and hidden or disabled entities.
 
 ## Diagnostic Data
 
 To download diagnostic data for troubleshooting:
 
-1. Go to **Settings** → **Devices & Services**
-2. Find "Airfi" → click on the device
-3. Click **Download Diagnostics**
+1. Go to **Settings** > **Devices & services**
+2. Find **Airfi** and select the device
+3. Select **Download diagnostics**
 
-Diagnostic data includes coordinator statistics, Modbus connection status, device information, every entity (including those disabled by default), and the raw value of every input and holding register the unit reports. **Sensitive data (host IP, serial number) is automatically redacted.**
+Diagnostic data includes data update statistics, Modbus connection status, device information, every entity (including those disabled by default), and the raw value of every input and holding register the unit reports. **Sensitive data (host IP, serial number) is automatically redacted.**
 
 ## Network Requirements
 
-The integration communicates with the ventilation unit over your local network:
+The integration connects to the ventilation unit over your local network:
 
 - **Protocol:** Modbus TCP
 - **Port:** 502 (standard Modbus port)
-- **Discovery:** UDP multicast on 239.255.100.200:3000, which each unit announces itself to; the first unit also through Home Assistant's DHCP discovery, by the MAC address prefix `BC:97:40:7`
+- **Discovery:** UDP multicast on 239.255.100.200:3000, where each unit sends its announcements; the first unit can also be detected through Home Assistant's DHCP discovery, by the MAC address prefix `BC:97:40:7`
 
 Ensure:
 
 - Home Assistant and the ventilation unit are on the same network (or routable)
 - Port 502 is not blocked by firewalls
 - UDP multicast is allowed if using automatic discovery
-- For DHCP discovery, Home Assistant sees the network directly: Home Assistant OS, or a container with host networking
+- For DHCP discovery, Home Assistant needs direct access to the network: Home Assistant OS, or a container with host networking
 
 > [!WARNING]
 > Modbus TCP has no password: any device that reaches port 502 on the unit can change its settings. Keep the unit on a trusted network, and do not open port 502 to the internet.
@@ -293,22 +293,22 @@ The integration supports all Airfi ventilation unit models whose software has Mo
 | **130 Arctic**       | 130 Arctic L, 130 Arctic R             |
 
 > [!IMPORTANT]
-> A unit on an older register map (1.5) and firmware 3.2.0, which has known issues, are not supported. Setup refuses such a unit, and a unit already set up stops with a repair issue that says what to update; after updating the unit's software, reload the integration.
+> A unit on an older register map (1.5) and firmware 3.2.0, which has known issues, are not supported. Setup rejects such a unit, and a unit that is already set up stops working and shows a repair issue that tells you what to update; after updating the unit's software, reload the integration.
 
 ## Data Update Mechanism
 
-The integration polls the ventilation unit via Modbus TCP every 10 seconds. The interval is fixed; there is no option for it. Each poll cycle reads:
+The integration reads the ventilation unit's values over Modbus TCP every 10 seconds. The interval is fixed and cannot be changed. Each update reads:
 
 - **Input registers** — Sensor values (temperatures, humidity, device status)
 - **Holding registers** — Configuration state (fan speed, operating mode)
 
-All entity states are updated together in a single coordinator cycle. Each poll opens one Modbus TCP connection, reads every register and closes it again, so the Airfi app or a building automation system can reach the unit in between. A poll and a change made in Home Assistant never use the unit at the same time; one waits for the other.
+All entity states are updated together in a single update. Each update opens a Modbus TCP connection, reads all registers and closes the connection, so the Airfi app or a building automation system can connect to the unit between updates. An update and a change made in Home Assistant are never sent to the unit at the same time; one waits for the other to finish.
 
-**Reading the unit on your own schedule:** turn off the fixed polling and refresh the unit from an automation instead.
+**Updating on your own schedule:** turn off the automatic updates and update the values from an automation instead.
 
 1. Go to **Settings** > **Devices & services** > **Airfi**.
 2. Select the three-dot menu (⋮) of the unit's entry > **System options**, and turn off **Enable polling for changes**.
-3. Create an automation that runs the `homeassistant.update_entity` action, with a time pattern trigger or whatever trigger suits you. Target any one of the unit's entities; a single read updates every entity of that unit.
+3. Create an automation that runs the `homeassistant.update_entity` action, with a time pattern trigger or whatever trigger suits you. Target any one of the unit's entities; one update refreshes all entities of that unit.
 
 ```yaml
 triggers:
@@ -322,15 +322,15 @@ actions:
 
 Home Assistant's [custom polling interval guide](https://www.home-assistant.io/common-tasks/general/#defining-a-custom-polling-interval) describes the same steps.
 
-**Recovery behavior:** When the unit announces itself from a new IP address, the integration stores it at once. If no announcement arrives and the device stays unreachable for more than 90 seconds, the integration searches for it on the network. If unreachable for more than 10 minutes, a repair issue is raised in the Home Assistant UI.
+**Recovery behavior:** When an announcement from the unit arrives from a new IP address, the integration saves the new address immediately. If no announcement arrives and the unit cannot be reached for more than 90 seconds, the integration searches the network for it. If the unit cannot be reached for more than 10 minutes, Home Assistant shows a repair issue.
 
 ## Known Limitations
 
-- **Single device per config entry** — Each ventilation unit requires its own config entry (multiple units are supported, but each is added separately).
+- **One unit at a time** — Multiple units are supported, but each unit is added separately.
 - **Not every unit setting** — The integration controls the speed, away mode, the supply air temperature setting, the fireplace, sauna and boosted cooling functions, and the boost. Other settings are made on the unit's own panel or interface.
 - **Boost at high fan settings** — A boost multiplies the fan speeds of the current speed step by the boost increase. If either fan would go above 100 %, the unit does not boost at all and the fans keep their speed. Whether that happens depends on the fan settings of the unit's speed steps: with a boost increase of 50 %, any step whose fan setting is above about 66 % is affected. If a boost seems to do nothing, lower the **Boost increase** or use a lower speed.
 - **Local network only** — Modbus TCP requires direct network access; remote access needs a VPN or similar solution.
-- **Static IP and discovery** — Home Assistant recognises the first unit when it requests an IP address from your router, so a unit with a static IP address may not be offered under **Discovered**. Add it from **Add integration**; the search finds it without the IP address.
+- **Static IP and discovery** — Home Assistant detects the first unit when it requests an IP address from your router, so a unit with a static IP address may not be listed under **Discovered**. Add it from **Add integration**; the search finds it without the IP address.
 - **No authentication** — Modbus TCP has no built-in security. Ensure the ventilation unit is on a trusted network.
 
 ## Related Documentation
