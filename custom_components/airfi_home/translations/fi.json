@@ -32,8 +32,8 @@
         },
         "data_description": {
           "host": "Airfi-laitteen IP-osoite lähiverkossasi.",
-          "serial_number": "Numerot, jotka näkyvät laitteen tyyppikilvessä, Airfi-sovelluksessa tai web-käyttöliittymässä tai löydettyjen laitteiden listassa. Home Assistant löytää laitteen sarjanumeron avulla uudelleen, jos sen IP-osoite muuttuu.",
-          "model_name": "Valitse tyyppikilvessä näkyvä malli, esimerkiksi Model 60, tai tarkka mallinimi Airfi-sovelluksesta. Jos et anna nimeä, malli antaa laitteelle sen nimen Home Assistantissa.",
+          "serial_number": "Numerot laitteen sisällä olevassa tyyppikilvessä. Ne näkyvät myös Airfi-sovelluksessa, Airfi Cloudissa (cloud.airfi.fi), jos laite on lisätty sinne, sekä löydettyjen laitteiden listassa. Home Assistant löytää laitteen sarjanumeron avulla uudelleen, jos sen IP-osoite muuttuu.",
+          "model_name": "Valitse tarkka malli, esimerkiksi Model 60 R. Se näkyy laitteen sisällä olevassa tyyppikilvessä, Airfi-sovelluksessa ja Airfi Cloudissa. Jos et anna nimeä, malli antaa laitteelle sen nimen Home Assistantissa.",
           "name": "Jätä tyhjäksi, niin laitteen nimeksi tulee Airfi ja malli. Entiteettien tunnukset muodostetaan tästä nimestä, joten kun lisäät laitteen uudelleen, anna sille sama nimi kuin aiemmin."
         }
       },

@@ -32,8 +32,8 @@
         },
         "data_description": {
           "host": "The IP address of the Airfi device on your local network.",
-          "serial_number": "The digits shown on the device's type plate, in the Airfi app or web interface, or in the list of found devices. Home Assistant uses the serial number to find the device again if its IP address changes.",
-          "model_name": "Pick the model shown on the device's type plate, such as Model 60, or the exact model name from the Airfi app. Unless you enter a name, the model names the device in Home Assistant.",
+          "serial_number": "The digits on the type plate inside the unit. They are also shown in the Airfi app, in Airfi Cloud (cloud.airfi.fi) if the unit is added there, and in the list of found devices. Home Assistant uses the serial number to find the device again if its IP address changes.",
+          "model_name": "Pick the exact model, such as Model 60 R. The type plate inside the unit shows it, and so do the Airfi app and Airfi Cloud. Unless you enter a name, the model names the device in Home Assistant.",
           "name": "Leave empty to name the device Airfi and its model. The entity IDs are formed from this name, so when you add a device again, give it the name it had before."
         }
       },
