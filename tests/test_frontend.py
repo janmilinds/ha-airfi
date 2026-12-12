@@ -3,6 +3,7 @@
 import hashlib
 import json
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
@@ -41,6 +42,20 @@ async def test_panel_card_is_served_from_the_integration(
     assert response.status == 200
     assert "max-age" in response.headers["Cache-Control"]
     assert "airfi-home-panel-card" in await response.text()
+
+
+@pytest.mark.integration
+async def test_missing_card_leaves_the_integration_loaded(
+    hass: HomeAssistant,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A copy of the integration taken from the repository has no built card: it warns, and the rest still loads."""
+    with patch("custom_components.airfi_home.utils.frontend.CARD_PATH", tmp_path / "missing.js"):
+        assert await async_setup_component(hass, DOMAIN, {})
+
+    assert not any(url.startswith(CARD_URL) for url in hass.data[DATA_EXTRA_MODULE_URL].urls)
+    assert "control panel card is missing" in caplog.text
 
 
 @pytest.mark.integration

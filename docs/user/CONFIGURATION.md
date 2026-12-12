@@ -207,6 +207,7 @@ In YAML:
 ```yaml
 type: custom:airfi-home-panel-card
 device: 0123456789abcdef0123456789abcdef
+style: minimal
 top: switch.airfi_model_60_l_fireplace_function
 bottom: switch.airfi_model_60_l_sauna_function
 show_status: true

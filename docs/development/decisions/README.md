@@ -7,13 +7,14 @@ How to write one: the `blueprint-decisions` skill, `references/decision-records.
 
 ## In force
 
-| Record                                                                                  | Decision                                                                          | Rule                                                  |
-| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| [20261210-panel-card-built-at-release](20261210-panel-card-built-at-release.md)         | Build the panel card when the release is made, and ship it inside the integration | `.agents/instructions/airfi.frontend.instructions.md` |
-| [20260407-reauthentication-not-applicable](20260407-reauthentication-not-applicable.md) | Reauthentication Flow Not Applicable                                              | —                                                     |
+| Record                                                                                                                        | Decision                                                                           | Rule                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| [20261212-panel-card-built-at-release-missing-file-tolerated](20261212-panel-card-built-at-release-missing-file-tolerated.md) | Build the panel card when the release is made, and load the integration without it | `.agents/instructions/airfi.frontend.instructions.md` |
+| [20260407-reauthentication-not-applicable](20260407-reauthentication-not-applicable.md)                                       | Reauthentication Flow Not Applicable                                               | —                                                     |
 
 ## History
 
-| Record                                                                                      | Decision                                                          | Status     | Superseded by                                                                   |
-| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------- |
-| [20261127-panel-card-ships-with-integration](20261127-panel-card-ships-with-integration.md) | Ship the panel card inside the integration, built from TypeScript | superseded | [20261210-panel-card-built-at-release](20261210-panel-card-built-at-release.md) |
+| Record                                                                                      | Decision                                                                          | Status     | Superseded by                                                                                                                 |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| [20261210-panel-card-built-at-release](20261210-panel-card-built-at-release.md)             | Build the panel card when the release is made, and ship it inside the integration | superseded | [20261212-panel-card-built-at-release-missing-file-tolerated](20261212-panel-card-built-at-release-missing-file-tolerated.md) |
+| [20261127-panel-card-ships-with-integration](20261127-panel-card-ships-with-integration.md) | Ship the panel card inside the integration, built from TypeScript                 | superseded | [20261210-panel-card-built-at-release](20261210-panel-card-built-at-release.md)                                               |

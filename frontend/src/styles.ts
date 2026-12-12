@@ -254,7 +254,7 @@ export const cardStyles = css`
     background: transparent;
   }
   @media (hover: hover) {
-    .minimal .key:hover:not(:disabled) {
+    .minimal .key:hover:not(:disabled):not(.on) .icon {
       background: var(--c-hover);
     }
     .minimal .vseg button:hover:not(.selected):not(:disabled) .pip {
