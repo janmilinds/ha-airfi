@@ -7,11 +7,13 @@ How to write one: the `blueprint-decisions` skill, `references/decision-records.
 
 ## In force
 
-| Record                                                                                      | Decision                                                          | Rule                                                  |
-| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------- |
-| [20261127-panel-card-ships-with-integration](20261127-panel-card-ships-with-integration.md) | Ship the panel card inside the integration, built from TypeScript | `.agents/instructions/airfi.frontend.instructions.md` |
-| [20260407-reauthentication-not-applicable](20260407-reauthentication-not-applicable.md)     | Reauthentication Flow Not Applicable                              | —                                                     |
+| Record                                                                                  | Decision                                                                          | Rule                                                  |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| [20261210-panel-card-built-at-release](20261210-panel-card-built-at-release.md)         | Build the panel card when the release is made, and ship it inside the integration | `.agents/instructions/airfi.frontend.instructions.md` |
+| [20260407-reauthentication-not-applicable](20260407-reauthentication-not-applicable.md) | Reauthentication Flow Not Applicable                                              | —                                                     |
 
 ## History
 
-None yet.
+| Record                                                                                      | Decision                                                          | Status     | Superseded by                                                                   |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------- |
+| [20261127-panel-card-ships-with-integration](20261127-panel-card-ships-with-integration.md) | Ship the panel card inside the integration, built from TypeScript | superseded | [20261210-panel-card-built-at-release](20261210-panel-card-built-at-release.md) |

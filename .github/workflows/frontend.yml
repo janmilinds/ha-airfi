@@ -6,14 +6,12 @@ on:
       - "main"
     paths:
       - "frontend/**"
-      - "custom_components/airfi_home/frontend/**"
       - ".github/workflows/frontend.yml"
   pull_request:
     branches:
       - "main"
     paths:
       - "frontend/**"
-      - "custom_components/airfi_home/frontend/**"
       - ".github/workflows/frontend.yml"
     # A draft spends no minutes; marking it ready for review runs everything.
     types: [opened, synchronize, reopened, ready_for_review]
@@ -48,12 +46,5 @@ jobs:
       - name: Type check
         run: npm run check
 
-      # The release zip carries the committed file as is, so it must be exactly what the sources build.
-      - name: Check that the committed card matches its sources
-        run: |
-          npm run build
-          if [[ -n "$(git status --porcelain -- ..)" ]]; then
-            git status --short -- ..
-            echo "::error::The built card differs from frontend/ — run 'npm run build' in frontend/ and commit the result"
-            exit 1
-          fi
+      - name: Build
+        run: npm run build

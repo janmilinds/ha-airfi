@@ -9,8 +9,10 @@ paths:
 
 # Panel Card Instructions
 
-The card's sources are `frontend/src/`; `custom_components/airfi_home/frontend/airfi-home-panel-card.js` is built
-from them and never edited by hand. Commit both together.
+The card's sources are `frontend/src/`. `custom_components/airfi_home/frontend/airfi-home-panel-card.js` is built
+from them and never committed or edited by hand: git ignores the whole `custom_components/airfi_home/frontend/`
+folder, so nothing placed there reaches a release except what `script/hooks/build.post.sh` writes. `script/develop`
+and `script/test` rebuild the card first when it is missing or older than its sources.
 
 ```bash
 cd frontend && npm ci --ignore-scripts   # once, or after a lockfile change
@@ -33,4 +35,4 @@ startup, and browsers keep each URL for a month.
   `bottom_name`, `labels`, `show_name`, `show_status`, `readouts`) are in users' dashboards: renaming one is a
   breaking change.
 
-Source: docs/development/decisions/20261127-panel-card-ships-with-integration.md
+Source: docs/development/decisions/20261210-panel-card-built-at-release.md

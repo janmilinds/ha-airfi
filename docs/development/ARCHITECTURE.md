@@ -42,7 +42,7 @@ custom_components/airfi_home/
 ├── fan/                     # Fan platform
 │   ├── __init__.py          # Platform setup
 │   └── fan.py               # Ventilation fan entity (5-speed)
-├── frontend/                # Dashboard card, built from frontend/src/ (do not edit)
+├── frontend/                # Dashboard card, built from frontend/src/ by the build hook (not in git)
 │   └── airfi-home-panel-card.js
 ├── number/                  # Number platform
 │   ├── __init__.py          # Platform setup
