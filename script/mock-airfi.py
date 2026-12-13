@@ -26,7 +26,7 @@ Rediscovery test workflow:
     # Any 127.x.x.x address works without 'ip addr add' on Linux (the whole /8 is loopback)
 
 Faults and alarms (repeatable; 39=1 fire risk alarm, 32=8 supply fan fault E3):
-    python3 script/mock-airfi.py --serial=12345678 --input-register=39=1 --input-register=32=4
+    python3 script/mock-airfi.py --serial=12345678 --input-register=39=1 --input-register=32=8
 
 Unit that answers to another Modbus ID:
     python3 script/mock-airfi.py --serial=12345678 --unit-id=5
@@ -158,12 +158,11 @@ ALARM_ADDRESSES = {description.key: description.address for description in ALARM
 INPUT_REGISTER_EMERGENCY_STOP = ALARM_ADDRESSES["emergency_stop"]
 INPUT_REGISTER_FAN_FAULT = ALARM_ADDRESSES["fan_fault"]
 INPUT_REGISTER_FIRE_RISK_ALARM = ALARM_ADDRESSES["fire_risk_alarm"]
-INPUT_REGISTER_ERRORS = ERROR_REGISTER
 ERROR_GENERAL_ALARM = 1 << 0
 ERROR_EXTERNAL_STOP = 1 << 1
 ERROR_SUPPLY_FAN = 1 << 3
 ERROR_EXTRACT_FAN = 1 << 4
-DERIVED_INPUT_REGISTERS = frozenset({INPUT_REGISTER_EMERGENCY_STOP, INPUT_REGISTER_ERRORS})
+DERIVED_INPUT_REGISTERS = frozenset({INPUT_REGISTER_EMERGENCY_STOP, ERROR_REGISTER})
 UNFIXABLE_INPUT_REGISTERS = frozenset({1, 2, 3, INPUT_REGISTER_FAN_FAULT})
 FAN_CONTROL_BY_SPEED: dict[int, tuple[int, int]] = {
     1: (27, 30),
@@ -331,7 +330,7 @@ class MockAirfiUnit:
         self._last_drift = clock()
         self._last_boost_tick = clock()
         self._unanswered_for_other_ids = 0
-        self._update_fan_control()
+        self._refresh_input_registers()
 
     @classmethod
     def for_versions(
@@ -404,7 +403,7 @@ class MockAirfiUnit:
         if address == HOLDING_REGISTER_FAN_ACTIVE:
             self._switch_away(away=value == 1)
         self.holding_registers[address - 1] = value
-        self._update_fan_control()
+        self._refresh_input_registers()
         return True
 
     def _switch_away(self, *, away: bool) -> None:
@@ -426,7 +425,7 @@ class MockAirfiUnit:
             self._last_drift = now
             self._drift()
         self._count_boost_down(now)
-        self._update_fan_control()
+        self._refresh_input_registers()
 
     def _count_boost_down(self, now: float) -> None:
         if len(self.holding_registers) < HOLDING_REGISTER_BOOST_TIME:
@@ -436,10 +435,16 @@ class MockAirfiUnit:
             remaining = self.holding_registers[HOLDING_REGISTER_BOOST_TIME - 1]
             self.holding_registers[HOLDING_REGISTER_BOOST_TIME - 1] = max(0, remaining - 1)
 
-    def _update_fan_control(self) -> None:
+    def _refresh_input_registers(self) -> None:
+        """Derive the alarm flags, then the fan readings from them, then put back the fixed registers."""
+        self._update_fan_control(self._update_alarms())
+        for register, value in self.fixed_input_registers.items():
+            if register not in DERIVED_INPUT_REGISTERS:
+                _set(self.input_registers, register, value)
+
+    def _update_fan_control(self, errors: int) -> None:
         """Show the speed, each fan's control % and rpm; a boost raises the fans unless one would pass 100 %."""
         speed = self._holding(HOLDING_REGISTER_FAN_SPEED)
-        errors = self._update_alarms()
         stopped = bool(errors & ERROR_EXTERNAL_STOP)
         exhaust, supply = (0, 0) if stopped else FAN_CONTROL_BY_SPEED.get(speed, (0, 0))
         if not stopped and self._holding(HOLDING_REGISTER_BOOST_TIME) > 0:
@@ -455,9 +460,6 @@ class MockAirfiUnit:
         supply_rpm = 0 if errors & ERROR_SUPPLY_FAN else interpolate(SUPPLY_FAN_RPM_BY_CONTROL, supply)
         self._set_fan_reading(INPUT_REGISTER_EXHAUST_FAN_RPM, exhaust_rpm)
         self._set_fan_reading(INPUT_REGISTER_SUPPLY_FAN_RPM, supply_rpm)
-        for register, value in self.fixed_input_registers.items():
-            if register not in DERIVED_INPUT_REGISTERS:
-                _set(self.input_registers, register, value)
 
     def _update_alarms(self) -> int:
         """Set the stop flag, the error bits and the fan fault as the unit derives them, and return the error bits."""
@@ -468,13 +470,13 @@ class MockAirfiUnit:
             or fixed.get(INPUT_REGISTER_EMERGENCY_STOP) == 1
             or fire
         )
-        errors = fixed.get(INPUT_REGISTER_ERRORS, 0)
+        errors = fixed.get(ERROR_REGISTER, 0)
         if stopped:
             errors |= ERROR_EXTERNAL_STOP
         if fire:
             errors |= ERROR_GENERAL_ALARM
         _set(self.input_registers, INPUT_REGISTER_EMERGENCY_STOP, int(stopped))
-        _set(self.input_registers, INPUT_REGISTER_ERRORS, errors)
+        _set(self.input_registers, ERROR_REGISTER, errors)
         _set(self.input_registers, INPUT_REGISTER_FAN_FAULT, int(bool(errors & (ERROR_SUPPLY_FAN | ERROR_EXTRACT_FAN))))
         return errors
 

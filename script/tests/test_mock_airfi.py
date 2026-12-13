@@ -444,7 +444,7 @@ def _alarms(unit: Any) -> tuple[int, int, int]:
     return (
         _input(unit, mock_airfi.INPUT_REGISTER_EMERGENCY_STOP),
         _input(unit, mock_airfi.INPUT_REGISTER_FAN_FAULT),
-        _input(unit, mock_airfi.INPUT_REGISTER_ERRORS),
+        _input(unit, mock_airfi.ERROR_REGISTER),
     )
 
 
@@ -454,7 +454,7 @@ def test_emergency_stop_stops_the_fans_and_sets_e1_until_released() -> None:
     running = (_fan_control(unit), _fan_rpm(unit))
     forced = mock_airfi.HOLDING_REGISTER_FORCED_CONTROL
 
-    unit.handle(_request(6, forced, 1))
+    unit.handle(_request(6, forced, mock_airfi.FORCED_CONTROL_STOP))
 
     assert _alarms(unit) == (1, 0, mock_airfi.ERROR_EXTERNAL_STOP)
     assert (_fan_control(unit), _fan_rpm(unit)) == ((0, 0), (0, 0))
@@ -486,7 +486,7 @@ def test_fixed_stop_or_fire_risk_alarm_stops_the_fans(fixed: dict[int, int], exp
 )
 def test_fan_error_sets_the_fan_fault_and_stands_that_fan(errors: int, stopped_fan: int) -> None:
     """E3 or E4 turns 3x19 on and that fan reads 0 rpm at its usual control %, while the other keeps turning."""
-    unit = _unit(fixed_input_registers={mock_airfi.INPUT_REGISTER_ERRORS: errors})
+    unit = _unit(fixed_input_registers={mock_airfi.ERROR_REGISTER: errors})
 
     assert _alarms(unit) == (0, 1, errors)
     assert 0 not in _fan_control(unit)

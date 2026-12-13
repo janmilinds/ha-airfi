@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.airfi_home.binary_sensor.alarms import ERROR_CODES
+from custom_components.airfi_home.binary_sensor.alarms import ERROR_CODES, WATER_COIL_ERROR_CODES
 from custom_components.airfi_home.const import CONF_MODEL_NAME, DOMAIN
 from homeassistant.const import STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant
@@ -23,8 +23,12 @@ async def _set_up(
     await hass.async_block_till_done()
 
 
-def _state(hass: HomeAssistant, entity_registry: er.EntityRegistry, key: str) -> str | None:
-    entity_id = entity_registry.async_get_entity_id("binary_sensor", DOMAIN, f"12345678_{key}")
+def _entity_id(entity_registry: er.EntityRegistry, entry: MockConfigEntry, key: str) -> str | None:
+    return entity_registry.async_get_entity_id("binary_sensor", DOMAIN, f"{entry.unique_id}_{key}")
+
+
+def _state(hass: HomeAssistant, entity_registry: er.EntityRegistry, entry: MockConfigEntry, key: str) -> str | None:
+    entity_id = _entity_id(entity_registry, entry, key)
     if entity_id is None:
         return None
     state = hass.states.get(entity_id)
@@ -55,8 +59,8 @@ async def test_error_codes_follow_their_bits(
     await _set_up(hass, mock_api, config_entry, {32: error_register})
 
     for code in ERROR_CODES:
-        expected = None if code == 5 else STATE_ON if code in active else STATE_OFF
-        assert _state(hass, entity_registry, f"error_e{code}") == expected
+        expected = None if code in WATER_COIL_ERROR_CODES else STATE_ON if code in active else STATE_OFF
+        assert _state(hass, entity_registry, config_entry, f"error_e{code}") == expected
 
 
 @pytest.mark.integration
@@ -78,11 +82,11 @@ async def test_alarm_follows_its_register(
     """The alarms are diagnostic, enabled by default and show their register's 0/1 state."""
     await _set_up(hass, mock_api, config_entry, {address: raw})
 
-    assert _state(hass, entity_registry, key) == expected
-    entry = entity_registry.async_get(entity_registry.async_get_entity_id("binary_sensor", DOMAIN, f"12345678_{key}"))
-    assert entry is not None
-    assert entry.entity_category is not None
-    assert entry.disabled_by is None
+    assert _state(hass, entity_registry, config_entry, key) == expected
+    registry_entry = entity_registry.async_get(_entity_id(entity_registry, config_entry, key) or "")
+    assert registry_entry is not None
+    assert registry_entry.entity_category is not None
+    assert registry_entry.disabled_by is None
 
 
 @pytest.mark.integration
@@ -110,5 +114,5 @@ async def test_water_coil_alarms_only_on_water_models(
 
     await _set_up(hass, mock_api, entry, {18: 1, 32: 32})
 
-    assert _state(hass, entity_registry, "freezing_risk_alarm") == expected
-    assert _state(hass, entity_registry, "error_e5") == expected
+    assert _state(hass, entity_registry, entry, "freezing_risk_alarm") == expected
+    assert _state(hass, entity_registry, entry, "error_e5") == expected
