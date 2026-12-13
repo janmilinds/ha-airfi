@@ -25,6 +25,9 @@ Rediscovery test workflow:
     python3 script/mock-airfi.py --serial=12345678 --ip=127.0.0.3
     # Any 127.x.x.x address works without 'ip addr add' on Linux (the whole /8 is loopback)
 
+Faults and alarms (repeatable; 39=1 fire risk alarm, 32=8 supply fan fault E3):
+    python3 script/mock-airfi.py --serial=12345678 --input-register=39=1 --input-register=32=8
+
 Unit that answers to another Modbus ID:
     python3 script/mock-airfi.py --serial=12345678 --unit-id=5
 
@@ -48,6 +51,10 @@ Behaviour
 - The fan speed 3x24 shows the speed the unit runs at; a boost leaves it at the selected speed.
 - The fan rpm (3x21, 3x22) follows each fan's control %, as measured on a unit.
 - Fan readings a register map does not fill yet read 0: control % before map 2.4, rpm before 3.0.
+- An emergency stop (4x02 = 1), a fixed hardwired stop (--input-register=17=1), a fixed E1 (32=2) or a
+  fixed fire risk alarm (39=1) stops both fans and sets 3x17 and E1, as the unit does; fire also sets E0.
+- 3x19 is on while E3 or E4 is, and a fan with E3 (supply) or E4 (extract) reads 0 rpm at its usual control %.
+- --input-register fixes any other input register at a value; fixed bits of 3x32 add to the derived ones.
 - Announcements keep retrying after a send error (no route, VPN).
 - Stop with Ctrl+C.
 """
@@ -77,6 +84,7 @@ from custom_components.airfi_home.api.register_map import (
     REGISTER_LENGTHS_BY_MAP_VERSION,
     MapVersion,
 )
+from custom_components.airfi_home.binary_sensor.alarms import ENTITY_DESCRIPTIONS as ALARM_DESCRIPTIONS, ERROR_REGISTER
 from custom_components.airfi_home.const import (
     AIRFI_MODELS,
     DEFAULT_MODBUS_ID,
@@ -145,6 +153,17 @@ INPUT_REGISTER_FORCED_CONTROL = 25
 HOLDING_REGISTER_FORCED_CONTROL = 2
 FORCED_CONTROL_AWAY = 2
 AWAY_SPEED = 1
+FORCED_CONTROL_STOP = 1
+ALARM_ADDRESSES = {description.key: description.address for description in ALARM_DESCRIPTIONS}
+INPUT_REGISTER_EMERGENCY_STOP = ALARM_ADDRESSES["emergency_stop"]
+INPUT_REGISTER_FAN_FAULT = ALARM_ADDRESSES["fan_fault"]
+INPUT_REGISTER_FIRE_RISK_ALARM = ALARM_ADDRESSES["fire_risk_alarm"]
+ERROR_GENERAL_ALARM = 1 << 0
+ERROR_EXTERNAL_STOP = 1 << 1
+ERROR_SUPPLY_FAN = 1 << 3
+ERROR_EXTRACT_FAN = 1 << 4
+DERIVED_INPUT_REGISTERS = frozenset({INPUT_REGISTER_EMERGENCY_STOP, ERROR_REGISTER})
+UNFIXABLE_INPUT_REGISTERS = frozenset({1, 2, 3, INPUT_REGISTER_FAN_FAULT})
 FAN_CONTROL_BY_SPEED: dict[int, tuple[int, int]] = {
     1: (27, 30),
     2: (35, 40),
@@ -193,6 +212,20 @@ def parse_version(text: str) -> MapVersion:
             f"invalid version: {text} (the unit reports each part as one digit, major 1-9)"
         )
     return major, minor, patch
+
+
+def parse_input_register(text: str) -> tuple[int, int]:
+    """Parse ADDRESS=VALUE for an input register the mock may hold fixed."""
+    try:
+        address, value = (int(part) for part in text.split("=", 1))
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"expected ADDRESS=VALUE: {text}") from None
+    if address in UNFIXABLE_INPUT_REGISTERS:
+        hint = "; set E3 or E4 instead (32=8 or 32=16)" if address == INPUT_REGISTER_FAN_FAULT else ""
+        raise argparse.ArgumentTypeError(f"input register {address} cannot be fixed{hint}")
+    if address < 1 or not 0 <= value <= 0xFFFF:
+        raise argparse.ArgumentTypeError(f"invalid input register or value: {text}")
+    return address, value
 
 
 def parse_serial(text: str) -> int:
@@ -281,6 +314,7 @@ class MockAirfiUnit:
         input_registers: list[int],
         holding_registers: list[int],
         hidden_input_registers: frozenset[int] = frozenset(),
+        fixed_input_registers: dict[int, int] | None = None,
         unit_id: int = DEFAULT_MODBUS_ID,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
@@ -288,6 +322,7 @@ class MockAirfiUnit:
         self.input_registers = input_registers
         self.holding_registers = holding_registers
         self.hidden_input_registers = hidden_input_registers
+        self.fixed_input_registers = dict(fixed_input_registers or {})
         self.map_version = version_tuple(input_registers[2])
         self._home_speed = self._holding(HOLDING_REGISTER_FAN_SPEED)
         self.unit_id = unit_id
@@ -295,7 +330,7 @@ class MockAirfiUnit:
         self._last_drift = clock()
         self._last_boost_tick = clock()
         self._unanswered_for_other_ids = 0
-        self._update_fan_control()
+        self._refresh_input_registers()
 
     @classmethod
     def for_versions(
@@ -303,6 +338,7 @@ class MockAirfiUnit:
         *,
         firmware: MapVersion,
         map_version: MapVersion,
+        fixed_input_registers: dict[int, int] | None = None,
         unit_id: int = DEFAULT_MODBUS_ID,
         clock: Callable[[], float] = time.monotonic,
     ) -> Self:
@@ -311,6 +347,7 @@ class MockAirfiUnit:
             input_registers=build_input_registers(firmware=firmware, map_version=map_version),
             holding_registers=build_holding_registers(map_version=map_version),
             hidden_input_registers=frozenset({10}) if firmware == FIRMWARE_HIDING_INPUT_REGISTER_10 else frozenset(),
+            fixed_input_registers=fixed_input_registers,
             unit_id=unit_id,
             clock=clock,
         )
@@ -366,7 +403,7 @@ class MockAirfiUnit:
         if address == HOLDING_REGISTER_FAN_ACTIVE:
             self._switch_away(away=value == 1)
         self.holding_registers[address - 1] = value
-        self._update_fan_control()
+        self._refresh_input_registers()
         return True
 
     def _switch_away(self, *, away: bool) -> None:
@@ -388,7 +425,7 @@ class MockAirfiUnit:
             self._last_drift = now
             self._drift()
         self._count_boost_down(now)
-        self._update_fan_control()
+        self._refresh_input_registers()
 
     def _count_boost_down(self, now: float) -> None:
         if len(self.holding_registers) < HOLDING_REGISTER_BOOST_TIME:
@@ -398,11 +435,19 @@ class MockAirfiUnit:
             remaining = self.holding_registers[HOLDING_REGISTER_BOOST_TIME - 1]
             self.holding_registers[HOLDING_REGISTER_BOOST_TIME - 1] = max(0, remaining - 1)
 
-    def _update_fan_control(self) -> None:
+    def _refresh_input_registers(self) -> None:
+        """Derive the alarm flags, then the fan readings from them, then put back the fixed registers."""
+        self._update_fan_control(self._update_alarms())
+        for register, value in self.fixed_input_registers.items():
+            if register not in DERIVED_INPUT_REGISTERS:
+                _set(self.input_registers, register, value)
+
+    def _update_fan_control(self, errors: int) -> None:
         """Show the speed, each fan's control % and rpm; a boost raises the fans unless one would pass 100 %."""
         speed = self._holding(HOLDING_REGISTER_FAN_SPEED)
-        exhaust, supply = FAN_CONTROL_BY_SPEED.get(speed, (0, 0))
-        if self._holding(HOLDING_REGISTER_BOOST_TIME) > 0:
+        stopped = bool(errors & ERROR_EXTERNAL_STOP)
+        exhaust, supply = (0, 0) if stopped else FAN_CONTROL_BY_SPEED.get(speed, (0, 0))
+        if not stopped and self._holding(HOLDING_REGISTER_BOOST_TIME) > 0:
             factor = 1 + self._holding(HOLDING_REGISTER_BOOST_SPEED) / 100
             boosted = (int(exhaust * factor), int(supply * factor))
             if max(boosted) <= 100:
@@ -411,8 +456,30 @@ class MockAirfiUnit:
         _set(self.input_registers, INPUT_REGISTER_FORCED_CONTROL, self._holding(HOLDING_REGISTER_FORCED_CONTROL))
         self._set_fan_reading(INPUT_REGISTER_EXHAUST_FAN_CONTROL, exhaust)
         self._set_fan_reading(INPUT_REGISTER_SUPPLY_FAN_CONTROL, supply)
-        self._set_fan_reading(INPUT_REGISTER_EXHAUST_FAN_RPM, interpolate(EXHAUST_FAN_RPM_BY_CONTROL, exhaust))
-        self._set_fan_reading(INPUT_REGISTER_SUPPLY_FAN_RPM, interpolate(SUPPLY_FAN_RPM_BY_CONTROL, supply))
+        exhaust_rpm = 0 if errors & ERROR_EXTRACT_FAN else interpolate(EXHAUST_FAN_RPM_BY_CONTROL, exhaust)
+        supply_rpm = 0 if errors & ERROR_SUPPLY_FAN else interpolate(SUPPLY_FAN_RPM_BY_CONTROL, supply)
+        self._set_fan_reading(INPUT_REGISTER_EXHAUST_FAN_RPM, exhaust_rpm)
+        self._set_fan_reading(INPUT_REGISTER_SUPPLY_FAN_RPM, supply_rpm)
+
+    def _update_alarms(self) -> int:
+        """Set the stop flag, the error bits and the fan fault as the unit derives them, and return the error bits."""
+        fixed = self.fixed_input_registers
+        fire = fixed.get(INPUT_REGISTER_FIRE_RISK_ALARM) == 1
+        errors = fixed.get(ERROR_REGISTER, 0)
+        stopped = (
+            self._holding(HOLDING_REGISTER_FORCED_CONTROL) == FORCED_CONTROL_STOP
+            or fixed.get(INPUT_REGISTER_EMERGENCY_STOP) == 1
+            or fire
+            or bool(errors & ERROR_EXTERNAL_STOP)
+        )
+        if stopped:
+            errors |= ERROR_EXTERNAL_STOP
+        if fire:
+            errors |= ERROR_GENERAL_ALARM
+        _set(self.input_registers, INPUT_REGISTER_EMERGENCY_STOP, int(stopped))
+        _set(self.input_registers, ERROR_REGISTER, errors)
+        _set(self.input_registers, INPUT_REGISTER_FAN_FAULT, int(bool(errors & (ERROR_SUPPLY_FAN | ERROR_EXTRACT_FAN))))
+        return errors
 
     def _set_fan_reading(self, register: int, value: int) -> None:
         """Set a fan reading, or 0 on a register map that does not fill it yet."""
@@ -515,7 +582,12 @@ async def send_announcements(packet: bytes, stop_event: asyncio.Event) -> None:
 
 async def run_mock_unit(args: argparse.Namespace) -> None:
     """Run the Modbus server and the announcements until stopped."""
-    unit = MockAirfiUnit.for_versions(firmware=args.firmware, map_version=args.modbus, unit_id=args.unit_id)
+    unit = MockAirfiUnit.for_versions(
+        firmware=args.firmware,
+        map_version=args.modbus,
+        fixed_input_registers=dict(args.input_register),
+        unit_id=args.unit_id,
+    )
     bind_address = args.ip or "0.0.0.0"
     announced_ip = args.ip or get_local_ip()
 
@@ -540,6 +612,10 @@ async def run_mock_unit(args: argparse.Namespace) -> None:
         len(unit.holding_registers),
     )
     LOGGER.info("Modbus TCP on %s:%d, answering Modbus ID %d", bind_address, DEFAULT_MODBUS_PORT, unit.unit_id)
+    if unit.fixed_input_registers:
+        LOGGER.info("Fixed input registers: %s", unit.fixed_input_registers)
+    if beyond := sorted(register for register in unit.fixed_input_registers if register > len(unit.input_registers)):
+        LOGGER.warning("Input registers %s are beyond this register map and stay unanswered", beyond)
     if unit.hidden_input_registers:
         LOGGER.warning("Input registers %s are hidden, reads covering them fail", sorted(unit.hidden_input_registers))
 
@@ -595,6 +671,14 @@ def parse_args() -> argparse.Namespace:
         choices=range(MODBUS_ID_MIN, MODBUS_ID_MAX + 1),
         metavar=f"{MODBUS_ID_MIN}-{MODBUS_ID_MAX}",
         help="Modbus ID the unit answers to, besides 0",
+    )
+    parser.add_argument(
+        "--input-register",
+        type=parse_input_register,
+        action="append",
+        default=[],
+        metavar="ADDRESS=VALUE",
+        help="hold an input register at a value, repeatable: 39=1 fire risk alarm, 32=8 supply fan fault (E3)",
     )
     parser.add_argument("--no-announce", action="store_true", help="do not send announcements")
     return parser.parse_args()

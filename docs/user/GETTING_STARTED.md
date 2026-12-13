@@ -143,21 +143,24 @@ A device entry representing your Airfi ventilation unit with:
 
 ### Entities
 
-| Entity                                                          | Type     | Description                                                                             |
-| --------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------- |
-| **Ventilation**                                                 | `fan`    | Ventilation speed 1–5; off is away mode, which runs at the lowest speed                 |
-| **Outdoor air**                                                 | `sensor` | Temperature of incoming outdoor air (°C)                                                |
-| **Extract air**                                                 | `sensor` | Temperature of air extracted from the building (°C)                                     |
-| **Exhaust air**                                                 | `sensor` | Temperature of air exhausted outdoors (°C)                                              |
-| **Supply air**                                                  | `sensor` | Temperature of air supplied to the building (°C)                                        |
-| **Relative humidity**                                           | `sensor` | Indoor relative humidity (%)                                                            |
-| **Supply air temperature setting**                              | `number` | Target temperature of the supply air (°C)                                               |
-| **Boost timer**                                                 | `select` | Starts a boost of 30–120 minutes; 0 stops it (register map 2.9 or newer)                |
-| **Boost ends**                                                  | `sensor` | When the running boost ends (register map 2.9 or newer)                                 |
-| **Boost increase**                                              | `number` | How much a boost raises the fan speeds (disabled by default, register map 2.9 or newer) |
-| **Fireplace function**, **Sauna function**, **Boosted cooling** | `switch` | The unit's special functions (disabled by default, depending on the register map)       |
-| **Firmware version**                                            | `sensor` | Current firmware version (diagnostic, disabled by default)                              |
-| **Modbus register version**                                     | `sensor` | Modbus register map version (diagnostic, disabled by default)                           |
+| Entity                                                          | Type            | Description                                                                             |
+| --------------------------------------------------------------- | --------------- | --------------------------------------------------------------------------------------- |
+| **Ventilation**                                                 | `fan`           | Ventilation speed 1–5; off is away mode, which runs at the lowest speed                 |
+| **Outdoor air**                                                 | `sensor`        | Temperature of incoming outdoor air (°C)                                                |
+| **Extract air**                                                 | `sensor`        | Temperature of air extracted from the building (°C)                                     |
+| **Exhaust air**                                                 | `sensor`        | Temperature of air exhausted outdoors (°C)                                              |
+| **Supply air**                                                  | `sensor`        | Temperature of air supplied to the building (°C)                                        |
+| **Relative humidity**                                           | `sensor`        | Indoor relative humidity (%)                                                            |
+| **Fan fault**, **Emergency stop**, **Fire risk alarm**          | `binary_sensor` | The unit's fault and alarm flags (diagnostic)                                           |
+| **Freezing risk alarm**                                         | `binary_sensor` | The water coil is at risk of freezing (diagnostic, water coil models only)              |
+| **E0** … **E8**, **E10**                                        | `binary_sensor` | One sensor per error code (diagnostic; E5 water coil models only)                       |
+| **Supply air temperature setting**                              | `number`        | Target temperature of the supply air (°C)                                               |
+| **Boost timer**                                                 | `select`        | Starts a boost of 30–120 minutes; 0 stops it (register map 2.9 or newer)                |
+| **Boost ends**                                                  | `sensor`        | When the running boost ends (register map 2.9 or newer)                                 |
+| **Boost increase**                                              | `number`        | How much a boost raises the fan speeds (disabled by default, register map 2.9 or newer) |
+| **Fireplace function**, **Sauna function**, **Boosted cooling** | `switch`        | The unit's special functions (disabled by default, depending on the register map)       |
+| **Firmware version**                                            | `sensor`        | Current firmware version (diagnostic, disabled by default)                              |
+| **Modbus register version**                                     | `sensor`        | Modbus register map version (diagnostic, disabled by default)                           |
 
 All temperature and humidity sensors support **long-term statistics** in Home Assistant.
 

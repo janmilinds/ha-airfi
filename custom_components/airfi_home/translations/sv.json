@@ -180,6 +180,50 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "emergency_stop": {
+        "name": "Nödstopp"
+      },
+      "error_e0": {
+        "name": "E0 allmänt larm"
+      },
+      "error_e1": {
+        "name": "E1 externt stopp"
+      },
+      "error_e10": {
+        "name": "E10 minnestest"
+      },
+      "error_e2": {
+        "name": "E2 bypass-spjäll"
+      },
+      "error_e3": {
+        "name": "E3 tilluftsfläkt"
+      },
+      "error_e4": {
+        "name": "E4 frånluftsfläkt"
+      },
+      "error_e5": {
+        "name": "E5 frysskydd för vattenbatteri"
+      },
+      "error_e6": {
+        "name": "E6 givarlarm"
+      },
+      "error_e7": {
+        "name": "E7 frysskyddets tryckgivare"
+      },
+      "error_e8": {
+        "name": "E8 motstridiga temperaturer"
+      },
+      "fan_fault": {
+        "name": "Fläktfel"
+      },
+      "fire_risk_alarm": {
+        "name": "Brandrisklarm"
+      },
+      "freezing_risk_alarm": {
+        "name": "Frysrisklarm"
+      }
+    },
     "fan": {
       "fan": {
         "name": "Ventilation",

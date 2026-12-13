@@ -113,6 +113,41 @@ All sensors report `measurement` state class, making them suitable for long-term
 
 **Which unit shows which fan sensor:** before register map 2.4, the unit reports no fan output, and before map 3.0 it reports 0 rpm while the fans run. The integration creates these sensors only on a map that fills them, so an older unit does not show values that look like a stopped fan. The **Modbus register version** diagnostic sensor shows the map.
 
+### Faults and alarms
+
+The unit's own fault and alarm flags. They are diagnostic: they show on the device page and work in automations, but stay off auto-generated dashboards and out of HomeKit Bridge.
+
+| Entity                   | Device Class | Enabled | Description                                                                                         |
+| ------------------------ | ------------ | ------- | --------------------------------------------------------------------------------------------------- |
+| **Fan fault**            | problem      | yes     | A fan does not turn although the unit drives it; on while error E3 or E4 is                         |
+| **Emergency stop**       | —            | yes     | The unit has stopped its fans: by a Modbus command, its hardwired stop input or the fire risk alarm |
+| **Fire risk alarm**      | safety       | yes     | The supply or extract air is hotter than the fire alarm limit set on the unit                       |
+| **Freezing risk alarm**  | cold         | yes     | The water coil is at risk of freezing; water coil models only                                       |
+| **E0** … **E8**, **E10** | problem      | yes     | One sensor per error code, as the unit's control panel shows it; E5 on water coil models only       |
+
+**Emergency stop** and **E1** also come on when someone stops the fans on purpose. That is not a malfunction; the fans start again when the stop is released.
+
+**Error codes:** each sensor is named after its code and the part it concerns, such as **E2 bypass damper**; its state shows whether the error is on.
+
+| Code | Meaning                                     | What to check                                                                                                      |
+| ---- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| E0   | General alarm                               | On during a fire risk alarm, or when the unit's factory identity is missing; contact your installer for the latter |
+| E1   | Fans stopped externally                     | A Modbus command, the hardwired stop input or the fire risk alarm has stopped the fans                             |
+| E2   | Bypass damper fault                         | The heat recovery bypass damper or its actuator                                                                    |
+| E3   | Supply fan not turning                      | The supply fan, its wiring and its control                                                                         |
+| E4   | Extract fan not turning                     | The extract fan, its wiring and its control                                                                        |
+| E5   | Water coil freeze protection                | The water coil's temperature and water circulation                                                                 |
+| E6   | Sensor fault                                | The unit's sensors and their wiring                                                                                |
+| E7   | Frost protection pressure transmitter fault | The pressure transmitter used for frost protection                                                                 |
+| E8   | Implausible supply and extract temperatures | Whether the unit is set up as the correct hand, L or R                                                             |
+| E10  | Memory test failed at startup               | Restart the unit; if it comes back, contact your installer                                                         |
+
+E3 and E4 come on when the fan has turned slower than 50 rpm for 2 minutes (5 minutes on C5 models) while the unit drives it at 15 % or more, and go off as soon as it turns again. The **Fan fault** sensor is on while either is.
+
+E9, the constant pressure control alarm, has no sensor: it can only come on when the unit's constant pressure control is in use, which the integration does not support yet.
+
+**HomeKit:** Apple Home has no sensor type for these alarms; a sensor you include in HomeKit Bridge yourself shows as an occupancy sensor. The fire risk alarm is not offered as a smoke detector because the unit raises it from an air temperature, not from smoke.
+
 ### Diagnostic Entities (Disabled by Default)
 
 These entities are disabled by default and can be enabled in entity settings if needed:
