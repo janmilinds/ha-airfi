@@ -52,6 +52,7 @@ from custom_components.airfi_home.utils.error_mapping import ERROR_NO_RESPONSE
 from homeassistant import config_entries
 from homeassistant.const import CONF_HOST, CONF_NAME
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
+from homeassistant.helpers.typing import DiscoveryInfoType
 
 
 class _NewUnit(NamedTuple):
@@ -136,7 +137,7 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             progress_task=self.discovery_task,
         )
 
-    async def _async_run_discovery(self) -> list:
+    async def _async_run_discovery(self) -> list[AirfiDiscoveredDevice]:
         """Run discovery scan and cache discovered devices for later flow steps."""
         existing_by_key = {d.unique_key: d for d in self.discovered_devices} if self._discovery_accumulate else {}
         self._discovery_accumulate = False
@@ -295,13 +296,17 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_integration_discovery(
         self,
-        discovery_info: AirfiDiscoveredDevice,
+        discovery_info: DiscoveryInfoType,
     ) -> config_entries.ConfigFlowResult:
+        """Offer a unit the discovery listener heard, given as the fields of an `AirfiDiscoveredDevice`."""
+        return await self._async_offer_unit(AirfiDiscoveredDevice(**discovery_info))
+
+    async def _async_offer_unit(self, device: AirfiDiscoveredDevice) -> config_entries.ConfigFlowResult:
         """Store the new address of a unit already set up, or ask the user to add the unit."""
-        await self.async_set_unique_id(discovery_info.unique_key)
-        self._abort_if_unique_id_configured(updates={CONF_HOST: discovery_info.host}, reload_on_update=False)
-        self.selected_device = discovery_info
-        self.context["title_placeholders"] = {"name": unit_title(discovery_info.model_name)}
+        await self.async_set_unique_id(device.unique_key)
+        self._abort_if_unique_id_configured(updates={CONF_HOST: device.host}, reload_on_update=False)
+        self.selected_device = device
+        self.context["title_placeholders"] = {"name": unit_title(device.model_name)}
         return await self.async_step_discovery_confirm()
 
     async def async_step_dhcp(
@@ -319,7 +324,7 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         self._async_abort_entries_match({CONF_HOST: discovery_info.ip})
         if (device := await self._async_find_announcement(discovery_info.ip)) is None:
             return self.async_abort(reason="not_airfi_device")
-        return await self.async_step_integration_discovery(device)
+        return await self._async_offer_unit(device)
 
     async def _async_find_announcement(self, host: str) -> AirfiDiscoveredDevice | None:
         """Return the unit announcing itself from this address, from the listener or a short scan."""

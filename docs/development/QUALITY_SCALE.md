@@ -17,18 +17,20 @@ reason, or when a rule of the claimed tier or below is still `todo`.
 
 ## Current tier: Gold
 
-| Tier     | Status     | Open rules                |
-| -------- | ---------- | ------------------------- |
-| Bronze   | ⚠️ met¹    | `dependency-transparency` |
-| Silver   | ✅ met     | —                         |
-| Gold     | ✅ met     | —                         |
-| Platinum | ❌ not yet | `strict-typing`           |
+| Tier     | Status  | Open rules                |
+| -------- | ------- | ------------------------- |
+| Bronze   | ⚠️ met¹ | `dependency-transparency` |
+| Silver   | ✅ met  | —                         |
+| Gold     | ✅ met  | —                         |
+| Platinum | ✅ met² | —                         |
 
 ¹ The integration's own code meets every Bronze rule. `dependency-transparency` stays open because of
 [pymodbus](https://github.com/pymodbus-dev/pymodbus), the one library it uses: it is open source, on PyPI and tagged on
 GitHub, but its releases are uploaded by hand rather than built and published by a public CI pipeline, which the rule
 asks for. Only pymodbus can close this. The test lists it as the one known exception, and fails once the rule is met so
 that the exception is removed.
+
+² Every Platinum rule is done or exempt; `manifest.json` does not claim the tier yet.
 
 ## Exemptions
 
