@@ -13,7 +13,7 @@ from .const import CONF_MODBUS_ID, CONF_SERIAL_NUMBER, ISSUE_DEVICE_UNREACHABLE
 from .utils.error_mapping import ERROR_NO_RESPONSE
 
 if TYPE_CHECKING:
-    from homeassistant.config_entries import ConfigEntry
+    from .data import AirfiConfigEntry
 
 
 async def async_create_fix_flow(
@@ -35,7 +35,7 @@ async def async_create_fix_flow(
 class DeviceUnreachableRepairFlow(RepairsFlow):
     """Repair flow for the address, or the Modbus ID, of a unit that no longer answers."""
 
-    def __init__(self, entry: ConfigEntry) -> None:
+    def __init__(self, entry: AirfiConfigEntry) -> None:
         """Initialize the repair flow."""
         self._entry = entry
         self._host: str = entry.data.get(CONF_HOST, "")

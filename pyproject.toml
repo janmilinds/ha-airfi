@@ -33,6 +33,17 @@ reportUnusedVariable = "none"
 reportUnusedCoroutine = "none"
 reportMissingTypeStubs = "none"
 
+# Home Assistant's strict-typing settings (its .strict-typing list, mypy.ini); run by script/hooks/type-check.post.sh.
+[tool.mypy]
+files = ["custom_components/airfi_home"]
+explicit_package_bases = true
+strict = true
+warn_unreachable = true
+local_partial_types = true
+strict_bytes = true
+enable_error_code = ["ignore-without-code", "redundant-self", "truthy-iterable"]
+disable_error_code = ["annotation-unchecked", "import-not-found", "import-untyped"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 norecursedirs = [".git", "testing_config"]

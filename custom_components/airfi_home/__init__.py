@@ -11,6 +11,7 @@ For integration development guidelines:
 https://developers.home-assistant.io/docs/creating_integration_manifest
 """
 
+from dataclasses import asdict
 from typing import TYPE_CHECKING
 
 from homeassistant.config_entries import (
@@ -36,6 +37,7 @@ from .utils.frontend import async_register_panel_card
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.typing import ConfigType
 
     from .data import AirfiConfigEntry
 
@@ -51,7 +53,7 @@ PLATFORMS: list[Platform] = [
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
-async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """
     Set up the integration: listen for unit announcements until Home Assistant stops.
 
@@ -71,7 +73,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             hass,
             DOMAIN,
             context={"source": SOURCE_INTEGRATION_DISCOVERY},
-            data=device,
+            data=asdict(device),
             discovery_key=discovery_flow.DiscoveryKey(domain=DOMAIN, key=device.unique_key, version=1),
         )
 

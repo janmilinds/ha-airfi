@@ -162,4 +162,7 @@ rules:
     status: exempt
     comment: Modbus TCP, no HTTP session.
   strict-typing:
-    status: todo
+    status: done
+    comment: >-
+      script/type-check runs mypy with Home Assistant's strict settings ([tool.mypy] in pyproject.toml) in CI;
+      pymodbus ships py.typed, and every entry point takes the typed AirfiConfigEntry.
