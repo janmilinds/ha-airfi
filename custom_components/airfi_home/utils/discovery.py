@@ -300,19 +300,12 @@ def announced_device_at(hass: HomeAssistant, host: str) -> AirfiDiscoveredDevice
     return listener.device_at(host) if listener else None
 
 
-def announced_device_with_serial(hass: HomeAssistant, serial: str) -> AirfiDiscoveredDevice | None:
-    """Return the unit with this serial number as the running listener last heard it, if at all."""
-    listener = hass.data.get(DATA_DISCOVERY_LISTENER)
-    return listener.device_with_serial(serial) if listener else None
-
-
 __all__ = [
     "DATA_DISCOVERY_LISTENER",
     "AirfiDiscoveredDevice",
     "AirfiDiscoveryListener",
     "AirfiDiscoveryService",
     "announced_device_at",
-    "announced_device_with_serial",
     "create_discovery_socket",
     "get_model_name",
     "parse_announcement",

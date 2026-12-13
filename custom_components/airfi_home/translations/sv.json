@@ -122,9 +122,6 @@
     "update_failed": {
       "message": "Det gick inte att läsa enheten. Home Assistant försöker igen om en stund."
     },
-    "update_failed_rediscovery": {
-      "message": "Enheten hittades på en ny IP-adress, men det gick inte att läsa den. Home Assistant försöker igen om en stund."
-    },
     "first_refresh_failed": {
       "message": "Det gick inte att läsa enheten på {host}. Home Assistant försöker igen om en stund."
     },

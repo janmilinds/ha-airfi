@@ -13,8 +13,8 @@ Exception hierarchy:
     └── AirfiApiClientModbusError (Modbus protocol failure)
 
 Coordinator exception mapping:
-    AirfiApiClientConnectionError → may trigger rediscovery → UpdateFailed
-    AirfiApiClientModbusError     → UpdateFailed (no rediscovery)
+    AirfiApiClientConnectionError → UpdateFailed; counts towards the unreachable repair issue
+    AirfiApiClientModbusError     → UpdateFailed
     AirfiApiClientError           → UpdateFailed
 """
 

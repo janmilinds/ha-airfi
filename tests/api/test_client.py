@@ -147,17 +147,6 @@ async def test_requests_go_to_the_clients_address_and_modbus_id(unit: SimpleName
     unit.connection.write_register.assert_awaited_once_with(1, 3, device_id=5)
 
 
-@pytest.mark.unit
-async def test_update_host_moves_the_next_connection(unit: SimpleNamespace) -> None:
-    """After rediscovery, the next connection goes to the new address."""
-    client = _client()
-    client.update_host("10.0.0.1")
-
-    await client.async_get_lookup_registers()
-
-    assert unit.factory.call_args.args == ("10.0.0.1",)
-
-
 # ---------------------------------------------------------------------------
 # Writing
 # ---------------------------------------------------------------------------

@@ -3,48 +3,35 @@ Core DataUpdateCoordinator implementation for Airfi.
 
 This module contains the main coordinator class that manages data fetching
 and updates for all entities in the integration. It handles refresh cycles,
-error handling, and triggers rediscovery when needed.
+and error handling.
 
-Recovery state machine:
-    IDLE        — device is reachable, normal polling
-    RECOVERING  — device unreachable for > RECOVERY_TRIGGER_SECONDS,
-                  rediscovery active; repairs issue raised after
-                  RECOVERY_ISSUE_SECONDS
-    (back to IDLE when connection is restored, issue auto-resolved)
+A unit that stays unreachable for RECOVERY_ISSUE_SECONDS raises a repairs issue,
+which the first successful poll resolves.
 
 For more information on coordinators:
 https://developers.home-assistant.io/docs/integration_fetching_data#coordinated-single-api-poll-for-data-for-all-entities
 """
 
 import asyncio
-from enum import Enum
 from typing import TYPE_CHECKING, Any
 
 from custom_components.airfi_home.api import AirfiApiClientConnectionError, AirfiApiClientError
 from custom_components.airfi_home.const import (
     CONF_SERIAL_NUMBER,
-    DISCOVERY_RECOVERY_COOLDOWN_SECONDS,
-    DISCOVERY_RECOVERY_SCAN_TIMEOUT_SECONDS,
     DOMAIN,
     ISSUE_DEVICE_UNREACHABLE,
     ISSUE_UNSUPPORTED_FIRMWARE,
     LOGGER,
     RECOVERY_ISSUE_SECONDS,
-    RECOVERY_TRIGGER_SECONDS,
 )
 from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData, parse_device_data
-from custom_components.airfi_home.coordinator.error_handling import (
-    log_connection_failure,
-    log_modbus_failure,
-    should_try_rediscovery,
-)
+from custom_components.airfi_home.coordinator.error_handling import log_connection_failure, log_modbus_failure
 from custom_components.airfi_home.coordinator.feature_manager import (
     AirfiDeviceError,
     AirfiFeatureManager,
     UnsupportedFirmwareError,
 )
 from custom_components.airfi_home.utils import masked_serial, register_address, version_string
-from custom_components.airfi_home.utils.discovery import AirfiDiscoveryService, announced_device_with_serial
 from homeassistant.const import CONF_HOST
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers import device_registry as dr, issue_registry as ir
@@ -54,13 +41,6 @@ if TYPE_CHECKING:
     from custom_components.airfi_home.data import AirfiConfigEntry
 
 
-class RecoveryState(Enum):
-    """Recovery state of the coordinator."""
-
-    IDLE = "idle"
-    RECOVERING = "recovering"
-
-
 class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
     """
     Class to manage fetching data from the Airfi device.
@@ -68,7 +48,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
     This coordinator handles all data fetching for the integration and distributes
     updates to all entities. It manages:
     - Periodic Modbus polling based on update_interval
-    - Communication error handling and IP recovery via rediscovery
+    - Communication error handling
     - Repairs issue lifecycle when the device is unreachable for an extended period
     - Data distribution to all entities
 
@@ -88,9 +68,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         self.input_registers: int = 0
         self.holding_registers: int = 0
         self.hw_version: str = ""
-        self._last_rediscovery_attempt: float | None = None
         self._connection_lost_at: float | None = None
-        self._recovery_state: RecoveryState = RecoveryState.IDLE
         self._issue_raised: bool = False
 
     @property
@@ -119,21 +97,11 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         try:
             lookup_registers = await self.config_entry.runtime_data.client.async_get_lookup_registers()
         except AirfiApiClientError as exception:
-            if should_try_rediscovery(exception) and await self._async_try_recover_host(force=True):
-                try:
-                    lookup_registers = await self.config_entry.runtime_data.client.async_get_lookup_registers()
-                except AirfiApiClientError as retry_exception:
-                    raise ConfigEntryNotReady(
-                        translation_domain=DOMAIN,
-                        translation_key="device_unreachable",
-                        translation_placeholders={"host": self.config_entry.data.get(CONF_HOST, "unknown")},
-                    ) from retry_exception
-            else:
-                raise ConfigEntryNotReady(
-                    translation_domain=DOMAIN,
-                    translation_key="device_unreachable",
-                    translation_placeholders={"host": self.config_entry.data.get(CONF_HOST, "unknown")},
-                ) from exception
+            raise ConfigEntryNotReady(
+                translation_domain=DOMAIN,
+                translation_key="device_unreachable",
+                translation_placeholders={"host": self.config_entry.data.get(CONF_HOST, "unknown")},
+            ) from exception
         # A reload starts a coordinator that cannot know the unreachable issue is open, and the unit has just answered.
         ir.async_delete_issue(self.hass, DOMAIN, self._device_unreachable_issue_id)
         try:
@@ -179,7 +147,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
             Coordinator payload dict with parsed register data.
 
         Raises:
-            UpdateFailed: If Modbus communication fails after recovery attempts.
+            UpdateFailed: If Modbus communication fails.
         """
         try:
             raw_data = await self.config_entry.runtime_data.client.async_get_data()
@@ -187,29 +155,8 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
             payload = parse_device_data(raw_data)
             self._check_runtime_firmware(payload.firmware_version, payload.modbus_register_version)
         except AirfiApiClientError as exception:
-            if should_try_rediscovery(exception):
+            if isinstance(exception, AirfiApiClientConnectionError):
                 self._async_on_connection_lost()
-                if await self._async_try_recover_host():
-                    try:
-                        raw_data = await self.config_entry.runtime_data.client.async_get_data()
-                        self._async_on_connection_restored()
-                        recovery_payload = parse_device_data(raw_data)
-                        self._check_runtime_firmware(
-                            recovery_payload.firmware_version, recovery_payload.modbus_register_version
-                        )
-                    except AirfiApiClientError as retry_exception:
-                        if should_try_rediscovery(retry_exception):
-                            log_connection_failure(retry_exception, "post-rediscovery fetch")
-                        else:
-                            log_modbus_failure(retry_exception, "post-rediscovery fetch")
-                        raise UpdateFailed(
-                            translation_domain=DOMAIN,
-                            translation_key="update_failed_rediscovery",
-                        ) from retry_exception
-                    else:
-                        return recovery_payload
-
-            if should_try_rediscovery(exception):
                 log_connection_failure(exception, "data fetch")
             else:
                 # Modbus read failed. Try a lightweight lookup (addr 1-3) to detect
@@ -226,7 +173,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
             return payload
 
     def _async_on_connection_lost(self) -> None:
-        """Handle a connection loss event and trigger recovery if thresholds are met."""
+        """Start the outage timer, and raise the repairs issue once the outage has lasted long enough."""
         loop = asyncio.get_running_loop()
         now = loop.time()
 
@@ -235,13 +182,6 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
             LOGGER.debug("Device connection lost, starting outage timer")
 
         outage_duration = now - self._connection_lost_at
-
-        if outage_duration >= RECOVERY_TRIGGER_SECONDS and self._recovery_state == RecoveryState.IDLE:
-            self._recovery_state = RecoveryState.RECOVERING
-            LOGGER.warning(
-                "Device unreachable for %.0f seconds, activating rediscovery",
-                outage_duration,
-            )
 
         if outage_duration >= RECOVERY_ISSUE_SECONDS and not self._issue_raised:
             self._issue_raised = True
@@ -266,13 +206,12 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
             )
 
     def _async_on_connection_restored(self) -> None:
-        """Handle a successful connection and reset recovery state."""
-        if self._connection_lost_at is None and self._recovery_state == RecoveryState.IDLE and not self._issue_raised:
+        """Handle a successful connection: stop the outage timer and resolve the repairs issue."""
+        if self._connection_lost_at is None:
             return
 
-        LOGGER.info("Device connection restored, resetting recovery state")
+        LOGGER.info("Device connection restored")
         self._connection_lost_at = None
-        self._recovery_state = RecoveryState.IDLE
 
         if self._issue_raised:
             self._issue_raised = False
@@ -383,59 +322,3 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
                 translation_domain=DOMAIN,
                 translation_key="write_failed",
             ) from exception
-
-    async def _async_try_recover_host(self, *, force: bool = False) -> bool:
-        """Try to rediscover the configured serial number at a new IP address.
-
-        Only runs when in RECOVERING state and the cooldown has elapsed,
-        unless explicitly forced (used during initial setup).
-        """
-        if not force and self._recovery_state != RecoveryState.RECOVERING:
-            return False
-
-        serial = self.config_entry.data.get(CONF_SERIAL_NUMBER)
-        if serial is None:
-            return False
-
-        loop = asyncio.get_running_loop()
-        now = loop.time()
-        if (
-            self._last_rediscovery_attempt is not None
-            and now - self._last_rediscovery_attempt < DISCOVERY_RECOVERY_COOLDOWN_SECONDS
-        ):
-            return False
-
-        self._last_rediscovery_attempt = now
-        if (heard := announced_device_with_serial(self.hass, str(serial))) is not None:
-            discovered_devices = [heard]
-        else:
-            try:
-                discovered_devices = await AirfiDiscoveryService().async_scan(
-                    timeout_seconds=DISCOVERY_RECOVERY_SCAN_TIMEOUT_SECONDS,
-                )
-            except OSError:
-                LOGGER.debug("Discovery unavailable during recovery (port in use)")
-                return False
-
-        for device in discovered_devices:
-            if device.unique_key != str(serial):
-                continue
-
-            current_host = self.config_entry.data.get(CONF_HOST)
-            if device.host == current_host:
-                return False
-
-            LOGGER.warning(
-                "Recovered Airfi device %s at new IP %s (was %s)",
-                masked_serial(device.serial),
-                device.host,
-                current_host,
-            )
-            self.config_entry.runtime_data.client.update_host(device.host)
-            self.hass.config_entries.async_update_entry(
-                self.config_entry,
-                data={**self.config_entry.data, CONF_HOST: device.host},
-            )
-            return True
-
-        return False

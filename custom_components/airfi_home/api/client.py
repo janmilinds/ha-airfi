@@ -31,9 +31,7 @@ class AirfiApiClientError(Exception):
 class AirfiApiClientConnectionError(AirfiApiClientError):
     """Exception raised when the device is unreachable at the TCP level.
 
-    This includes failed TCP connections and timeouts. A connection error
-    suggests the device may have changed IP address and warrants a
-    rediscovery attempt.
+    This includes failed TCP connections and timeouts.
     """
 
 
@@ -49,8 +47,7 @@ class AirfiApiClientModbusError(AirfiApiClientError):
     """Exception raised for Modbus protocol-level errors.
 
     The TCP connection succeeded but the Modbus exchange failed, for
-    example due to an error response or unexpected register count. The
-    device is reachable, so rediscovery is not warranted.
+    example due to an error response or unexpected register count.
     """
 
 
@@ -108,10 +105,6 @@ class AirfiApiClient:
     def set_register_profile(self, *, input_register_length: int, holding_register_length: int) -> None:
         """Set how many input and holding registers a poll reads, as the unit's register map provides."""
         self._register_lengths = (input_register_length, holding_register_length)
-
-    def update_host(self, host: str) -> None:
-        """Update target host after rediscovery finds the same device at a new IP."""
-        self._host = host
 
     async def async_get_data(self) -> dict[str, Any]:
         """Read every holding and input register of the unit over one connection.
