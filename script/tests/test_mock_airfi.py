@@ -39,9 +39,14 @@ def _unit(
     map_version: tuple[int, int, int] = (3, 0, 0),
     unit_id: int = 1,
     clock: Callable[[], float] = lambda: 0.0,
+    fixed_input_registers: dict[int, int] | None = None,
 ) -> Any:
     return mock_airfi.MockAirfiUnit.for_versions(
-        firmware=firmware, map_version=map_version, unit_id=unit_id, clock=clock
+        firmware=firmware,
+        map_version=map_version,
+        fixed_input_registers=fixed_input_registers,
+        unit_id=unit_id,
+        clock=clock,
     )
 
 
@@ -433,3 +438,92 @@ def test_fan_readings_follow_the_register_map(
 def test_interpolate(x: int, expected: int) -> None:
     """Values between points lie on the line through them; past the last point the last value holds."""
     assert mock_airfi.interpolate(mock_airfi.SUPPLY_FAN_RPM_BY_CONTROL, x) == expected
+
+
+def _alarms(unit: Any) -> tuple[int, int, int]:
+    return (
+        _input(unit, mock_airfi.INPUT_REGISTER_EMERGENCY_STOP),
+        _input(unit, mock_airfi.INPUT_REGISTER_FAN_FAULT),
+        _input(unit, mock_airfi.INPUT_REGISTER_ERRORS),
+    )
+
+
+def test_emergency_stop_stops_the_fans_and_sets_e1_until_released() -> None:
+    """4x02 = 1 stops both fans and sets 3x17 and E1; 4x02 = 0 lets them run again."""
+    unit = _unit()
+    running = (_fan_control(unit), _fan_rpm(unit))
+    forced = mock_airfi.HOLDING_REGISTER_FORCED_CONTROL
+
+    unit.handle(_request(6, forced, 1))
+
+    assert _alarms(unit) == (1, 0, mock_airfi.ERROR_EXTERNAL_STOP)
+    assert (_fan_control(unit), _fan_rpm(unit)) == ((0, 0), (0, 0))
+
+    unit.handle(_request(6, forced, 0))
+
+    assert _alarms(unit) == (0, 0, 0)
+    assert (_fan_control(unit), _fan_rpm(unit)) == running
+
+
+@pytest.mark.parametrize(
+    ("fixed", "expected"),
+    [
+        pytest.param({17: 1}, (1, 0, 0b10), id="hardwired stop"),
+        pytest.param({39: 1}, (1, 0, 0b11), id="fire risk alarm"),
+    ],
+)
+def test_fixed_stop_or_fire_risk_alarm_stops_the_fans(fixed: dict[int, int], expected: tuple[int, int, int]) -> None:
+    """A fixed hardwired stop or fire risk alarm stops the fans as 4x02 does; the fire risk alarm also sets E0."""
+    unit = _unit(fixed_input_registers=fixed)
+
+    assert _alarms(unit) == expected
+    assert _fan_rpm(unit) == (0, 0)
+
+
+@pytest.mark.parametrize(
+    ("errors", "stopped_fan"),
+    [(mock_airfi.ERROR_SUPPLY_FAN, 0), (mock_airfi.ERROR_EXTRACT_FAN, 1)],
+)
+def test_fan_error_sets_the_fan_fault_and_stands_that_fan(errors: int, stopped_fan: int) -> None:
+    """E3 or E4 turns 3x19 on and that fan reads 0 rpm at its usual control %, while the other keeps turning."""
+    unit = _unit(fixed_input_registers={mock_airfi.INPUT_REGISTER_ERRORS: errors})
+
+    assert _alarms(unit) == (0, 1, errors)
+    assert 0 not in _fan_control(unit)
+    rpm = _fan_rpm(unit)
+    assert rpm[stopped_fan] == 0
+    assert rpm[1 - stopped_fan] > 0
+
+
+def test_fixed_input_register_holds_its_value() -> None:
+    """A fixed register keeps its value through writes and the passing time."""
+    clock = [0.0]
+    unit = _unit(fixed_input_registers={37: 3, 4: 65000}, clock=lambda: clock[0])
+
+    clock[0] = 120.0
+    unit.handle(_request(4, 1, 40))
+    unit.handle(_request(6, mock_airfi.HOLDING_REGISTER_FAN_SPEED, 5))
+
+    assert (_input(unit, 37), _input(unit, 4)) == (3, 65000)
+
+
+@pytest.mark.parametrize(
+    ("argv", "expected"),
+    [
+        pytest.param([], [], id="none"),
+        pytest.param(["--input-register=39=1", "--input-register=32=8"], [(39, 1), (32, 8)], id="repeated"),
+    ],
+)
+def test_input_register_option(
+    monkeypatch: pytest.MonkeyPatch, argv: list[str], expected: list[tuple[int, int]]
+) -> None:
+    """--input-register takes ADDRESS=VALUE and may be repeated."""
+    monkeypatch.setattr(mock_airfi.sys, "argv", ["mock-airfi.py", *argv])
+    assert mock_airfi.parse_args().input_register == expected
+
+
+@pytest.mark.parametrize("text", ["39", "a=1", "19=1", "3=300", "0=1", "39=65536", "39=-1"])
+def test_invalid_input_register_is_refused(text: str) -> None:
+    """A malformed pair, a version register, the derived fan fault or an out-of-range value is refused."""
+    with pytest.raises(argparse.ArgumentTypeError):
+        mock_airfi.parse_input_register(text)
