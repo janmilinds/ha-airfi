@@ -7,7 +7,7 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.airfi_home.binary_sensor.alarms import ERROR_CODES, WATER_COIL_ERROR_CODES
 from custom_components.airfi_home.const import CONF_MODEL_NAME, DOMAIN
-from homeassistant.const import STATE_OFF, STATE_ON
+from homeassistant.const import STATE_OFF, STATE_ON, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
@@ -85,7 +85,7 @@ async def test_alarm_follows_its_register(
     assert _state(hass, entity_registry, config_entry, key) == expected
     registry_entry = entity_registry.async_get(_entity_id(entity_registry, config_entry, key) or "")
     assert registry_entry is not None
-    assert registry_entry.entity_category is not None
+    assert registry_entry.entity_category is EntityCategory.DIAGNOSTIC
     assert registry_entry.disabled_by is None
 
 

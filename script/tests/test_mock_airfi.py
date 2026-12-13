@@ -470,10 +470,11 @@ def test_emergency_stop_stops_the_fans_and_sets_e1_until_released() -> None:
     [
         pytest.param({17: 1}, (1, 0, 0b10), id="hardwired stop"),
         pytest.param({39: 1}, (1, 0, 0b11), id="fire risk alarm"),
+        pytest.param({32: 0b10}, (1, 0, 0b10), id="fixed E1"),
     ],
 )
 def test_fixed_stop_or_fire_risk_alarm_stops_the_fans(fixed: dict[int, int], expected: tuple[int, int, int]) -> None:
-    """A fixed hardwired stop or fire risk alarm stops the fans as 4x02 does; the fire risk alarm also sets E0."""
+    """A fixed hardwired stop, fire risk alarm or E1 stops the fans and sets 3x17 as 4x02 does; fire also sets E0."""
     unit = _unit(fixed_input_registers=fixed)
 
     assert _alarms(unit) == expected

@@ -51,8 +51,8 @@ Behaviour
 - The fan speed 3x24 shows the speed the unit runs at; a boost leaves it at the selected speed.
 - The fan rpm (3x21, 3x22) follows each fan's control %, as measured on a unit.
 - Fan readings a register map does not fill yet read 0: control % before map 2.4, rpm before 3.0.
-- An emergency stop (4x02 = 1), a fixed hardwired stop (--input-register=17=1) or a fixed fire risk
-  alarm (39=1) stops both fans and sets 3x17 and E1, as the unit does; the fire risk alarm also sets E0.
+- An emergency stop (4x02 = 1), a fixed hardwired stop (--input-register=17=1), a fixed E1 (32=2) or a
+  fixed fire risk alarm (39=1) stops both fans and sets 3x17 and E1, as the unit does; fire also sets E0.
 - 3x19 is on while E3 or E4 is, and a fan with E3 (supply) or E4 (extract) reads 0 rpm at its usual control %.
 - --input-register fixes any other input register at a value; fixed bits of 3x32 add to the derived ones.
 - Announcements keep retrying after a send error (no route, VPN).
@@ -465,12 +465,13 @@ class MockAirfiUnit:
         """Set the stop flag, the error bits and the fan fault as the unit derives them, and return the error bits."""
         fixed = self.fixed_input_registers
         fire = fixed.get(INPUT_REGISTER_FIRE_RISK_ALARM) == 1
+        errors = fixed.get(ERROR_REGISTER, 0)
         stopped = (
             self._holding(HOLDING_REGISTER_FORCED_CONTROL) == FORCED_CONTROL_STOP
             or fixed.get(INPUT_REGISTER_EMERGENCY_STOP) == 1
             or fire
+            or bool(errors & ERROR_EXTERNAL_STOP)
         )
-        errors = fixed.get(ERROR_REGISTER, 0)
         if stopped:
             errors |= ERROR_EXTERNAL_STOP
         if fire:
@@ -613,6 +614,8 @@ async def run_mock_unit(args: argparse.Namespace) -> None:
     LOGGER.info("Modbus TCP on %s:%d, answering Modbus ID %d", bind_address, DEFAULT_MODBUS_PORT, unit.unit_id)
     if unit.fixed_input_registers:
         LOGGER.info("Fixed input registers: %s", unit.fixed_input_registers)
+    if beyond := sorted(register for register in unit.fixed_input_registers if register > len(unit.input_registers)):
+        LOGGER.warning("Input registers %s are beyond this register map and stay unanswered", beyond)
     if unit.hidden_input_registers:
         LOGGER.warning("Input registers %s are hidden, reads covering them fail", sorted(unit.hidden_input_registers))
 

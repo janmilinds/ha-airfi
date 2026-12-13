@@ -84,7 +84,7 @@ rules:
     comment: The coordinator logs the failure once and the recovery once.
   parallel-updates:
     status: done
-    comment: 0 on the read-only sensor platform, 1 on the fan, number, select and switch platforms that write.
+    comment: 0 on the read-only sensor and binary sensor platforms, 1 on the fan, number, select and switch platforms that write.
   reauthentication-flow:
     status: exempt
     comment: Modbus TCP has no credentials; decision record 20260407-reauthentication-not-applicable.
