@@ -1,7 +1,6 @@
 """Test the airfi coordinator."""
 
 import asyncio
-from collections.abc import Callable
 import contextlib
 from datetime import timedelta
 from types import SimpleNamespace
@@ -17,30 +16,21 @@ from custom_components.airfi_home.api.client import (
     AirfiApiClientModbusError,
 )
 from custom_components.airfi_home.const import (
-    CONF_SERIAL_NUMBER,
     DOMAIN,
     ISSUE_DEVICE_UNREACHABLE,
     ISSUE_UNSUPPORTED_FIRMWARE,
     RECOVERY_ISSUE_SECONDS,
-    RECOVERY_TRIGGER_SECONDS,
     UPDATE_INTERVAL,
 )
 from custom_components.airfi_home.coordinator import AirfiDataUpdateCoordinator
-from custom_components.airfi_home.coordinator.base import RecoveryState
 from custom_components.airfi_home.coordinator.feature_manager import AirfiDeviceError, InvalidDeviceDataError
 from custom_components.airfi_home.data import AirfiData
-from custom_components.airfi_home.utils.discovery import (
-    DATA_DISCOVERY_LISTENER,
-    AirfiDiscoveredDevice,
-    AirfiDiscoveryListener,
-    AirfiDiscoveryService,
-)
 from homeassistant.components.fan import ATTR_PERCENTAGE, DOMAIN as FAN_DOMAIN, SERVICE_SET_PERCENTAGE
 from homeassistant.components.homeassistant import SERVICE_UPDATE_ENTITY
 from homeassistant.components.number import ATTR_VALUE, DOMAIN as NUMBER_DOMAIN, SERVICE_SET_VALUE
 from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import ATTR_ENTITY_ID, CONF_HOST, SERVICE_TURN_OFF, SERVICE_TURN_ON
+from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_OFF, SERVICE_TURN_ON
 from homeassistant.core import DOMAIN as HOMEASSISTANT_DOMAIN, HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
@@ -343,149 +333,32 @@ async def test_device_shows_firmware_from_the_lookup_after_a_failed_poll(
 
 
 @pytest.mark.unit
-async def test_async_update_data_does_not_rediscover_before_recovery_threshold(
-    hass, config_entry, mock_integration
+async def test_unreachable_unit_starts_the_outage_timer(
+    hass: HomeAssistant, config_entry: MockConfigEntry, mock_integration: MagicMock
 ) -> None:
-    """Test that the first connection failure only starts the outage timer."""
-    client = MagicMock()
+    """A poll that cannot reach the unit fails and starts the outage timer behind the unreachable repair issue."""
+    coordinator, client = _make_coordinator(hass, config_entry, mock_integration)
     client.async_get_data = AsyncMock(side_effect=AirfiApiClientConnectionError("timeout"))
-    client.update_host = MagicMock()
 
-    coordinator = AirfiDataUpdateCoordinator(
-        hass=hass,
-        logger=MagicMock(),
-        name=DOMAIN,
-        config_entry=config_entry,
-        update_interval=None,
-        always_update=False,
-    )
-    config_entry.runtime_data = AirfiData(
-        client=client,
-        coordinator=coordinator,
-        integration=mock_integration,
-    )
+    with pytest.raises(UpdateFailed):
+        await _call_update(coordinator)
 
-    with patch(
-        "custom_components.airfi_home.coordinator.base.AirfiDiscoveryService.async_scan",
-        new=AsyncMock(return_value=[]),
-    ) as scan_mock:
-        update_method = AirfiDataUpdateCoordinator.__dict__["_async_update_data"].__get__(
-            coordinator,
-            AirfiDataUpdateCoordinator,
-        )
-        with pytest.raises(UpdateFailed):
-            await update_method()
-
-    scan_mock.assert_not_awaited()
-    client.update_host.assert_not_called()
     assert coordinator._connection_lost_at is not None  # noqa: SLF001 - Verify outage timer starts on first failure
 
 
 @pytest.mark.unit
-async def test_async_update_data_recovers_after_device_ip_change_once_recovery_threshold_is_exceeded(
-    hass, config_entry, mock_integration
+async def test_modbus_error_does_not_start_the_outage_timer(
+    hass: HomeAssistant, config_entry: MockConfigEntry, mock_integration: MagicMock
 ) -> None:
-    """Test automatic rediscovery and host update after recovery threshold is exceeded."""
-    client = MagicMock()
-    client.async_get_data = AsyncMock(
-        side_effect=[
-            AirfiApiClientConnectionError("timeout"),
-            {
-                "firmware_version": "3.8.1",
-                "modbus_register_version": "3.0.0",
-                "holding_registers": [],
-                "input_registers": [],
-            },
-        ]
-    )
-    client.update_host = MagicMock()
-
-    coordinator = AirfiDataUpdateCoordinator(
-        hass=hass,
-        logger=MagicMock(),
-        name=DOMAIN,
-        config_entry=config_entry,
-        update_interval=None,
-        always_update=False,
-    )
-    config_entry.runtime_data = AirfiData(
-        client=client,
-        coordinator=coordinator,
-        integration=mock_integration,
-    )
-
-    discovered_device = AirfiDiscoveredDevice(
-        host="192.168.1.99",
-        serial=int(config_entry.data[CONF_SERIAL_NUMBER].split("-")[-1]),
-        model_id=1,
-    )
-    coordinator._connection_lost_at = asyncio.get_running_loop().time() - RECOVERY_TRIGGER_SECONDS - 1  # noqa: SLF001 - Seed outage timer past recovery threshold
-
-    with (
-        patch(
-            "custom_components.airfi_home.coordinator.base.AirfiDiscoveryService.async_scan",
-            new=AsyncMock(return_value=[discovered_device]),
-        ),
-        patch.object(hass.config_entries, "async_update_entry") as update_entry_mock,
-    ):
-        update_method = AirfiDataUpdateCoordinator.__dict__["_async_update_data"].__get__(
-            coordinator,
-            AirfiDataUpdateCoordinator,
-        )
-        result = await update_method()
-
-    client.update_host.assert_called_once_with("192.168.1.99")
-    update_entry_mock.assert_called_once_with(
-        config_entry,
-        data={**config_entry.data, CONF_HOST: "192.168.1.99"},
-    )
-    assert result.firmware_version == "3.8.1"
-
-
-@pytest.mark.unit
-async def test_async_update_data_does_not_rediscover_on_modbus_error(hass, config_entry, mock_integration) -> None:
-    """Test that Modbus protocol errors do not trigger rediscovery.
-
-    Rediscovery is only warranted when the device is unreachable at the
-    TCP level. A Modbus error means the device is reachable but the
-    protocol exchange failed.
-    """
-    client = MagicMock()
+    """A Modbus error means the unit answered, so it does not count towards the unreachable repair issue."""
+    coordinator, client = _make_coordinator(hass, config_entry, mock_integration)
     client.async_get_data = AsyncMock(side_effect=AirfiApiClientModbusError("bad response"))
     client.async_get_lookup_registers = AsyncMock(return_value=[0, 381, 300])
 
-    coordinator = AirfiDataUpdateCoordinator(
-        hass=hass,
-        logger=MagicMock(),
-        name=DOMAIN,
-        config_entry=config_entry,
-        update_interval=None,
-        always_update=False,
-    )
-    config_entry.runtime_data = AirfiData(
-        client=client,
-        coordinator=coordinator,
-        integration=mock_integration,
-    )
+    with pytest.raises(UpdateFailed):
+        await _call_update(coordinator)
 
-    with (
-        patch(
-            "custom_components.airfi_home.coordinator.base.AirfiDiscoveryService.async_scan",
-            new=AsyncMock(return_value=[]),
-        ) as scan_mock,
-        patch(
-            "custom_components.airfi_home.coordinator.base.should_try_rediscovery",
-            return_value=False,
-        ),
-    ):
-        update_method = AirfiDataUpdateCoordinator.__dict__["_async_update_data"].__get__(
-            coordinator,
-            AirfiDataUpdateCoordinator,
-        )
-        with pytest.raises(UpdateFailed):
-            await update_method()
-
-    scan_mock.assert_not_awaited()
+    assert coordinator._connection_lost_at is None  # noqa: SLF001
 
 
 # ---------------------------------------------------------------------------
@@ -502,7 +375,6 @@ def _make_coordinator(
         client.async_get_data = AsyncMock()
         client.async_get_lookup_registers = AsyncMock()
         client.async_write_holding_register = AsyncMock()
-        client.update_host = MagicMock()
         client.set_register_profile = MagicMock()
     coordinator = AirfiDataUpdateCoordinator(
         hass=hass,
@@ -538,61 +410,11 @@ async def _call_update(coordinator: AirfiDataUpdateCoordinator):
 
 @pytest.mark.unit
 async def test_async_setup_raises_config_entry_not_ready_on_api_error(hass, config_entry, mock_integration) -> None:
-    """Test that async_initial_setup raises ConfigEntryNotReady when lookup fails and rediscovery fails."""
+    """Test that async_initial_setup raises ConfigEntryNotReady when the lookup cannot reach the unit."""
     coordinator, client = _make_coordinator(hass, config_entry, mock_integration)
     client.async_get_lookup_registers = AsyncMock(side_effect=AirfiApiClientConnectionError("timeout"))
 
-    with (
-        patch(
-            "custom_components.airfi_home.coordinator.base.AirfiDiscoveryService.async_scan",
-            new=AsyncMock(return_value=[]),
-        ),
-        pytest.raises(ConfigEntryNotReady),
-    ):
-        await _call_setup(coordinator)
-
-
-@pytest.mark.unit
-async def test_async_setup_rediscovers_on_connection_error(hass, config_entry, mock_integration) -> None:
-    """Test that async_initial_setup tries rediscovery on connection error and retries lookup."""
-    coordinator, client = _make_coordinator(hass, config_entry, mock_integration)
-    # First call fails, second succeeds after rediscovery
-    client.async_get_lookup_registers = AsyncMock(side_effect=[AirfiApiClientConnectionError("timeout"), [0, 381, 300]])
-
-    discovered = AirfiDiscoveredDevice(host="192.168.1.99", serial=12345678, model_id=1)
-
-    with (
-        patch(
-            "custom_components.airfi_home.coordinator.base.AirfiDiscoveryService.async_scan",
-            new=AsyncMock(return_value=[discovered]),
-        ),
-        patch.object(hass.config_entries, "async_update_entry"),
-        patch.object(coordinator.feature_manager, "initialize"),
-        patch.object(coordinator.feature_manager, "get_register_lengths", return_value=(42, 59)),
-    ):
-        coordinator.feature_manager.firmware_version = "3.8.1"
-        coordinator.feature_manager.modbus_register_version = "3.0.0"
-        await _call_setup(coordinator)
-
-    assert client.async_get_lookup_registers.await_count == 2
-
-
-@pytest.mark.unit
-async def test_async_setup_rediscovery_succeeds_but_retry_fails(hass, config_entry, mock_integration) -> None:
-    """Test that async_initial_setup raises ConfigEntryNotReady when retry after rediscovery also fails."""
-    coordinator, client = _make_coordinator(hass, config_entry, mock_integration)
-    client.async_get_lookup_registers = AsyncMock(side_effect=AirfiApiClientConnectionError("timeout"))
-
-    discovered = AirfiDiscoveredDevice(host="192.168.1.99", serial=12345678, model_id=1)
-
-    with (
-        patch(
-            "custom_components.airfi_home.coordinator.base.AirfiDiscoveryService.async_scan",
-            new=AsyncMock(return_value=[discovered]),
-        ),
-        patch.object(hass.config_entries, "async_update_entry"),
-        pytest.raises(ConfigEntryNotReady),
-    ):
+    with pytest.raises(ConfigEntryNotReady):
         await _call_setup(coordinator)
 
 
@@ -610,8 +432,8 @@ async def test_async_setup_feature_manager_validation_error(hass, config_entry, 
 
 
 @pytest.mark.unit
-async def test_async_setup_modbus_error_does_not_trigger_rediscovery(hass, config_entry, mock_integration) -> None:
-    """Test that a Modbus protocol error in setup does not attempt rediscovery."""
+async def test_async_setup_raises_config_entry_not_ready_on_modbus_error(hass, config_entry, mock_integration) -> None:
+    """Test that a Modbus protocol error in setup raises ConfigEntryNotReady."""
     coordinator, client = _make_coordinator(hass, config_entry, mock_integration)
     client.async_get_lookup_registers = AsyncMock(side_effect=AirfiApiClientModbusError("bad response"))
 
@@ -619,61 +441,9 @@ async def test_async_setup_modbus_error_does_not_trigger_rediscovery(hass, confi
         await _call_setup(coordinator)
 
 
-# ---------------------------------------------------------------------------
-# _async_update_data — recovery retry failure
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.unit
-async def test_async_update_data_recovery_retry_fails_with_connection_error(
-    hass, config_entry, mock_integration
-) -> None:
-    """Test UpdateFailed is raised with rediscovery key when post-recovery fetch fails."""
-    coordinator, client = _make_coordinator(hass, config_entry, mock_integration)
-    client.async_get_data = AsyncMock(side_effect=AirfiApiClientConnectionError("timeout"))
-
-    discovered = AirfiDiscoveredDevice(host="192.168.1.99", serial=12345678, model_id=1)
-    coordinator._connection_lost_at = asyncio.get_running_loop().time() - RECOVERY_TRIGGER_SECONDS - 1  # noqa: SLF001
-
-    with (
-        patch(
-            "custom_components.airfi_home.coordinator.base.AirfiDiscoveryService.async_scan",
-            new=AsyncMock(return_value=[discovered]),
-        ),
-        patch.object(hass.config_entries, "async_update_entry"),
-        pytest.raises(UpdateFailed),
-    ):
-        await _call_update(coordinator)
-
-
-@pytest.mark.unit
-async def test_async_update_data_recovery_retry_fails_with_modbus_error(hass, config_entry, mock_integration) -> None:
-    """Test UpdateFailed when post-recovery fetch returns Modbus error."""
-    coordinator, client = _make_coordinator(hass, config_entry, mock_integration)
-    client.async_get_data = AsyncMock(
-        side_effect=[
-            AirfiApiClientConnectionError("timeout"),
-            AirfiApiClientModbusError("bad register"),
-        ]
-    )
-
-    discovered = AirfiDiscoveredDevice(host="192.168.1.99", serial=12345678, model_id=1)
-    coordinator._connection_lost_at = asyncio.get_running_loop().time() - RECOVERY_TRIGGER_SECONDS - 1  # noqa: SLF001
-
-    with (
-        patch(
-            "custom_components.airfi_home.coordinator.base.AirfiDiscoveryService.async_scan",
-            new=AsyncMock(return_value=[discovered]),
-        ),
-        patch.object(hass.config_entries, "async_update_entry"),
-        pytest.raises(UpdateFailed),
-    ):
-        await _call_update(coordinator)
-
-
 @pytest.mark.unit
 async def test_async_update_data_success_restores_connection(hass, config_entry, mock_integration) -> None:
-    """Test that a successful data fetch resets recovery state."""
+    """Test that a successful data fetch stops the outage timer."""
     coordinator, client = _make_coordinator(hass, config_entry, mock_integration)
     client.async_get_data = AsyncMock(
         return_value={
@@ -685,29 +455,15 @@ async def test_async_update_data_success_restores_connection(hass, config_entry,
     )
 
     coordinator._connection_lost_at = asyncio.get_running_loop().time() - 100  # noqa: SLF001
-    coordinator._recovery_state = RecoveryState.RECOVERING  # noqa: SLF001
 
     result = await _call_update(coordinator)
     assert result.firmware_version == "3.8.1"
     assert coordinator._connection_lost_at is None  # noqa: SLF001
-    assert coordinator._recovery_state == RecoveryState.IDLE  # noqa: SLF001
 
 
 # ---------------------------------------------------------------------------
 # _async_on_connection_lost — thresholds
 # ---------------------------------------------------------------------------
-
-
-@pytest.mark.unit
-async def test_connection_lost_triggers_recovery_after_threshold(hass, config_entry, mock_integration) -> None:
-    """Test that recovery mode activates after RECOVERY_TRIGGER_SECONDS."""
-    coordinator, _ = _make_coordinator(hass, config_entry, mock_integration)
-    loop = asyncio.get_running_loop()
-    coordinator._connection_lost_at = loop.time() - RECOVERY_TRIGGER_SECONDS - 1  # noqa: SLF001
-
-    coordinator._async_on_connection_lost()  # noqa: SLF001
-
-    assert coordinator._recovery_state == RecoveryState.RECOVERING  # noqa: SLF001
 
 
 @pytest.mark.unit
@@ -717,7 +473,6 @@ async def test_connection_lost_raises_issue_after_issue_threshold(hass, config_e
     coordinator, _ = _make_coordinator(hass, config_entry, mock_integration)
     loop = asyncio.get_running_loop()
     coordinator._connection_lost_at = loop.time() - RECOVERY_ISSUE_SECONDS - 1  # noqa: SLF001
-    coordinator._recovery_state = RecoveryState.RECOVERING  # noqa: SLF001
 
     coordinator._async_on_connection_lost()  # noqa: SLF001
 
@@ -735,15 +490,13 @@ async def test_connection_lost_raises_issue_after_issue_threshold(hass, config_e
 
 @pytest.mark.unit
 async def test_connection_restored_resets_state(hass, config_entry, mock_integration) -> None:
-    """Test that connection restored resets all recovery fields."""
+    """Test that connection restored stops the outage timer."""
     coordinator, _ = _make_coordinator(hass, config_entry, mock_integration)
     coordinator._connection_lost_at = asyncio.get_running_loop().time() - 100  # noqa: SLF001
-    coordinator._recovery_state = RecoveryState.RECOVERING  # noqa: SLF001
 
     coordinator._async_on_connection_restored()  # noqa: SLF001
 
     assert coordinator._connection_lost_at is None  # noqa: SLF001
-    assert coordinator._recovery_state == RecoveryState.IDLE  # noqa: SLF001
 
 
 @pytest.mark.unit
@@ -795,169 +548,6 @@ async def test_check_runtime_firmware_no_fw_noop(hass, config_entry, mock_integr
     issue_reg = ir.async_get(hass)
     expected_id = f"{ISSUE_UNSUPPORTED_FIRMWARE}_{config_entry.entry_id}"
     assert issue_reg.async_get_issue(DOMAIN, expected_id) is None
-
-
-@pytest.mark.unit
-async def test_connection_restored_noop_when_idle(hass, config_entry, mock_integration) -> None:
-    """Test that connection restored is a no-op when already idle."""
-    coordinator, _ = _make_coordinator(hass, config_entry, mock_integration)
-
-    coordinator._async_on_connection_restored()  # noqa: SLF001
-
-    assert coordinator._connection_lost_at is None  # noqa: SLF001
-    assert coordinator._recovery_state == RecoveryState.IDLE  # noqa: SLF001
-
-
-# ---------------------------------------------------------------------------
-# _async_try_recover_host — edge cases
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.unit
-async def test_recover_host_returns_false_when_not_recovering(hass, config_entry, mock_integration) -> None:
-    """Test that recover_host is a no-op when not in recovery state."""
-    coordinator, _ = _make_coordinator(hass, config_entry, mock_integration)
-    assert coordinator._recovery_state == RecoveryState.IDLE  # noqa: SLF001
-
-    result = await coordinator._async_try_recover_host()  # noqa: SLF001
-    assert result is False
-
-
-@pytest.mark.unit
-async def test_recover_host_returns_false_when_no_serial(hass, config_entry, mock_integration) -> None:
-    """Test that recover_host returns False when serial is not in config."""
-    config_entry.add_to_hass(hass)
-    coordinator, _ = _make_coordinator(hass, config_entry, mock_integration)
-    coordinator._recovery_state = RecoveryState.RECOVERING  # noqa: SLF001
-
-    hass.config_entries.async_update_entry(config_entry, data={CONF_HOST: "192.168.1.10"})
-
-    result = await coordinator._async_try_recover_host()  # noqa: SLF001
-    assert result is False
-
-
-@pytest.mark.unit
-async def test_recover_host_respects_cooldown(hass, config_entry, mock_integration) -> None:
-    """Test that recover_host skips when cooldown has not elapsed."""
-    coordinator, _ = _make_coordinator(hass, config_entry, mock_integration)
-    coordinator._recovery_state = RecoveryState.RECOVERING  # noqa: SLF001
-    coordinator._last_rediscovery_attempt = asyncio.get_running_loop().time()  # noqa: SLF001
-
-    result = await coordinator._async_try_recover_host()  # noqa: SLF001
-    assert result is False
-
-
-@pytest.mark.unit
-async def test_recover_host_uses_the_address_the_listener_heard(
-    hass: HomeAssistant,
-    config_entry: MockConfigEntry,
-    mock_integration: MagicMock,
-    announce: Callable[..., None],
-) -> None:
-    """When the running listener heard the unit at a new address, recovery takes it from there without a scan."""
-    coordinator, client = _make_coordinator(hass, config_entry, mock_integration)
-    coordinator._recovery_state = RecoveryState.RECOVERING  # noqa: SLF001
-    hass.data[DATA_DISCOVERY_LISTENER] = AirfiDiscoveryListener(hass, lambda _device: None)
-    announce("192.168.1.99", 12345678)
-
-    with (
-        patch(
-            "custom_components.airfi_home.coordinator.base.AirfiDiscoveryService.async_scan", new=AsyncMock()
-        ) as scan,
-        patch.object(hass.config_entries, "async_update_entry"),
-    ):
-        assert await coordinator._async_try_recover_host()  # noqa: SLF001
-
-    scan.assert_not_awaited()
-    client.update_host.assert_called_once_with("192.168.1.99")
-
-
-@pytest.mark.unit
-async def test_recover_host_returns_false_same_ip(hass, config_entry, mock_integration) -> None:
-    """Test that recover_host returns False when discovered IP matches current."""
-    coordinator, _ = _make_coordinator(hass, config_entry, mock_integration)
-    coordinator._recovery_state = RecoveryState.RECOVERING  # noqa: SLF001
-
-    discovered = AirfiDiscoveredDevice(host="192.168.1.10", serial=12345678, model_id=1)
-
-    with patch(
-        "custom_components.airfi_home.coordinator.base.AirfiDiscoveryService.async_scan",
-        new=AsyncMock(return_value=[discovered]),
-    ):
-        result = await coordinator._async_try_recover_host()  # noqa: SLF001
-
-    assert result is False
-
-
-@pytest.mark.unit
-async def test_recover_host_returns_false_no_match(hass, config_entry, mock_integration) -> None:
-    """Test that recover_host returns False when no matching serial found."""
-    coordinator, _ = _make_coordinator(hass, config_entry, mock_integration)
-    coordinator._recovery_state = RecoveryState.RECOVERING  # noqa: SLF001
-
-    discovered = AirfiDiscoveredDevice(host="192.168.1.99", serial=99999, model_id=1)
-
-    with patch(
-        "custom_components.airfi_home.coordinator.base.AirfiDiscoveryService.async_scan",
-        new=AsyncMock(return_value=[discovered]),
-    ):
-        result = await coordinator._async_try_recover_host()  # noqa: SLF001
-
-    assert result is False
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize(
-    ("serial", "logged_as"),
-    [
-        pytest.param(12345678, "***5678", id="long-serial-keeps-last-four"),
-        pytest.param(12345, "**REDACTED**", id="short-serial-fully-masked"),
-    ],
-)
-async def test_recover_host_log_masks_the_serial_number(
-    hass: HomeAssistant,
-    mock_integration: MagicMock,
-    caplog: pytest.LogCaptureFixture,
-    serial: int,
-    logged_as: str,
-) -> None:
-    """Test that the warning about a unit found at a new IP does not print its full serial number."""
-    config_entry = MockConfigEntry(
-        domain=DOMAIN,
-        data={CONF_HOST: "192.168.1.10", CONF_SERIAL_NUMBER: str(serial)},
-        unique_id=str(serial),
-    )
-    config_entry.add_to_hass(hass)
-    coordinator, _ = _make_coordinator(hass, config_entry, mock_integration)
-    coordinator._recovery_state = RecoveryState.RECOVERING  # noqa: SLF001
-    discovered = AirfiDiscoveredDevice(host="192.168.1.99", serial=serial, model_id=1)
-
-    with (
-        patch(
-            "custom_components.airfi_home.coordinator.base.AirfiDiscoveryService.async_scan",
-            new=AsyncMock(return_value=[discovered]),
-        ),
-        patch.object(hass.config_entries, "async_update_entry"),
-    ):
-        assert await coordinator._async_try_recover_host()  # noqa: SLF001
-
-    assert f"Recovered Airfi device {logged_as} at new IP 192.168.1.99 (was 192.168.1.10)" in caplog.text
-    assert str(serial) not in caplog.text
-
-
-@pytest.mark.unit
-async def test_recover_host_returns_false_on_oserror(hass, config_entry, mock_integration) -> None:
-    """Test that OSError during discovery scan is treated as rediscovery not available."""
-    coordinator, _ = _make_coordinator(hass, config_entry, mock_integration)
-    coordinator._recovery_state = RecoveryState.RECOVERING  # noqa: SLF001
-
-    with patch(
-        "custom_components.airfi_home.coordinator.base.AirfiDiscoveryService.async_scan",
-        new=AsyncMock(side_effect=OSError("Address already in use")),
-    ):
-        result = await coordinator._async_try_recover_host()  # noqa: SLF001
-
-    assert result is False
 
 
 # ---------------------------------------------------------------------------
@@ -1322,12 +912,11 @@ async def test_unit_that_stops_answering_its_modbus_id_raises_the_unreachable_is
     await hass.async_block_till_done()
     modbus_unit.modbus_id = 5
 
-    with patch.object(AirfiDiscoveryService, "async_scan", AsyncMock(return_value=[])):
-        for step in (UPDATE_INTERVAL, timedelta(seconds=RECOVERY_ISSUE_SECONDS) + UPDATE_INTERVAL):
-            freezer.tick(step)
-            async_fire_time_changed(hass)
-            # The scheduled poll is a background task.
-            await hass.async_block_till_done(wait_background_tasks=True)
+    for step in (UPDATE_INTERVAL, timedelta(seconds=RECOVERY_ISSUE_SECONDS) + UPDATE_INTERVAL):
+        freezer.tick(step)
+        async_fire_time_changed(hass)
+        # The scheduled poll is a background task.
+        await hass.async_block_till_done(wait_background_tasks=True)
 
     assert issue_registry.async_get_issue(DOMAIN, f"{ISSUE_DEVICE_UNREACHABLE}_{config_entry.entry_id}") is not None
 
@@ -1375,9 +964,8 @@ async def test_reload_that_cannot_reach_the_unit_keeps_the_unreachable_issue(
     issue_id = _open_unreachable_issue(hass, init_integration)
     mock_api.get_lookup_registers.side_effect = AirfiApiClientConnectionError("unreachable")
 
-    with patch.object(AirfiDiscoveryService, "async_scan", AsyncMock(return_value=[])):
-        await hass.config_entries.async_reload(init_integration.entry_id)
-        await hass.async_block_till_done()
+    await hass.config_entries.async_reload(init_integration.entry_id)
+    await hass.async_block_till_done()
 
     assert init_integration.state is ConfigEntryState.SETUP_RETRY
     assert issue_registry.async_get_issue(DOMAIN, issue_id) is not None

@@ -323,7 +323,7 @@ actions:
 
 Home Assistant's [custom polling interval guide](https://www.home-assistant.io/common-tasks/general/#defining-a-custom-polling-interval) describes the same steps.
 
-**Recovery behavior:** When an announcement from the unit arrives from a new IP address, the integration saves the new address immediately. If no announcement arrives and the unit cannot be reached for more than 90 seconds, the integration searches the network for it. If the unit cannot be reached for more than 10 minutes, Home Assistant shows a repair issue.
+**Recovery behavior:** When an announcement from the unit arrives from another IP address than the saved one, the integration saves that address immediately. If the unit cannot be reached for more than 10 minutes, Home Assistant shows a repair issue.
 
 ## Known Limitations
 

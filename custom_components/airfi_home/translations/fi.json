@@ -122,9 +122,6 @@
     "update_failed": {
       "message": "Laitteen tietoja ei voitu lukea. Home Assistant yrittää pian uudelleen."
     },
-    "update_failed_rediscovery": {
-      "message": "Laite löytyi uudesta IP-osoitteesta, mutta sen tietoja ei voitu lukea. Home Assistant yrittää pian uudelleen."
-    },
     "first_refresh_failed": {
       "message": "Laitteen tietoja ei voitu lukea osoitteesta {host}. Home Assistant yrittää pian uudelleen."
     },

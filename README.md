@@ -225,8 +225,7 @@ Manual setup works without multicast as long as Home Assistant can reach the uni
 
 If the unit's IP address changes, the integration updates it automatically:
 
-- The unit sends regular announcements to the network; when one arrives from a new address, the address is saved immediately
-- If no announcement arrives and the unit stops responding, the integration searches the network for the unit after 90 seconds
+- The unit sends regular announcements to the network; when one arrives from another address than the saved one, the address is saved immediately
 - The unit is identified by its serial number
 - The new address is saved, and updates continue
 

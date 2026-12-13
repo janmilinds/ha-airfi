@@ -19,6 +19,7 @@ from homeassistant.config_entries import (
     SOURCE_INTEGRATION_DISCOVERY,
     ConfigEntry,
     ConfigEntryChange,
+    ConfigEntryState,
 )
 from homeassistant.const import CONF_HOST, EVENT_HOMEASSISTANT_STOP, Platform
 from homeassistant.core import callback
@@ -57,8 +58,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """
     Set up the integration: listen for unit announcements until Home Assistant stops.
 
-    A unit that announces itself is offered under Discovered, or, when it is already set up and its address has
-    changed, has the new address stored. A unit whose entry is removed, or no longer ignored, is offered again.
+    A unit that announces itself is offered under Discovered, or, when it is already set up and announces another
+    address than the stored one, has that address stored. A unit whose entry is removed, or no longer ignored, is
+    offered again. When an entry cannot be set up while its unit was heard at another address, the unit's next
+    announcement replaces the stored one; an entry that loads keeps its address.
     The panel card is served and added to every dashboard.
     Home Assistant runs this once the first entry exists; before that, the DHCP matcher in the manifest finds the
     first unit.
@@ -82,7 +85,14 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     @callback
     def _async_entry_changed(change: ConfigEntryChange, entry: ConfigEntry) -> None:
-        if change is ConfigEntryChange.REMOVED and entry.domain == DOMAIN and entry.unique_id:
+        if entry.domain != DOMAIN or not entry.unique_id:
+            return
+        heard = listener.device_with_serial(entry.unique_id)
+        if change is ConfigEntryChange.REMOVED or (
+            entry.state is ConfigEntryState.SETUP_RETRY
+            and heard is not None
+            and heard.host != entry.data.get(CONF_HOST)
+        ):
             listener.async_forget(entry.unique_id)
 
     async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, _async_entry_changed)
@@ -209,7 +219,7 @@ async def async_reload_entry(
     Reload config entry.
 
     This is called when the entry data changes, such as a new address from
-    reconfiguring, a repair, or rediscovery. It unloads and then reloads the
+    reconfiguring, a repair, or an announcement from another address. It unloads and then reloads the
     integration with the new connection details.
 
     Args:

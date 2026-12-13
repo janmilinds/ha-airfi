@@ -5,6 +5,7 @@ from collections.abc import Callable
 from datetime import timedelta
 import socket
 import struct
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from freezegun.api import FrozenDateTimeFactory
@@ -322,6 +323,15 @@ def test_get_discovered_devices_returns_list() -> None:
     assert result == [device]
 
 
+def _move_unit_to(modbus_unit: SimpleNamespace, host: str) -> None:
+    """Have the patched unit answer only at this address; a connection to any other one fails."""
+    unreachable = MagicMock()
+    unreachable.connect = AsyncMock(return_value=False)
+    modbus_unit.factory.side_effect = lambda address, **_kwargs: (
+        modbus_unit.connection if address == host else unreachable
+    )
+
+
 # ---------------------------------------------------------------------------
 # AirfiDiscoveryListener
 # ---------------------------------------------------------------------------
@@ -357,6 +367,73 @@ async def test_unit_announced_from_a_new_address_is_followed(
     assert init_integration.data[CONF_HOST] == "192.168.1.77"
     assert init_integration.state is ConfigEntryState.LOADED
     assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+
+
+@pytest.mark.integration
+async def test_stored_address_that_fails_gives_way_to_the_announced_one(
+    hass: HomeAssistant,
+    announce: Callable[..., None],
+    modbus_unit: SimpleNamespace,
+    config_entry: MockConfigEntry,
+) -> None:
+    """An address that does not reach the unit, such as a mistyped one, is replaced at the unit's next announcement."""
+    _move_unit_to(modbus_unit, "192.168.1.10")
+    config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    announce("192.168.1.10", 12345678)
+    hass.config_entries.async_update_entry(config_entry, data={**config_entry.data, CONF_HOST: "192.168.1.50"})
+    await hass.async_block_till_done()
+    assert config_entry.state is ConfigEntryState.SETUP_RETRY
+
+    announce("192.168.1.10", 12345678)
+    await hass.async_block_till_done()
+
+    assert config_entry.data[CONF_HOST] == "192.168.1.10"
+    assert config_entry.state is ConfigEntryState.LOADED
+
+
+@pytest.mark.integration
+async def test_stored_address_that_works_is_kept_when_the_unit_announces_another(
+    hass: HomeAssistant,
+    announce: Callable[..., None],
+    init_integration: MockConfigEntry,
+) -> None:
+    """An address the user chose that reaches the unit, such as a host name or one through a router, is kept."""
+    announce("192.168.1.10", 12345678)
+    hass.config_entries.async_update_entry(init_integration, data={**init_integration.data, CONF_HOST: "airfi.lan"})
+    await hass.async_block_till_done()
+
+    announce("192.168.1.10", 12345678)
+    await hass.async_block_till_done()
+
+    assert init_integration.data[CONF_HOST] == "airfi.lan"
+    assert init_integration.state is ConfigEntryState.LOADED
+
+
+@pytest.mark.integration
+async def test_unit_that_moved_while_home_assistant_was_stopped_is_set_up_at_its_new_address(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    announce: Callable[..., None],
+    modbus_unit: SimpleNamespace,
+    config_entry: MockConfigEntry,
+) -> None:
+    """Setup that cannot reach the stored address is retried at the address the unit then announces."""
+    _move_unit_to(modbus_unit, "192.168.1.99")
+    config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert config_entry.state is ConfigEntryState.SETUP_RETRY
+
+    announce("192.168.1.99", 12345678)
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(minutes=2))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert config_entry.data[CONF_HOST] == "192.168.1.99"
+    assert config_entry.state is ConfigEntryState.LOADED
 
 
 @pytest.mark.integration
@@ -404,6 +481,22 @@ async def test_unit_is_offered_again_once_its_entry_is_removed(
 
     (flow,) = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
     assert flow["context"]["unique_id"] == "12345678"
+
+
+@pytest.mark.integration
+async def test_unit_stays_known_when_another_integrations_entry_with_its_serial_is_removed(
+    hass: HomeAssistant,
+    announce: Callable[..., None],
+    init_integration: MockConfigEntry,
+) -> None:
+    """Unique IDs are unique only within an integration, so another integration's entry says nothing about the unit."""
+    announce("192.168.1.10", 12345678)
+    other = MockConfigEntry(domain="other", unique_id="12345678")
+    other.add_to_hass(hass)
+    await hass.config_entries.async_remove(other.entry_id)
+    await hass.async_block_till_done()
+
+    assert announced_device_at(hass, "192.168.1.10") is not None
 
 
 @pytest.mark.integration

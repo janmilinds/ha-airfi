@@ -122,9 +122,6 @@
     "update_failed": {
       "message": "Nie udało się odczytać danych z urządzenia. Home Assistant wkrótce spróbuje ponownie."
     },
-    "update_failed_rediscovery": {
-      "message": "Urządzenie znaleziono pod nowym adresem IP, ale nie udało się odczytać jego danych. Home Assistant wkrótce spróbuje ponownie."
-    },
     "first_refresh_failed": {
       "message": "Nie udało się odczytać danych z urządzenia pod adresem {host}. Home Assistant wkrótce spróbuje ponownie."
     },

@@ -122,9 +122,6 @@
     "update_failed": {
       "message": "Could not read the device. Home Assistant tries again shortly."
     },
-    "update_failed_rediscovery": {
-      "message": "The device was found at a new IP address, but could not be read. Home Assistant tries again shortly."
-    },
     "first_refresh_failed": {
       "message": "Could not read the device at {host}. Home Assistant tries again shortly."
     },

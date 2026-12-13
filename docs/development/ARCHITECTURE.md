@@ -31,7 +31,7 @@ custom_components/airfi_home/
 │   ├── __init__.py          # Exports AirfiDataUpdateCoordinator
 │   ├── base.py              # Main coordinator class
 │   ├── data_processing.py   # Data validation and transformation
-│   ├── error_handling.py    # Error recovery and retry logic
+│   ├── error_handling.py    # Logging of connection and Modbus failures
 │   └── feature_manager.py   # Feature flags based on firmware version
 ├── entity/                  # Base entity package
 │   ├── __init__.py          # Exports AirfiEntity
@@ -96,7 +96,7 @@ and distributes updates to all entities. It is organized as a package with separ
 
 - `base.py` - Main coordinator class (`AirfiDataUpdateCoordinator`)
 - `data_processing.py` - Data validation, transformation, and caching utilities
-- `error_handling.py` - Error recovery strategies and retry logic
+- `error_handling.py` - Logging of connection and Modbus failures
 - `feature_manager.py` - Feature flags based on firmware version and Modbus map version
 
 **Core functionality:**
@@ -106,7 +106,8 @@ and distributes updates to all entities. It is organized as a package with separ
 - Shared data access for all entities
 - Automatic retry on transient failures
 - Data validation and transformation before distribution
-- Device recovery via UDP rediscovery when unreachable, as a fallback to the discovery listener
+- A moved unit's new address comes from the discovery listener, which stores it in the entry and so reloads it; the
+  coordinator never changes the address
 - Feature flag system gating entity availability by Modbus map version
 
 **Key class:** `AirfiDataUpdateCoordinator` (exported from `coordinator/__init__.py`)
