@@ -72,7 +72,11 @@ from typing import Self
 
 sys.path.insert(0, str(Path(__file__).parent / ".."))
 
-from custom_components.airfi_home.api.register_map import REGISTER_LENGTHS_BY_MAP_VERSION
+from custom_components.airfi_home.api.register_map import (
+    INPUT_REGISTERS_FILLED_FROM_MAP,
+    REGISTER_LENGTHS_BY_MAP_VERSION,
+    MapVersion,
+)
 from custom_components.airfi_home.const import (
     AIRFI_MODELS,
     DEFAULT_MODBUS_ID,
@@ -100,8 +104,6 @@ LOGGER = logging.getLogger("mock-airfi")
 BROADCAST_UNIT_ID = 0
 WRONG_UNIT_ID_CLOSE_SECONDS = 3.0
 MAX_FRAME_LENGTH = 254
-
-type Version = tuple[int, int, int]
 
 READ_HOLDING_REGISTERS = 3
 READ_INPUT_REGISTERS = 4
@@ -142,11 +144,6 @@ INPUT_REGISTER_FORCED_CONTROL = 25
 HOLDING_REGISTER_FORCED_CONTROL = 2
 FORCED_CONTROL_AWAY = 2
 AWAY_SPEED = 1
-FAN_READING_MIN_MAP: dict[int, Version] = {
-    description.address: description.min_map_version
-    for description in SENSOR_DESCRIPTIONS
-    if description.min_map_version is not None
-}
 FAN_CONTROL_BY_SPEED: dict[int, tuple[int, int]] = {
     1: (27, 30),
     2: (35, 40),
@@ -177,14 +174,14 @@ EXHAUST_FAN_RPM_BY_CONTROL: tuple[tuple[int, int], ...] = (
 ANNOUNCE_INTERVAL_SECONDS = 2.0
 
 
-FIRMWARE_HIDING_INPUT_REGISTER_10: Version = (3, 2, 0)
-REGISTER_PROFILES: tuple[tuple[Version, tuple[int, int]], ...] = (
+FIRMWARE_HIDING_INPUT_REGISTER_10: MapVersion = (3, 2, 0)
+REGISTER_PROFILES: tuple[tuple[MapVersion, tuple[int, int]], ...] = (
     *REGISTER_LENGTHS_BY_MAP_VERSION,
     ((1, 5, 0), (31, 12)),
 )
 
 
-def parse_version(text: str) -> Version:
+def parse_version(text: str) -> MapVersion:
     """Parse a version such as 3.1.0."""
     parts = text.split(".")
     if len(parts) != 3 or not all(part.isdigit() for part in parts):
@@ -223,13 +220,13 @@ class Silence(Enum):
     CLOSE_LATER = auto()
 
 
-def version_to_register(version: Version) -> int:
+def version_to_register(version: MapVersion) -> int:
     """Encode a version the way the unit reports it: 3.1.0 is 310."""
     major, minor, patch = version
     return major * 100 + minor * 10 + patch
 
 
-def register_counts(map_version: Version) -> tuple[int, int]:
+def register_counts(map_version: MapVersion) -> tuple[int, int]:
     """Return the (input, holding) register counts for a register map version."""
     for version, counts in REGISTER_PROFILES:
         if map_version >= version:
@@ -250,7 +247,7 @@ def _set(values: list[int], register: int, value: int) -> None:
         values[register - 1] = value
 
 
-def build_input_registers(*, firmware: Version, map_version: Version) -> list[int]:
+def build_input_registers(*, firmware: MapVersion, map_version: MapVersion) -> list[int]:
     """Build input registers with versions and plausible sensor values (temperatures in tenths of °C)."""
     values = [0] * register_counts(map_version)[0]
     _set(values, 1, HARDWARE_VERSION)
@@ -261,7 +258,7 @@ def build_input_registers(*, firmware: Version, map_version: Version) -> list[in
     return values
 
 
-def build_holding_registers(*, map_version: Version) -> list[int]:
+def build_holding_registers(*, map_version: MapVersion) -> list[int]:
     """Build holding registers: speed 3, at home, supply air setpoint 20 °C, minimum temperature 15 °C, boost 50 %."""
     values = [0] * register_counts(map_version)[1]
     _set(values, HOLDING_REGISTER_FAN_SPEED, 3)
@@ -283,7 +280,7 @@ class MockAirfiUnit:
         input_registers: list[int],
         holding_registers: list[int],
         hidden_input_registers: frozenset[int] = frozenset(),
-        map_version: Version = (3, 0, 0),
+        map_version: MapVersion = (3, 0, 0),
         unit_id: int = DEFAULT_MODBUS_ID,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
@@ -304,8 +301,8 @@ class MockAirfiUnit:
     def for_versions(
         cls,
         *,
-        firmware: Version,
-        map_version: Version,
+        firmware: MapVersion,
+        map_version: MapVersion,
         unit_id: int = DEFAULT_MODBUS_ID,
         clock: Callable[[], float] = time.monotonic,
     ) -> Self:
@@ -404,8 +401,7 @@ class MockAirfiUnit:
 
     def _update_fan_control(self) -> None:
         """Show the speed, each fan's control % and rpm; a boost raises the fans unless one would pass 100 %."""
-        away = self._holding(HOLDING_REGISTER_FAN_ACTIVE) == 1
-        speed = AWAY_SPEED if away else self._holding(HOLDING_REGISTER_FAN_SPEED)
+        speed = self._holding(HOLDING_REGISTER_FAN_SPEED)
         exhaust, supply = FAN_CONTROL_BY_SPEED.get(speed, (0, 0))
         if self._holding(HOLDING_REGISTER_BOOST_TIME) > 0:
             factor = 1 + self._holding(HOLDING_REGISTER_BOOST_SPEED) / 100
@@ -421,7 +417,7 @@ class MockAirfiUnit:
 
     def _set_fan_reading(self, register: int, value: int) -> None:
         """Set a fan reading, or 0 on a register map that does not fill it yet."""
-        min_map = FAN_READING_MIN_MAP.get(register)
+        min_map = INPUT_REGISTERS_FILLED_FROM_MAP.get(register)
         _set(self.input_registers, register, 0 if min_map is not None and self.map_version < min_map else value)
 
     def _holding(self, register: int) -> int:

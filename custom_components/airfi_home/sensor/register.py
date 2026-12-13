@@ -27,29 +27,14 @@ def _temperature(key: str, address: int) -> AirfiSensorEntityDescription:
     )
 
 
-def _fan_output(key: str, address: int) -> AirfiSensorEntityDescription:
+def _fan_reading(key: str, address: int, unit: str | None = None) -> AirfiSensorEntityDescription:
     return AirfiSensorEntityDescription(
         key=key,
         translation_key=key,
         register_type=RegisterType.INPUT,
         address=address,
         value_fn=int,
-        min_map_version=(2, 4, 0),
-        native_unit_of_measurement=UnitOfRatio.PERCENTAGE,
-        state_class=SensorStateClass.MEASUREMENT,
-        suggested_display_precision=0,
-    )
-
-
-def _fan_rotation_speed(key: str, address: int) -> AirfiSensorEntityDescription:
-    return AirfiSensorEntityDescription(
-        key=key,
-        translation_key=key,
-        register_type=RegisterType.INPUT,
-        address=address,
-        value_fn=int,
-        min_map_version=(3, 0, 0),
-        native_unit_of_measurement=REVOLUTIONS_PER_MINUTE,
+        native_unit_of_measurement=unit,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=0,
     )
@@ -71,19 +56,11 @@ ENTITY_DESCRIPTIONS: tuple[AirfiSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=0,
     ),
-    AirfiSensorEntityDescription(
-        key="ventilation_speed",
-        translation_key="ventilation_speed",
-        register_type=RegisterType.INPUT,
-        address=24,
-        value_fn=int,
-        state_class=SensorStateClass.MEASUREMENT,
-        suggested_display_precision=0,
-    ),
-    _fan_output("extract_fan_output", 11),
-    _fan_output("supply_fan_output", 12),
-    _fan_rotation_speed("supply_fan_rotation_speed", 21),
-    _fan_rotation_speed("extract_fan_rotation_speed", 22),
+    _fan_reading("ventilation_speed", 24),
+    _fan_reading("extract_fan_output", 11, UnitOfRatio.PERCENTAGE),
+    _fan_reading("supply_fan_output", 12, UnitOfRatio.PERCENTAGE),
+    _fan_reading("supply_fan_rotation_speed", 21, REVOLUTIONS_PER_MINUTE),
+    _fan_reading("extract_fan_rotation_speed", 22, REVOLUTIONS_PER_MINUTE),
 )
 
 
