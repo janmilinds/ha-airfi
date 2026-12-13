@@ -1,6 +1,113 @@
 # serializer version: 1
 # name: test_entities_per_register_map[2.0.0]
   dict({
+    'binary_sensor.airfi_model_60_l_e0_general_alarm': tuple(
+      '12345678_error_e0',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E0 general alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e10_memory_test': tuple(
+      '12345678_error_e10',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E10 memory test',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e1_external_stop': tuple(
+      '12345678_error_e1',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E1 external stop',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e2_bypass_damper': tuple(
+      '12345678_error_e2',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E2 bypass damper',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e3_supply_fan': tuple(
+      '12345678_error_e3',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E3 supply fan',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e4_extract_fan': tuple(
+      '12345678_error_e4',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E4 extract fan',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e6_sensor_alarm': tuple(
+      '12345678_error_e6',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E6 sensor alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e7_frost_protection_pressure_transmitter': tuple(
+      '12345678_error_e7',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E7 frost protection pressure transmitter',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e8_temperature_mismatch': tuple(
+      '12345678_error_e8',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E8 temperature mismatch',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_emergency_stop': tuple(
+      '12345678_emergency_stop',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Emergency stop',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_fan_fault': tuple(
+      '12345678_fan_fault',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fan fault',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_fire_risk_alarm': tuple(
+      '12345678_fire_risk_alarm',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
     'fan.airfi_model_60_l_ventilation': tuple(
       '12345678_fan',
       'on',
@@ -112,6 +219,113 @@
 # ---
 # name: test_entities_per_register_map[2.1.0]
   dict({
+    'binary_sensor.airfi_model_60_l_e0_general_alarm': tuple(
+      '12345678_error_e0',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E0 general alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e10_memory_test': tuple(
+      '12345678_error_e10',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E10 memory test',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e1_external_stop': tuple(
+      '12345678_error_e1',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E1 external stop',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e2_bypass_damper': tuple(
+      '12345678_error_e2',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E2 bypass damper',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e3_supply_fan': tuple(
+      '12345678_error_e3',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E3 supply fan',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e4_extract_fan': tuple(
+      '12345678_error_e4',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E4 extract fan',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e6_sensor_alarm': tuple(
+      '12345678_error_e6',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E6 sensor alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e7_frost_protection_pressure_transmitter': tuple(
+      '12345678_error_e7',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E7 frost protection pressure transmitter',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e8_temperature_mismatch': tuple(
+      '12345678_error_e8',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E8 temperature mismatch',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_emergency_stop': tuple(
+      '12345678_emergency_stop',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Emergency stop',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_fan_fault': tuple(
+      '12345678_fan_fault',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fan fault',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_fire_risk_alarm': tuple(
+      '12345678_fire_risk_alarm',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
     'fan.airfi_model_60_l_ventilation': tuple(
       '12345678_fan',
       'on',
@@ -231,6 +445,113 @@
 # ---
 # name: test_entities_per_register_map[2.4.0]
   dict({
+    'binary_sensor.airfi_model_60_l_e0_general_alarm': tuple(
+      '12345678_error_e0',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E0 general alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e10_memory_test': tuple(
+      '12345678_error_e10',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E10 memory test',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e1_external_stop': tuple(
+      '12345678_error_e1',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E1 external stop',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e2_bypass_damper': tuple(
+      '12345678_error_e2',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E2 bypass damper',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e3_supply_fan': tuple(
+      '12345678_error_e3',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E3 supply fan',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e4_extract_fan': tuple(
+      '12345678_error_e4',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E4 extract fan',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e6_sensor_alarm': tuple(
+      '12345678_error_e6',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E6 sensor alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e7_frost_protection_pressure_transmitter': tuple(
+      '12345678_error_e7',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E7 frost protection pressure transmitter',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e8_temperature_mismatch': tuple(
+      '12345678_error_e8',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E8 temperature mismatch',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_emergency_stop': tuple(
+      '12345678_emergency_stop',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Emergency stop',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_fan_fault': tuple(
+      '12345678_fan_fault',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fan fault',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_fire_risk_alarm': tuple(
+      '12345678_fire_risk_alarm',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
     'fan.airfi_model_60_l_ventilation': tuple(
       '12345678_fan',
       'on',
@@ -370,6 +691,113 @@
 # ---
 # name: test_entities_per_register_map[2.5.0]
   dict({
+    'binary_sensor.airfi_model_60_l_e0_general_alarm': tuple(
+      '12345678_error_e0',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E0 general alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e10_memory_test': tuple(
+      '12345678_error_e10',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E10 memory test',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e1_external_stop': tuple(
+      '12345678_error_e1',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E1 external stop',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e2_bypass_damper': tuple(
+      '12345678_error_e2',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E2 bypass damper',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e3_supply_fan': tuple(
+      '12345678_error_e3',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E3 supply fan',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e4_extract_fan': tuple(
+      '12345678_error_e4',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E4 extract fan',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e6_sensor_alarm': tuple(
+      '12345678_error_e6',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E6 sensor alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e7_frost_protection_pressure_transmitter': tuple(
+      '12345678_error_e7',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E7 frost protection pressure transmitter',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e8_temperature_mismatch': tuple(
+      '12345678_error_e8',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E8 temperature mismatch',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_emergency_stop': tuple(
+      '12345678_emergency_stop',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Emergency stop',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_fan_fault': tuple(
+      '12345678_fan_fault',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fan fault',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_fire_risk_alarm': tuple(
+      '12345678_fire_risk_alarm',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
     'fan.airfi_model_60_l_ventilation': tuple(
       '12345678_fan',
       'on',
@@ -525,6 +953,113 @@
 # ---
 # name: test_entities_per_register_map[2.7.0]
   dict({
+    'binary_sensor.airfi_model_60_l_e0_general_alarm': tuple(
+      '12345678_error_e0',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E0 general alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e10_memory_test': tuple(
+      '12345678_error_e10',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E10 memory test',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e1_external_stop': tuple(
+      '12345678_error_e1',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E1 external stop',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e2_bypass_damper': tuple(
+      '12345678_error_e2',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E2 bypass damper',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e3_supply_fan': tuple(
+      '12345678_error_e3',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E3 supply fan',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e4_extract_fan': tuple(
+      '12345678_error_e4',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E4 extract fan',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e6_sensor_alarm': tuple(
+      '12345678_error_e6',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E6 sensor alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e7_frost_protection_pressure_transmitter': tuple(
+      '12345678_error_e7',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E7 frost protection pressure transmitter',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e8_temperature_mismatch': tuple(
+      '12345678_error_e8',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E8 temperature mismatch',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_emergency_stop': tuple(
+      '12345678_emergency_stop',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Emergency stop',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_fan_fault': tuple(
+      '12345678_fan_fault',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fan fault',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_fire_risk_alarm': tuple(
+      '12345678_fire_risk_alarm',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
     'fan.airfi_model_60_l_ventilation': tuple(
       '12345678_fan',
       'on',
@@ -680,6 +1215,113 @@
 # ---
 # name: test_entities_per_register_map[2.8.0]
   dict({
+    'binary_sensor.airfi_model_60_l_e0_general_alarm': tuple(
+      '12345678_error_e0',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E0 general alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e10_memory_test': tuple(
+      '12345678_error_e10',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E10 memory test',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e1_external_stop': tuple(
+      '12345678_error_e1',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E1 external stop',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e2_bypass_damper': tuple(
+      '12345678_error_e2',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E2 bypass damper',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e3_supply_fan': tuple(
+      '12345678_error_e3',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E3 supply fan',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e4_extract_fan': tuple(
+      '12345678_error_e4',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E4 extract fan',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e6_sensor_alarm': tuple(
+      '12345678_error_e6',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E6 sensor alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e7_frost_protection_pressure_transmitter': tuple(
+      '12345678_error_e7',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E7 frost protection pressure transmitter',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e8_temperature_mismatch': tuple(
+      '12345678_error_e8',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E8 temperature mismatch',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_emergency_stop': tuple(
+      '12345678_emergency_stop',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Emergency stop',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_fan_fault': tuple(
+      '12345678_fan_fault',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fan fault',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_fire_risk_alarm': tuple(
+      '12345678_fire_risk_alarm',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
     'fan.airfi_model_60_l_ventilation': tuple(
       '12345678_fan',
       'on',
@@ -835,6 +1477,113 @@
 # ---
 # name: test_entities_per_register_map[2.9.0]
   dict({
+    'binary_sensor.airfi_model_60_l_e0_general_alarm': tuple(
+      '12345678_error_e0',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E0 general alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e10_memory_test': tuple(
+      '12345678_error_e10',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E10 memory test',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e1_external_stop': tuple(
+      '12345678_error_e1',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E1 external stop',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e2_bypass_damper': tuple(
+      '12345678_error_e2',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E2 bypass damper',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e3_supply_fan': tuple(
+      '12345678_error_e3',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E3 supply fan',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e4_extract_fan': tuple(
+      '12345678_error_e4',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E4 extract fan',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e6_sensor_alarm': tuple(
+      '12345678_error_e6',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E6 sensor alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e7_frost_protection_pressure_transmitter': tuple(
+      '12345678_error_e7',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E7 frost protection pressure transmitter',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e8_temperature_mismatch': tuple(
+      '12345678_error_e8',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E8 temperature mismatch',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_emergency_stop': tuple(
+      '12345678_emergency_stop',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Emergency stop',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_fan_fault': tuple(
+      '12345678_fan_fault',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fan fault',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_fire_risk_alarm': tuple(
+      '12345678_fire_risk_alarm',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
     'fan.airfi_model_60_l_ventilation': tuple(
       '12345678_fan',
       'on',
@@ -1027,6 +1776,113 @@
 # ---
 # name: test_entities_per_register_map[3.0.0]
   dict({
+    'binary_sensor.airfi_model_60_l_e0_general_alarm': tuple(
+      '12345678_error_e0',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E0 general alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e10_memory_test': tuple(
+      '12345678_error_e10',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E10 memory test',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e1_external_stop': tuple(
+      '12345678_error_e1',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E1 external stop',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e2_bypass_damper': tuple(
+      '12345678_error_e2',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E2 bypass damper',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e3_supply_fan': tuple(
+      '12345678_error_e3',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E3 supply fan',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e4_extract_fan': tuple(
+      '12345678_error_e4',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E4 extract fan',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e6_sensor_alarm': tuple(
+      '12345678_error_e6',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E6 sensor alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e7_frost_protection_pressure_transmitter': tuple(
+      '12345678_error_e7',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E7 frost protection pressure transmitter',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_e8_temperature_mismatch': tuple(
+      '12345678_error_e8',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E8 temperature mismatch',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_emergency_stop': tuple(
+      '12345678_emergency_stop',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Emergency stop',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_fan_fault': tuple(
+      '12345678_fan_fault',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fan fault',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_fire_risk_alarm': tuple(
+      '12345678_fire_risk_alarm',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
     'fan.airfi_model_60_l_ventilation': tuple(
       '12345678_fan',
       'on',

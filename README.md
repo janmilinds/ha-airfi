@@ -36,6 +36,7 @@ Also included: a guided repair when the unit stays unreachable, a warning for un
   - Supply air
 - Relative humidity sensor
 - Ventilation speed, and each fan's output (%) and rotation speed (rpm), depending on the register map
+- Fault and alarm sensors: fan fault, emergency stop, fire risk alarm and, on water coil models, freezing risk alarm; each error code E0–E8 and E10
 - Timed boost of 30 to 120 minutes, with the time it ends (register map 2.9 or newer)
 - A dashboard card laid out like the unit's control panel, installed with the integration ([Control panel card](docs/user/CONFIGURATION.md#control-panel-card))
 - Diagnostic sensors: firmware version, Modbus register version (disabled by default)
@@ -182,6 +183,16 @@ The integration reads the unit's values every 10 seconds. The interval cannot be
 - Ventilation speed: the speed 0–5 the unit runs at, 1 in away mode
 - Supply fan output and extract fan output (register map 2.4 or newer): how hard the unit drives each fan, in %
 - Supply fan rotation speed and extract fan rotation speed (register map 3.0 or newer): how fast each fan turns, in rpm
+
+### Faults and alarms (diagnostic)
+
+- Fan fault: a fan does not turn although the unit drives it
+- Emergency stop: the unit has stopped its fans by a Modbus command, its hardwired stop input or the fire risk alarm
+- Fire risk alarm: the supply or extract air is hotter than the unit's fire alarm limit
+- Freezing risk alarm (water coil models only): the water coil is at risk of freezing
+- Error codes E0–E8 and E10, one sensor each: the codes the unit's control panel shows; E5 (water coil) on water coil models only
+
+HomeKit Bridge leaves these sensors out. See [Faults and alarms](docs/user/CONFIGURATION.md#faults-and-alarms) for what each error code means.
 
 ### Number
 

@@ -43,6 +43,7 @@ if TYPE_CHECKING:
     from .data import AirfiConfigEntry
 
 PLATFORMS: list[Platform] = [
+    Platform.BINARY_SENSOR,
     Platform.FAN,
     Platform.NUMBER,
     Platform.SELECT,

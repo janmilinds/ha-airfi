@@ -180,6 +180,50 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "emergency_stop": {
+        "name": "Emergency stop"
+      },
+      "error_e0": {
+        "name": "E0 general alarm"
+      },
+      "error_e1": {
+        "name": "E1 external stop"
+      },
+      "error_e10": {
+        "name": "E10 memory test"
+      },
+      "error_e2": {
+        "name": "E2 bypass damper"
+      },
+      "error_e3": {
+        "name": "E3 supply fan"
+      },
+      "error_e4": {
+        "name": "E4 extract fan"
+      },
+      "error_e5": {
+        "name": "E5 water coil freeze protection"
+      },
+      "error_e6": {
+        "name": "E6 sensor alarm"
+      },
+      "error_e7": {
+        "name": "E7 frost protection pressure transmitter"
+      },
+      "error_e8": {
+        "name": "E8 temperature mismatch"
+      },
+      "fan_fault": {
+        "name": "Fan fault"
+      },
+      "fire_risk_alarm": {
+        "name": "Fire risk alarm"
+      },
+      "freezing_risk_alarm": {
+        "name": "Freezing risk alarm"
+      }
+    },
     "fan": {
       "fan": {
         "name": "Ventilation",

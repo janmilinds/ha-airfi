@@ -180,6 +180,50 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "emergency_stop": {
+        "name": "Awaryjne zatrzymanie"
+      },
+      "error_e0": {
+        "name": "E0 alarm ogólny"
+      },
+      "error_e1": {
+        "name": "E1 zewnętrzne zatrzymanie"
+      },
+      "error_e10": {
+        "name": "E10 test pamięci"
+      },
+      "error_e2": {
+        "name": "E2 przepustnica obejściowa"
+      },
+      "error_e3": {
+        "name": "E3 wentylator nawiewny"
+      },
+      "error_e4": {
+        "name": "E4 wentylator wyciągowy"
+      },
+      "error_e5": {
+        "name": "E5 ochrona przeciwzamrożeniowa nagrzewnicy wodnej"
+      },
+      "error_e6": {
+        "name": "E6 alarm czujnika"
+      },
+      "error_e7": {
+        "name": "E7 przetwornik ciśnienia ochrony przeciwzamrożeniowej"
+      },
+      "error_e8": {
+        "name": "E8 niezgodność temperatur"
+      },
+      "fan_fault": {
+        "name": "Awaria wentylatora"
+      },
+      "fire_risk_alarm": {
+        "name": "Alarm zagrożenia pożarem"
+      },
+      "freezing_risk_alarm": {
+        "name": "Alarm zagrożenia zamarznięciem"
+      }
+    },
     "fan": {
       "fan": {
         "name": "Wentylacja",

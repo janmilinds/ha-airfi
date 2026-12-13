@@ -61,9 +61,9 @@ The integration refuses software 3.2.0.
 | `3x00014`      | AUX4 mode                                | 0–3     |                | as `3x00013`                                                                                                                                                | 2.0   |
 | `3x00015`      | Fireplace / pressure equalization (AUX1) | 0–1     |                | 0 off, 1 on                                                                                                                                                 | 2.0   |
 | `3x00016`      | Home / away                              | 0–1     |                | 0 home, 1 away                                                                                                                                              | 2.0   |
-| `3x00017`      | Emergency stop                           | 0–1     |                | 0 off, 1 on                                                                                                                                                 | 2.0   |
+| `3x00017`      | Emergency stop                           | 0–1     |                | 0 off, 1 on[^emergency-stop]                                                                                                                                | 2.0   |
 | `3x00018`      | Freezing risk alarm                      | 0–1     |                | water coil                                                                                                                                                  | 2.0   |
-| `3x00019`      | Unit fault                               | 0–1     |                | 0 no fault, 1 fault                                                                                                                                         | 2.0   |
+| `3x00019`      | Unit fault                               | 0–1     |                | 0 no fault, 1 fault[^unit-fault]                                                                                                                            | 2.0   |
 | `3x00020`      | reserved                                 |         |                |                                                                                                                                                             | 2.0   |
 | `3x00021`      | Supply fan speed                         |         | rpm            | [^rpm]                                                                                                                                                      | 3.0   |
 | `3x00022`      | Extract fan speed                        |         | rpm            | [^rpm]                                                                                                                                                      | 3.0   |
@@ -170,6 +170,9 @@ The integration refuses software 3.2.0.
 | E7   | 7   | Frost protection pressure transmitter fault                              |
 | E8   | 8   | Supply and extract temperatures implausible: check the unit's handedness |
 | E9   | 9   | Constant pressure control alarm                                          |
+| E10  | 10  | Memory write test failed at startup; not in the published map            |
+
+Software 4.3.3: E0 is on while the fire risk alarm (`3x00039`) is, or while the unit's serial number, model or product ID is unset, and goes off as soon as neither holds. E1 is the emergency stop flag `3x00017`. E3 and E4 come on when the fan turns slower than 50 rpm on consecutive checks for 2 minutes (5 minutes on C5 models) while the unit drives it at 15 % or more, and go off at the first check it turns again.
 
 ## Sources
 
@@ -189,6 +192,10 @@ and readings from a unit.
 [^fan-speed]: The speed step the unit runs at: 1 in away mode, when `4x00001` also reads 1 and `4x00002` and `3x00025` read 2; a running boost leaves it at the selected step. Seen on software 4.3.3.
 
 [^rpm]: Reads 0 on software 3.4.0 and older. About 600 rpm at the lowest speed setting, about 2 700 rpm at 100 %, 0 when stopped.
+
+[^emergency-stop]: Set by `4x00002` = 1, the fire risk alarm or the hardwired stop input, and shown as E1. Speed 0 in `4x00001` does not set it. Software 4.3.3.
+
+[^unit-fault]: On while error E3 or E4 is, that is while a fan does not turn; the unit derives it on every read. Software 4.3.3.
 
 [^boost-time]: Writing a number of minutes starts a boost and the register counts down; 0 ends it. No input register shows a running boost.
 

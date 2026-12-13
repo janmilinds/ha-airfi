@@ -45,6 +45,15 @@ def is_on(raw: int) -> bool:
     return raw == 1
 
 
+def bit(n: int) -> Callable[[int], bool]:
+    """Return a converter that reads bit n of a bitmask register, so bit 3 of 10 is on."""
+
+    def _bit(raw: int) -> bool:
+        return bool(raw >> n & 1)
+
+    return _bit
+
+
 def signed_tenths(raw: int) -> float:
     """Return a signed 16-bit register in tenths, as the unit reports temperatures: 215 → 21.5, 65534 → -0.2."""
     signed = raw - 0x10000 if raw >= 0x8000 else raw

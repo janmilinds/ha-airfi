@@ -180,6 +180,50 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "emergency_stop": {
+        "name": "Hätäpysäytys"
+      },
+      "error_e0": {
+        "name": "E0 yleinen hälytys"
+      },
+      "error_e1": {
+        "name": "E1 ulkoinen pysäytys"
+      },
+      "error_e10": {
+        "name": "E10 muistitesti"
+      },
+      "error_e2": {
+        "name": "E2 ohituspelti"
+      },
+      "error_e3": {
+        "name": "E3 tulopuhallin"
+      },
+      "error_e4": {
+        "name": "E4 poistopuhallin"
+      },
+      "error_e5": {
+        "name": "E5 vesipatterin jäätymissuojaus"
+      },
+      "error_e6": {
+        "name": "E6 anturihälytys"
+      },
+      "error_e7": {
+        "name": "E7 jäätymissuojauksen paine-erolähetin"
+      },
+      "error_e8": {
+        "name": "E8 tulo- ja poistoilman lämpötilojen ristiriita"
+      },
+      "fan_fault": {
+        "name": "Puhallinvika"
+      },
+      "fire_risk_alarm": {
+        "name": "Palovaarahälytys"
+      },
+      "freezing_risk_alarm": {
+        "name": "Jäätymisvaarahälytys"
+      }
+    },
     "fan": {
       "fan": {
         "name": "Ilmanvaihto",

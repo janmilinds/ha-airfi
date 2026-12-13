@@ -1,5 +1,91 @@
 {
   "entity": {
+    "binary_sensor": {
+      "emergency_stop": {
+        "default": "mdi:alert-octagon-outline",
+        "state": {
+          "on": "mdi:alert-octagon"
+        }
+      },
+      "error_e0": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "error_e1": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "error_e10": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "error_e2": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "error_e3": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "error_e4": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "error_e5": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "error_e6": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "error_e7": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "error_e8": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "fan_fault": {
+        "default": "mdi:fan",
+        "state": {
+          "on": "mdi:fan-alert"
+        }
+      },
+      "fire_risk_alarm": {
+        "default": "mdi:fire-off",
+        "state": {
+          "on": "mdi:fire-alert"
+        }
+      },
+      "freezing_risk_alarm": {
+        "default": "mdi:snowflake-check",
+        "state": {
+          "on": "mdi:snowflake-alert"
+        }
+      }
+    },
     "fan": {
       "fan": {
         "default": "mdi:fan-off",
@@ -68,16 +154,16 @@
           "unavailable": "mdi:thermometer-off"
         }
       },
-      "supply_air_temperature": {
-        "default": "mdi:thermometer-chevron-down",
-        "state": {
-          "unavailable": "mdi:thermometer-off"
-        }
-      },
       "relative_humidity": {
         "default": "mdi:water-percent",
         "state": {
           "unavailable": "mdi:water-off"
+        }
+      },
+      "supply_air_temperature": {
+        "default": "mdi:thermometer-chevron-down",
+        "state": {
+          "unavailable": "mdi:thermometer-off"
         }
       },
       "supply_fan_output": {
