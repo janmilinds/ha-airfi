@@ -219,7 +219,7 @@
         "name": "Powietrze wywiewane"
       },
       "extract_fan_output": {
-        "name": "Wysterowanie wentylatora wyciągowego"
+        "name": "Wydajność wentylatora wyciągowego"
       },
       "extract_fan_rotation_speed": {
         "name": "Obroty wentylatora wyciągowego"
@@ -240,7 +240,7 @@
         "name": "Powietrze nawiewane"
       },
       "supply_fan_output": {
-        "name": "Wysterowanie wentylatora nawiewnego"
+        "name": "Wydajność wentylatora nawiewnego"
       },
       "supply_fan_rotation_speed": {
         "name": "Obroty wentylatora nawiewnego"
