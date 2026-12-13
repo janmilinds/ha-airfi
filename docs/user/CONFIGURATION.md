@@ -111,7 +111,7 @@ All sensors report `measurement` state class, making them suitable for long-term
 
 **Output and rotation speed:** the output is the percentage the unit drives the fan at, which follows the fan settings of the current speed. The rotation speed is what the fan actually does. A fan that does not turn while its output is above 0 % points to a fault. While the fans are stopped, both show 0.
 
-**Which unit shows which fan sensor:** on register map 2.1 and older, the unit reports no fan output, and before map 3.0 it reports 0 rpm while the fans run. The integration creates these sensors only on a map that fills them, so an older unit does not show values that look like a stopped fan. The **Modbus register version** diagnostic sensor shows the map.
+**Which unit shows which fan sensor:** before register map 2.4, the unit reports no fan output, and before map 3.0 it reports 0 rpm while the fans run. The integration creates these sensors only on a map that fills them, so an older unit does not show values that look like a stopped fan. The **Modbus register version** diagnostic sensor shows the map.
 
 ### Diagnostic Entities (Disabled by Default)
 

@@ -89,6 +89,7 @@ from custom_components.airfi_home.const import (
 )
 from custom_components.airfi_home.number.temperature import ENTITY_DESCRIPTIONS as SETPOINT_DESCRIPTIONS
 from custom_components.airfi_home.sensor.register import ENTITY_DESCRIPTIONS as SENSOR_DESCRIPTIONS
+from custom_components.airfi_home.utils import version_tuple
 from custom_components.airfi_home.utils.boost import HOLDING_REGISTER_BOOST_SPEED, HOLDING_REGISTER_BOOST_TIME
 from custom_components.airfi_home.utils.discovery import get_model_name
 from custom_components.airfi_home.utils.fan import HOLDING_REGISTER_FAN_ACTIVE, HOLDING_REGISTER_FAN_SPEED
@@ -280,7 +281,6 @@ class MockAirfiUnit:
         input_registers: list[int],
         holding_registers: list[int],
         hidden_input_registers: frozenset[int] = frozenset(),
-        map_version: MapVersion = (3, 0, 0),
         unit_id: int = DEFAULT_MODBUS_ID,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
@@ -288,7 +288,7 @@ class MockAirfiUnit:
         self.input_registers = input_registers
         self.holding_registers = holding_registers
         self.hidden_input_registers = hidden_input_registers
-        self.map_version = map_version
+        self.map_version = version_tuple(input_registers[2])
         self._home_speed = self._holding(HOLDING_REGISTER_FAN_SPEED)
         self.unit_id = unit_id
         self._clock = clock
@@ -311,7 +311,6 @@ class MockAirfiUnit:
             input_registers=build_input_registers(firmware=firmware, map_version=map_version),
             holding_registers=build_holding_registers(map_version=map_version),
             hidden_input_registers=frozenset({10}) if firmware == FIRMWARE_HIDING_INPUT_REGISTER_10 else frozenset(),
-            map_version=map_version,
             unit_id=unit_id,
             clock=clock,
         )
