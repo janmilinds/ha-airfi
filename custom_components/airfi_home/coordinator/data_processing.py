@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from typing import Any
 
+from custom_components.airfi_home.api.register_map import MapVersion
+
 
 @dataclass(frozen=True, slots=True)
 class AirfiDeviceData:
@@ -12,6 +14,12 @@ class AirfiDeviceData:
     modbus_register_version: str
     holding_registers: list[int]
     input_registers: list[int]
+
+    @property
+    def map_version(self) -> MapVersion:
+        """Return the register map version as a tuple that compares in version order."""
+        major, minor, patch = (int(part) for part in self.modbus_register_version.split("."))
+        return major, minor, patch
 
     def input_register(self, address: int) -> int | None:
         """Return input register 3x<address>, or None when the poll did not reach it."""

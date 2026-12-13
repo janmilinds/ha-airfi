@@ -218,6 +218,12 @@
       "extract_air_temperature": {
         "name": "Poistoilma"
       },
+      "extract_fan_output": {
+        "name": "Poistopuhaltimen teho"
+      },
+      "extract_fan_rotation_speed": {
+        "name": "Poistopuhaltimen kierrosnopeus"
+      },
       "firmware_version": {
         "name": "Laiteohjelmistoversio"
       },
@@ -232,6 +238,15 @@
       },
       "supply_air_temperature": {
         "name": "Tuloilma"
+      },
+      "supply_fan_output": {
+        "name": "Tulopuhaltimen teho"
+      },
+      "supply_fan_rotation_speed": {
+        "name": "Tulopuhaltimen kierrosnopeus"
+      },
+      "ventilation_speed": {
+        "name": "Ilmanvaihdon nopeus"
       }
     },
     "switch": {

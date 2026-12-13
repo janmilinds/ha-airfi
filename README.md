@@ -35,6 +35,7 @@ Also included: a guided repair when the unit stays unreachable, a warning for un
   - Exhaust air
   - Supply air
 - Relative humidity sensor
+- Ventilation speed, and each fan's output (%) and rotation speed (rpm), depending on the register map
 - Timed boost of 30 to 120 minutes, with the time it ends (register map 2.9 or newer)
 - A dashboard card laid out like the unit's control panel, installed with the integration ([Control panel card](docs/user/CONFIGURATION.md#control-panel-card))
 - Diagnostic sensors: firmware version, Modbus register version (disabled by default)
@@ -178,6 +179,9 @@ The integration reads the unit's values every 10 seconds. The interval cannot be
 - Exhaust air
 - Supply air
 - Relative humidity
+- Ventilation speed: the speed 0–5 the unit runs at, 1 in away mode
+- Supply fan output and extract fan output (register map 2.4 or newer): how hard the unit drives each fan, in %
+- Supply fan rotation speed and extract fan rotation speed (register map 3.0 or newer): how fast each fan turns, in rpm
 
 ### Number
 

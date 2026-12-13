@@ -152,6 +152,13 @@
             'platform': 'airfi_home',
           }),
           dict({
+            'disabled': False,
+            'disabled_by': None,
+            'entity_id': 'sensor.airfi_model_60_l_extract_fan_output',
+            'original_name': 'Extract fan output',
+            'platform': 'airfi_home',
+          }),
+          dict({
             'disabled': True,
             'disabled_by': 'integration',
             'entity_id': 'sensor.airfi_model_60_l_firmware_version',
@@ -187,6 +194,20 @@
             'platform': 'airfi_home',
           }),
           dict({
+            'disabled': False,
+            'disabled_by': None,
+            'entity_id': 'sensor.airfi_model_60_l_supply_fan_output',
+            'original_name': 'Supply fan output',
+            'platform': 'airfi_home',
+          }),
+          dict({
+            'disabled': False,
+            'disabled_by': None,
+            'entity_id': 'sensor.airfi_model_60_l_ventilation_speed',
+            'original_name': 'Ventilation speed',
+            'platform': 'airfi_home',
+          }),
+          dict({
             'disabled': True,
             'disabled_by': 'integration',
             'entity_id': 'switch.airfi_model_60_l_boosted_cooling',
@@ -208,7 +229,7 @@
             'platform': 'airfi_home',
           }),
         ]),
-        'entity_count': 12,
+        'entity_count': 15,
         'manufacturer': 'Airfi',
         'model': 'Model 60 L',
         'name': 'Airfi Model 60 L',

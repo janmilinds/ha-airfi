@@ -218,6 +218,12 @@
       "extract_air_temperature": {
         "name": "Frånluft"
       },
+      "extract_fan_output": {
+        "name": "Frånluftsfläktens utstyrning"
+      },
+      "extract_fan_rotation_speed": {
+        "name": "Frånluftsfläktens varvtal"
+      },
       "firmware_version": {
         "name": "Firmwareversion"
       },
@@ -232,6 +238,15 @@
       },
       "supply_air_temperature": {
         "name": "Tilluft"
+      },
+      "supply_fan_output": {
+        "name": "Tilluftsfläktens utstyrning"
+      },
+      "supply_fan_rotation_speed": {
+        "name": "Tilluftsfläktens varvtal"
+      },
+      "ventilation_speed": {
+        "name": "Ventilationshastighet"
       }
     },
     "switch": {
