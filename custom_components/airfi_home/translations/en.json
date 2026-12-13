@@ -218,6 +218,12 @@
       "extract_air_temperature": {
         "name": "Extract air"
       },
+      "extract_fan_output": {
+        "name": "Extract fan output"
+      },
+      "extract_fan_rotation_speed": {
+        "name": "Extract fan rotation speed"
+      },
       "firmware_version": {
         "name": "Firmware version"
       },
@@ -232,6 +238,15 @@
       },
       "supply_air_temperature": {
         "name": "Supply air"
+      },
+      "supply_fan_output": {
+        "name": "Supply fan output"
+      },
+      "supply_fan_rotation_speed": {
+        "name": "Supply fan rotation speed"
+      },
+      "ventilation_speed": {
+        "name": "Ventilation speed"
       }
     },
     "switch": {

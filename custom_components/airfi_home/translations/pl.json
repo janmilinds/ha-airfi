@@ -218,6 +218,12 @@
       "extract_air_temperature": {
         "name": "Powietrze wywiewane"
       },
+      "extract_fan_output": {
+        "name": "Wydajność wentylatora wyciągowego"
+      },
+      "extract_fan_rotation_speed": {
+        "name": "Obroty wentylatora wyciągowego"
+      },
       "firmware_version": {
         "name": "Wersja oprogramowania"
       },
@@ -232,6 +238,15 @@
       },
       "supply_air_temperature": {
         "name": "Powietrze nawiewane"
+      },
+      "supply_fan_output": {
+        "name": "Wydajność wentylatora nawiewnego"
+      },
+      "supply_fan_rotation_speed": {
+        "name": "Obroty wentylatora nawiewnego"
+      },
+      "ventilation_speed": {
+        "name": "Prędkość wentylacji"
       }
     },
     "switch": {

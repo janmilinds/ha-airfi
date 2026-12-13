@@ -349,3 +349,87 @@ def test_fan_control_follows_the_speed_without_a_boost() -> None:
     unit = _unit()
 
     assert _fan_control(unit) == (55, 63)
+
+
+def _input(unit: Any, register: int) -> int:
+    return unit.input_registers[register - 1]
+
+
+def _fan_rpm(unit: Any) -> tuple[int, int]:
+    return _input(unit, mock_airfi.INPUT_REGISTER_SUPPLY_FAN_RPM), _input(
+        unit, mock_airfi.INPUT_REGISTER_EXHAUST_FAN_RPM
+    )
+
+
+def test_away_runs_speed_1_and_home_puts_the_previous_speed_back() -> None:
+    """Away mode sets the speed to 1 and forced control to away; returning home restores the speed."""
+    unit = _unit()
+    speed, forced = mock_airfi.HOLDING_REGISTER_FAN_SPEED, mock_airfi.HOLDING_REGISTER_FORCED_CONTROL
+    unit.handle(_request(6, speed, 4))
+
+    unit.handle(_request(6, mock_airfi.HOLDING_REGISTER_FAN_ACTIVE, 1))
+    unit.handle(_request(6, mock_airfi.HOLDING_REGISTER_FAN_ACTIVE, 1))
+
+    assert (unit.holding_registers[speed - 1], unit.holding_registers[forced - 1]) == (1, 2)
+    assert _input(unit, mock_airfi.INPUT_REGISTER_FAN_SPEED) == 1
+    assert _input(unit, mock_airfi.INPUT_REGISTER_FORCED_CONTROL) == 2
+
+    unit.handle(_request(6, mock_airfi.HOLDING_REGISTER_FAN_ACTIVE, 0))
+
+    assert (unit.holding_registers[speed - 1], unit.holding_registers[forced - 1]) == (4, 0)
+    assert _input(unit, mock_airfi.INPUT_REGISTER_FAN_SPEED) == 4
+    assert _input(unit, mock_airfi.INPUT_REGISTER_FORCED_CONTROL) == 0
+
+
+def test_boost_leaves_the_fan_speed_and_raises_the_rpm() -> None:
+    """A boost keeps 3x24 at the selected speed while the fans turn faster."""
+    unit = _unit()
+    before = _fan_rpm(unit)
+
+    unit.handle(_request(6, mock_airfi.HOLDING_REGISTER_BOOST_TIME, 30))
+
+    assert _input(unit, mock_airfi.INPUT_REGISTER_FAN_SPEED) == 3
+    assert all(boosted > running for boosted, running in zip(_fan_rpm(unit), before, strict=True))
+
+
+@pytest.mark.parametrize(
+    ("speed", "expected"),
+    [
+        pytest.param(0, (0, 0), id="stopped"),
+        pytest.param(1, (779, 599), id="speed 1"),
+        pytest.param(3, (2068, 1679), id="speed 3"),
+    ],
+)
+def test_fan_rpm_follows_the_control(speed: int, expected: tuple[int, int]) -> None:
+    """Each fan turns at the rpm measured at its control %, and stands at 0 %."""
+    unit = _unit()
+
+    unit.handle(_request(6, mock_airfi.HOLDING_REGISTER_FAN_SPEED, speed))
+
+    assert _fan_rpm(unit) == expected
+    assert _input(unit, mock_airfi.INPUT_REGISTER_FAN_SPEED) == speed
+
+
+@pytest.mark.parametrize(
+    ("map_version", "has_control", "has_rpm"),
+    [
+        pytest.param((2, 1, 0), False, False, id="map 2.1"),
+        pytest.param((2, 7, 0), True, False, id="map 2.7"),
+        pytest.param((3, 0, 0), True, True, id="map 3.0"),
+    ],
+)
+def test_fan_readings_follow_the_register_map(
+    map_version: tuple[int, int, int], *, has_control: bool, has_rpm: bool
+) -> None:
+    """A map that does not fill a fan reading yet reads 0 there while the fans run."""
+    unit = _unit(map_version=map_version)
+
+    assert all(_fan_control(unit)) is has_control
+    assert all(_fan_rpm(unit)) is has_rpm
+    assert _input(unit, mock_airfi.INPUT_REGISTER_FAN_SPEED) == 3
+
+
+@pytest.mark.parametrize(("x", "expected"), [(0, 0), (35, 959), (100, 2668), (120, 2668)])
+def test_interpolate(x: int, expected: int) -> None:
+    """Values between points lie on the line through them; past the last point the last value holds."""
+    assert mock_airfi.interpolate(mock_airfi.SUPPLY_FAN_RPM_BY_CONTROL, x) == expected

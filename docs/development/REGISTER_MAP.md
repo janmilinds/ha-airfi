@@ -68,7 +68,7 @@ The integration refuses software 3.2.0.
 | `3x00021`      | Supply fan speed                         |         | rpm            | [^rpm]                                                                                                                                                      | 3.0   |
 | `3x00022`      | Extract fan speed                        |         | rpm            | [^rpm]                                                                                                                                                      | 3.0   |
 | `3x00023`      | Measured humidity                        | 25–100  | %RH            | internal sensor                                                                                                                                             | 2.0   |
-| `3x00024`      | Fan speed                                | 0–5     |                |                                                                                                                                                             | 2.0   |
+| `3x00024`      | Fan speed                                | 0–5     |                | [^fan-speed]                                                                                                                                                | 2.0   |
 | `3x00025`      | Forced control                           | 0–3     |                | values unknown                                                                                                                                              | 2.0   |
 | `3x00026`      | Direct control on / off                  | 0–1     |                |                                                                                                                                                             | 2.0   |
 | `3x00027`      | Direct control                           | 0–100   | %              | Model 250: at most 75 %                                                                                                                                     | 2.0   |
@@ -184,7 +184,9 @@ and readings from a unit.
 
 [^no-sensor]: About −60 to −63 °C (64906–64936) when no sensor is fitted; `3x00009` reads 0 instead on some software.
 
-[^fan-percent]: The control percentage the unit commands, equal to the fan's speed setting (`4x00035`–`44`); 0 at speed 0. Filled from map 2.4 on; reads 0 on 2.1.
+[^fan-percent]: The control percentage the unit commands, equal to the fan's speed setting (`4x00035`–`44`), raised by a running boost; 0 at speed 0. Filled from map 2.4 on; reads 0 on 2.1.
+
+[^fan-speed]: The speed step the unit runs at: 1 in away mode, when `4x00001` also reads 1 and `4x00002` and `3x00025` read 2; a running boost leaves it at the selected step. Seen on software 4.3.3.
 
 [^rpm]: Reads 0 on software 3.4.0 and older. About 600 rpm at the lowest speed setting, about 2 700 rpm at 100 %, 0 when stopped.
 

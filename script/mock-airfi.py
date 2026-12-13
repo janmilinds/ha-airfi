@@ -43,6 +43,11 @@ Behaviour
 - A boost (4x62) counts down once a minute, one minute at once when it starts; 0 stops it.
   The fan control % (3x11, 3x12) follows the speed and is raised by the boost speed
   (4x63, 50 %) unless either fan would go above 100 %, in which case the unit does not boost.
+- Away mode (4x12 = 1) runs speed 1 as the unit does: 4x01 reads 1 and 4x02 and 3x25 read 2,
+  and returning home (4x12 = 0) puts the previous speed back.
+- The fan speed 3x24 shows the speed the unit runs at; a boost leaves it at the selected speed.
+- The fan rpm (3x21, 3x22) follows each fan's control %, as measured on a unit.
+- Fan readings a register map does not fill yet read 0: control % before map 2.4, rpm before 3.0.
 - Announcements keep retrying after a send error (no route, VPN).
 - Stop with Ctrl+C.
 """
@@ -54,6 +59,7 @@ import contextlib
 from enum import Enum, auto
 import errno
 import ipaddress
+import itertools
 import logging
 from pathlib import Path
 import random
@@ -66,7 +72,11 @@ from typing import Self
 
 sys.path.insert(0, str(Path(__file__).parent / ".."))
 
-from custom_components.airfi_home.api.register_map import REGISTER_LENGTHS_BY_MAP_VERSION
+from custom_components.airfi_home.api.register_map import (
+    INPUT_REGISTERS_FILLED_FROM_MAP,
+    REGISTER_LENGTHS_BY_MAP_VERSION,
+    MapVersion,
+)
 from custom_components.airfi_home.const import (
     AIRFI_MODELS,
     DEFAULT_MODBUS_ID,
@@ -79,6 +89,7 @@ from custom_components.airfi_home.const import (
 )
 from custom_components.airfi_home.number.temperature import ENTITY_DESCRIPTIONS as SETPOINT_DESCRIPTIONS
 from custom_components.airfi_home.sensor.register import ENTITY_DESCRIPTIONS as SENSOR_DESCRIPTIONS
+from custom_components.airfi_home.utils import version_tuple
 from custom_components.airfi_home.utils.boost import HOLDING_REGISTER_BOOST_SPEED, HOLDING_REGISTER_BOOST_TIME
 from custom_components.airfi_home.utils.discovery import get_model_name
 from custom_components.airfi_home.utils.fan import HOLDING_REGISTER_FAN_ACTIVE, HOLDING_REGISTER_FAN_SPEED
@@ -125,8 +136,15 @@ HOLDING_REGISTER_TARGET_TEMPERATURE = next(
 DRIFT_INTERVAL_SECONDS = 5.0
 BOOST_TICK_SECONDS = 60.0
 DEFAULT_BOOST_SPEED = 50
-INPUT_REGISTER_EXHAUST_FAN_CONTROL = 11
-INPUT_REGISTER_SUPPLY_FAN_CONTROL = 12
+INPUT_REGISTER_EXHAUST_FAN_CONTROL = SENSOR_ADDRESSES["extract_fan_output"]
+INPUT_REGISTER_SUPPLY_FAN_CONTROL = SENSOR_ADDRESSES["supply_fan_output"]
+INPUT_REGISTER_SUPPLY_FAN_RPM = SENSOR_ADDRESSES["supply_fan_rotation_speed"]
+INPUT_REGISTER_EXHAUST_FAN_RPM = SENSOR_ADDRESSES["extract_fan_rotation_speed"]
+INPUT_REGISTER_FAN_SPEED = SENSOR_ADDRESSES["ventilation_speed"]
+INPUT_REGISTER_FORCED_CONTROL = 25
+HOLDING_REGISTER_FORCED_CONTROL = 2
+FORCED_CONTROL_AWAY = 2
+AWAY_SPEED = 1
 FAN_CONTROL_BY_SPEED: dict[int, tuple[int, int]] = {
     1: (27, 30),
     2: (35, 40),
@@ -135,18 +153,36 @@ FAN_CONTROL_BY_SPEED: dict[int, tuple[int, int]] = {
     5: (88, 100),
 }
 """Exhaust and supply fan control % per speed step, as measured on a Model 60 (fw 381, map 3.0)."""
+SUPPLY_FAN_RPM_BY_CONTROL: tuple[tuple[int, int], ...] = (
+    (0, 0),
+    (30, 779),
+    (40, 1139),
+    (63, 2068),
+    (75, 2458),
+    (83, 2608),
+    (100, 2668),
+)
+EXHAUST_FAN_RPM_BY_CONTROL: tuple[tuple[int, int], ...] = (
+    (0, 0),
+    (27, 599),
+    (35, 929),
+    (55, 1679),
+    (66, 2098),
+    (73, 2278),
+    (88, 2488),
+)
+"""Fan rpm at a control %, as measured on a Model 60 R (fw 4.3.3, map 3.6) at each speed and in a boost."""
 ANNOUNCE_INTERVAL_SECONDS = 2.0
 
-type Version = tuple[int, int, int]
 
-FIRMWARE_HIDING_INPUT_REGISTER_10: Version = (3, 2, 0)
-REGISTER_PROFILES: tuple[tuple[Version, tuple[int, int]], ...] = (
+FIRMWARE_HIDING_INPUT_REGISTER_10: MapVersion = (3, 2, 0)
+REGISTER_PROFILES: tuple[tuple[MapVersion, tuple[int, int]], ...] = (
     *REGISTER_LENGTHS_BY_MAP_VERSION,
     ((1, 5, 0), (31, 12)),
 )
 
 
-def parse_version(text: str) -> Version:
+def parse_version(text: str) -> MapVersion:
     """Parse a version such as 3.1.0."""
     parts = text.split(".")
     if len(parts) != 3 or not all(part.isdigit() for part in parts):
@@ -185,13 +221,13 @@ class Silence(Enum):
     CLOSE_LATER = auto()
 
 
-def version_to_register(version: Version) -> int:
+def version_to_register(version: MapVersion) -> int:
     """Encode a version the way the unit reports it: 3.1.0 is 310."""
     major, minor, patch = version
     return major * 100 + minor * 10 + patch
 
 
-def register_counts(map_version: Version) -> tuple[int, int]:
+def register_counts(map_version: MapVersion) -> tuple[int, int]:
     """Return the (input, holding) register counts for a register map version."""
     for version, counts in REGISTER_PROFILES:
         if map_version >= version:
@@ -199,12 +235,20 @@ def register_counts(map_version: Version) -> tuple[int, int]:
     return REGISTER_PROFILES[-1][1]
 
 
+def interpolate(points: tuple[tuple[int, int], ...], x: int) -> int:
+    """Return the value at x on a line through the points, held at the last point beyond it."""
+    for (x0, y0), (x1, y1) in itertools.pairwise(points):
+        if x <= x1:
+            return round(y0 + (y1 - y0) * (x - x0) / (x1 - x0))
+    return points[-1][1]
+
+
 def _set(values: list[int], register: int, value: int) -> None:
     if register <= len(values):
         values[register - 1] = value
 
 
-def build_input_registers(*, firmware: Version, map_version: Version) -> list[int]:
+def build_input_registers(*, firmware: MapVersion, map_version: MapVersion) -> list[int]:
     """Build input registers with versions and plausible sensor values (temperatures in tenths of °C)."""
     values = [0] * register_counts(map_version)[0]
     _set(values, 1, HARDWARE_VERSION)
@@ -215,7 +259,7 @@ def build_input_registers(*, firmware: Version, map_version: Version) -> list[in
     return values
 
 
-def build_holding_registers(*, map_version: Version) -> list[int]:
+def build_holding_registers(*, map_version: MapVersion) -> list[int]:
     """Build holding registers: speed 3, at home, supply air setpoint 20 °C, minimum temperature 15 °C, boost 50 %."""
     values = [0] * register_counts(map_version)[1]
     _set(values, HOLDING_REGISTER_FAN_SPEED, 3)
@@ -244,6 +288,8 @@ class MockAirfiUnit:
         self.input_registers = input_registers
         self.holding_registers = holding_registers
         self.hidden_input_registers = hidden_input_registers
+        self.map_version = version_tuple(input_registers[2])
+        self._home_speed = self._holding(HOLDING_REGISTER_FAN_SPEED)
         self.unit_id = unit_id
         self._clock = clock
         self._last_drift = clock()
@@ -255,8 +301,8 @@ class MockAirfiUnit:
     def for_versions(
         cls,
         *,
-        firmware: Version,
-        map_version: Version,
+        firmware: MapVersion,
+        map_version: MapVersion,
         unit_id: int = DEFAULT_MODBUS_ID,
         clock: Callable[[], float] = time.monotonic,
     ) -> Self:
@@ -317,9 +363,23 @@ class MockAirfiUnit:
             # The unit counts a new boost down by one minute at once, then once a minute.
             value -= 1
             self._last_boost_tick = self._clock()
+        if address == HOLDING_REGISTER_FAN_ACTIVE:
+            self._switch_away(away=value == 1)
         self.holding_registers[address - 1] = value
         self._update_fan_control()
         return True
+
+    def _switch_away(self, *, away: bool) -> None:
+        """Run speed 1 in away mode and put the previous speed back at home, as the unit does."""
+        if away == (self._holding(HOLDING_REGISTER_FAN_ACTIVE) == 1):
+            return
+        if away:
+            self._home_speed = self._holding(HOLDING_REGISTER_FAN_SPEED)
+            _set(self.holding_registers, HOLDING_REGISTER_FAN_SPEED, AWAY_SPEED)
+            _set(self.holding_registers, HOLDING_REGISTER_FORCED_CONTROL, FORCED_CONTROL_AWAY)
+        else:
+            _set(self.holding_registers, HOLDING_REGISTER_FAN_SPEED, self._home_speed)
+            _set(self.holding_registers, HOLDING_REGISTER_FORCED_CONTROL, 0)
 
     def _advance(self) -> None:
         """Bring the time-driven registers up to the clock."""
@@ -339,17 +399,25 @@ class MockAirfiUnit:
             self.holding_registers[HOLDING_REGISTER_BOOST_TIME - 1] = max(0, remaining - 1)
 
     def _update_fan_control(self) -> None:
-        """Show the fan control % of the current speed, raised by a running boost unless a fan would pass 100 %."""
-        away = self._holding(HOLDING_REGISTER_FAN_ACTIVE) == 1
-        speed = 1 if away else self._holding(HOLDING_REGISTER_FAN_SPEED)
+        """Show the speed, each fan's control % and rpm; a boost raises the fans unless one would pass 100 %."""
+        speed = self._holding(HOLDING_REGISTER_FAN_SPEED)
         exhaust, supply = FAN_CONTROL_BY_SPEED.get(speed, (0, 0))
         if self._holding(HOLDING_REGISTER_BOOST_TIME) > 0:
             factor = 1 + self._holding(HOLDING_REGISTER_BOOST_SPEED) / 100
             boosted = (int(exhaust * factor), int(supply * factor))
             if max(boosted) <= 100:
                 exhaust, supply = boosted
-        _set(self.input_registers, INPUT_REGISTER_EXHAUST_FAN_CONTROL, exhaust)
-        _set(self.input_registers, INPUT_REGISTER_SUPPLY_FAN_CONTROL, supply)
+        _set(self.input_registers, INPUT_REGISTER_FAN_SPEED, speed)
+        _set(self.input_registers, INPUT_REGISTER_FORCED_CONTROL, self._holding(HOLDING_REGISTER_FORCED_CONTROL))
+        self._set_fan_reading(INPUT_REGISTER_EXHAUST_FAN_CONTROL, exhaust)
+        self._set_fan_reading(INPUT_REGISTER_SUPPLY_FAN_CONTROL, supply)
+        self._set_fan_reading(INPUT_REGISTER_EXHAUST_FAN_RPM, interpolate(EXHAUST_FAN_RPM_BY_CONTROL, exhaust))
+        self._set_fan_reading(INPUT_REGISTER_SUPPLY_FAN_RPM, interpolate(SUPPLY_FAN_RPM_BY_CONTROL, supply))
+
+    def _set_fan_reading(self, register: int, value: int) -> None:
+        """Set a fan reading, or 0 on a register map that does not fill it yet."""
+        min_map = INPUT_REGISTERS_FILLED_FROM_MAP.get(register)
+        _set(self.input_registers, register, 0 if min_map is not None and self.map_version < min_map else value)
 
     def _holding(self, register: int) -> int:
         return self.holding_registers[register - 1] if register <= len(self.holding_registers) else 0

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from custom_components.airfi_home.entity import AirfiEntity
 from custom_components.airfi_home.entity_utils.registers import AirfiRegisterDescription, RegisterType, signed_tenths
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription, SensorStateClass
-from homeassistant.const import UnitOfRatio, UnitOfTemperature
+from homeassistant.const import REVOLUTIONS_PER_MINUTE, UnitOfRatio, UnitOfTemperature
 from homeassistant.helpers.typing import StateType
 
 
@@ -27,6 +27,19 @@ def _temperature(key: str, address: int) -> AirfiSensorEntityDescription:
     )
 
 
+def _fan_reading(key: str, address: int, unit: str | None = None) -> AirfiSensorEntityDescription:
+    return AirfiSensorEntityDescription(
+        key=key,
+        translation_key=key,
+        register_type=RegisterType.INPUT,
+        address=address,
+        value_fn=int,
+        native_unit_of_measurement=unit,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+    )
+
+
 ENTITY_DESCRIPTIONS: tuple[AirfiSensorEntityDescription, ...] = (
     _temperature("outdoor_air_temperature", 4),
     _temperature("extract_air_temperature", 6),
@@ -43,6 +56,11 @@ ENTITY_DESCRIPTIONS: tuple[AirfiSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=0,
     ),
+    _fan_reading("ventilation_speed", 24),
+    _fan_reading("extract_fan_output", 11, UnitOfRatio.PERCENTAGE),
+    _fan_reading("supply_fan_output", 12, UnitOfRatio.PERCENTAGE),
+    _fan_reading("supply_fan_rotation_speed", 21, REVOLUTIONS_PER_MINUTE),
+    _fan_reading("extract_fan_rotation_speed", 22, REVOLUTIONS_PER_MINUTE),
 )
 
 

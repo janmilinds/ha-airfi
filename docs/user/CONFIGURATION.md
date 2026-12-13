@@ -94,15 +94,24 @@ actions:
 
 ### Sensors
 
-| Entity                | Device Class | Unit | State Class | Description                          |
-| --------------------- | ------------ | ---- | ----------- | ------------------------------------ |
-| **Supply air**        | temperature  | °C   | measurement | Air temperature after heat exchanger |
-| **Extract air**       | temperature  | °C   | measurement | Air drawn from rooms                 |
-| **Outdoor air**       | temperature  | °C   | measurement | Outside air intake                   |
-| **Exhaust air**       | temperature  | °C   | measurement | Air exhausted outside                |
-| **Relative humidity** | humidity     | %    | measurement | Relative humidity                    |
+| Entity                                                        | Device Class | Unit | State Class | Description                                                 |
+| ------------------------------------------------------------- | ------------ | ---- | ----------- | ----------------------------------------------------------- |
+| **Supply air**                                                | temperature  | °C   | measurement | Air temperature after heat exchanger                        |
+| **Extract air**                                               | temperature  | °C   | measurement | Air drawn from rooms                                        |
+| **Outdoor air**                                               | temperature  | °C   | measurement | Outside air intake                                          |
+| **Exhaust air**                                               | temperature  | °C   | measurement | Air exhausted outside                                       |
+| **Relative humidity**                                         | humidity     | %    | measurement | Relative humidity                                           |
+| **Ventilation speed**                                         | —            | —    | measurement | The speed 0–5 the unit reports                              |
+| **Supply fan output**, **Extract fan output**                 | —            | %    | measurement | How hard the unit drives the fan; register map 2.4 or newer |
+| **Supply fan rotation speed**, **Extract fan rotation speed** | —            | rpm  | measurement | How fast the fan turns; register map 3.0 or newer           |
 
 All sensors report `measurement` state class, making them suitable for long-term statistics in Home Assistant.
+
+**Ventilation speed:** in away mode it shows 1, the speed the unit runs at. A boost leaves it at the selected speed; the fan output and rotation speed show the boost.
+
+**Output and rotation speed:** the output is the percentage the unit drives the fan at, which follows the fan settings of the current speed. The rotation speed is what the fan actually does. A fan that does not turn while its output is above 0 % points to a fault. While the fans are stopped, both show 0.
+
+**Which unit shows which fan sensor:** before register map 2.4, the unit reports no fan output, and before map 3.0 it reports 0 rpm while the fans run. The integration creates these sensors only on a map that fills them, so an older unit does not show values that look like a stopped fan. The **Modbus register version** diagnostic sensor shows the map.
 
 ### Diagnostic Entities (Disabled by Default)
 
@@ -300,7 +309,7 @@ The integration supports all Airfi ventilation unit models whose software has Mo
 
 The integration reads the ventilation unit's values over Modbus TCP every 10 seconds. The interval is fixed and cannot be changed. Each update reads:
 
-- **Input registers** — Sensor values (temperatures, humidity, device status)
+- **Input registers** — Sensor values (temperatures, humidity, ventilation speed and fan readings, device status)
 - **Holding registers** — Configuration state (fan speed, operating mode)
 
 All entity states are updated together in a single update. Each update opens a Modbus TCP connection, reads all registers and closes the connection, so the Airfi app or a building automation system can connect to the unit between updates. An update and a change made in Home Assistant are never sent to the unit at the same time; one waits for the other to finish.

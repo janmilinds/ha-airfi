@@ -25,18 +25,18 @@ class AirfiRegisterDescription[ValueT]:
     value_fn: Callable[[int], ValueT]
 
     def raw_value(self, data: AirfiDeviceData) -> int | None:
-        """Return the register as the unit reported it, or None when the poll did not reach it."""
+        """Return the register as the unit reported it, or None when the unit does not report it."""
         if self.register_type is RegisterType.INPUT:
             return data.input_register(self.address)
         return data.holding_register(self.address)
 
     def value(self, data: AirfiDeviceData) -> ValueT | None:
-        """Return the entity's value from the register, or None when the poll did not reach it."""
+        """Return the entity's value from the register, or None when the unit does not report it."""
         raw = self.raw_value(data)
         return None if raw is None else self.value_fn(raw)
 
     def is_read(self, data: AirfiDeviceData) -> bool:
-        """Return whether the poll reaches the register, which decides whether the entity is created at all."""
+        """Return whether the unit reports the register, which decides whether the entity is created at all."""
         return self.raw_value(data) is not None
 
 

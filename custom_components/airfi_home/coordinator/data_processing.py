@@ -3,6 +3,9 @@
 from dataclasses import dataclass
 from typing import Any
 
+from custom_components.airfi_home.api.register_map import INPUT_REGISTERS_FILLED_FROM_MAP, MapVersion
+from custom_components.airfi_home.utils import version_tuple
+
 
 @dataclass(frozen=True, slots=True)
 class AirfiDeviceData:
@@ -13,8 +16,16 @@ class AirfiDeviceData:
     holding_registers: list[int]
     input_registers: list[int]
 
+    @property
+    def map_version(self) -> MapVersion:
+        """Return the register map version from 3x00003, as a tuple that compares in version order."""
+        return version_tuple(_register(self.input_registers, 3) or 0)
+
     def input_register(self, address: int) -> int | None:
-        """Return input register 3x<address>, or None when the poll did not reach it."""
+        """Return input register 3x<address>, or None when the poll did not reach it or the map leaves it at 0."""
+        filled_from = INPUT_REGISTERS_FILLED_FROM_MAP.get(address)
+        if filled_from is not None and self.map_version < filled_from:
+            return None
         return _register(self.input_registers, address)
 
     def holding_register(self, address: int) -> int | None:

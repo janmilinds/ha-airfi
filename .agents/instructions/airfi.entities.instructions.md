@@ -36,7 +36,16 @@ both), so map names are not entity names. In every language:
   key; those words mark entities that write.
 - ✅ A writable entity whose quantity also has a reading says it is set: "setting" in its name and a `_setting` key,
   or "direct control" and a `direct_control` key for the fans' direct control registers.
-- ❌ A read-back register that only repeats a writable register's value gets no entity; the writable entity already
-  shows it.
+- ❌ A read-back register that only repeats a writable register's value gets no entity when the writable entity
+  already shows that value. The ventilation speed sensor (3x24, equal to 4x01) stays: the fan shows off in away mode
+  and its speed only as an attribute, with no history or statistics.
 - ✅ Unqualified "speed" is the ventilation's level 0–5. Fan revolutions are "rotation speed" (rpm); a fan's
   percentage is "output" when read, "at speed _n_" or "direct control" when set.
+
+## Fan readings are primary
+
+- ✅ Readings of what the fans do — the ventilation speed, a fan's output and rotation speed — carry no entity
+  category: moving air is the unit's job, and Home Assistant's own ventilation integrations treat them the same way.
+- ✅ A register the unit answers on older maps but fills only from a later one goes into
+  `INPUT_REGISTERS_FILLED_FROM_MAP` (`api/register_map.py`): no entity shows a value the unit does not mean, and code
+  that decides on it gets `None` instead of a misleading 0.
