@@ -1,13 +1,16 @@
 ---
 name: "Airfi Entities"
-description: "Which entities may stop the ventilation, and which never may"
-applyTo: "custom_components/airfi_home/fan/**, custom_components/airfi_home/number/**, custom_components/airfi_home/select/**, custom_components/airfi_home/switch/**, custom_components/airfi_home/button/**"
+description: "Which entities may stop the ventilation, and how readings and settings are named apart"
+applyTo: "custom_components/airfi_home/fan/**, custom_components/airfi_home/number/**, custom_components/airfi_home/select/**, custom_components/airfi_home/switch/**, custom_components/airfi_home/button/**, custom_components/airfi_home/sensor/**, custom_components/airfi_home/binary_sensor/**, custom_components/airfi_home/translations/**"
 paths:
   - "custom_components/airfi_home/fan/**"
   - "custom_components/airfi_home/number/**"
   - "custom_components/airfi_home/select/**"
   - "custom_components/airfi_home/switch/**"
   - "custom_components/airfi_home/button/**"
+  - "custom_components/airfi_home/sensor/**"
+  - "custom_components/airfi_home/binary_sensor/**"
+  - "custom_components/airfi_home/translations/**"
 ---
 
 # Airfi Entity Instructions
@@ -23,3 +26,17 @@ paths:
   is its own, explicitly named control.
 
 Source: docs/development/decisions/20261125-ventilation-never-off.md
+
+## Readings and settings are named apart
+
+The register map reuses one name for a value the unit reports and a value written to it ("Supply fan control" is
+both), so map names are not entity names. In every language:
+
+- ❌ A reading — a sensor or binary sensor — never carries "control", "direct control" or "setting" in its name or
+  key; those words mark entities that write.
+- ✅ A writable entity whose quantity also has a reading says it is set: "setting" in its name and a `_setting` key,
+  or "direct control" and a `direct_control` key for the fans' direct control registers.
+- ❌ A read-back register that only repeats a writable register's value gets no entity; the writable entity already
+  shows it.
+- ✅ Unqualified "speed" is the ventilation's level 0–5. Fan revolutions are "rotation speed" (rpm); a fan's
+  percentage is "output" when read, "at speed _n_" or "direct control" when set.
