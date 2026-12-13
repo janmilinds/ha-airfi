@@ -17,7 +17,7 @@ custom_components/airfi_home/
 ├── api/                     # Modbus TCP communication
 │   ├── __init__.py          # Exports AirfiApiClient, exceptions
 │   ├── client.py            # Modbus TCP client (pymodbus)
-│   └── register_map.py      # Register counts per register map version
+│   └── register_map.py      # Register counts per map version, registers filled only from a later map
 ├── config_flow_handler/     # Config flow implementation
 │   ├── __init__.py          # Package exports
 │   ├── config_flow.py       # Main flow (user, discovery, reconfigure)
@@ -77,7 +77,10 @@ custom_components/airfi_home/
 An entity backed by one register describes it in its `EntityDescription` through the
 `AirfiRegisterDescription` mixin in `entity_utils/registers.py`: the register type, its address and a
 `value_fn` that turns the raw value into the entity's value. A platform creates such an entity only when
-the unit's register map reaches its register, so adding one is a description entry. The fan, the boost
+the unit reports its register, so adding one is a description entry. A register that older maps answer but
+leave at 0 is also listed in `INPUT_REGISTERS_FILLED_FROM_MAP` in `api/register_map.py`, with the first map that
+fills it; below that map `AirfiDeviceData.input_register()` returns None, so neither an entity nor coordinator
+logic sees the 0. The fan, the boost
 entities and the supply air setpoint's write keep their own logic and read registers through
 `AirfiDeviceData.holding_register()`.
 
