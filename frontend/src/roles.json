@@ -7,5 +7,6 @@
   "ventilationSpeed": ["sensor", "ventilation_speed"],
   "ventilationRunning": ["binary_sensor", "ventilation_running"],
   "emergencyStop": ["binary_sensor", "emergency_stop"],
-  "fanFault": ["binary_sensor", "fan_fault"]
+  "supplyFanFault": ["binary_sensor", "error_e3"],
+  "extractFanFault": ["binary_sensor", "error_e4"]
 }
