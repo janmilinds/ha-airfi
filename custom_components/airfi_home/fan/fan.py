@@ -89,6 +89,8 @@ class AirfiFan(FanEntity, AirfiEntity):
             return
         await self.coordinator.async_set_holding_register(HOLDING_REGISTER_FAN_ACTIVE, 0)
         self._optimistic_is_on = True
+        if self._optimistic_percentage == 0:
+            self._optimistic_percentage = None
         self.async_write_ha_state()
         await self.coordinator.async_request_refresh()
 

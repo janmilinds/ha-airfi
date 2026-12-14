@@ -229,3 +229,26 @@ async def test_fan_percentage_returns_optimistic_and_cleared() -> None:
     assert entity._optimistic_percentage is None  # noqa: SLF001
     # Device speed 5 maps to 100%
     assert entity.percentage == 100
+
+
+@pytest.mark.unit
+async def test_fan_turned_back_on_before_a_refresh_shows_its_speed() -> None:
+    """Away mode switched on and off again between two polls leaves the fan at the unit's speed, not at 0 %."""
+    entity = _build_fan([3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+
+    await entity.async_turn_off()
+    assert (entity.is_on, entity.percentage) == (False, 0)
+    await entity.async_turn_on()
+
+    assert (entity.is_on, entity.percentage) == (True, 60)
+
+
+@pytest.mark.unit
+async def test_fan_turned_on_keeps_a_speed_set_before_a_refresh() -> None:
+    """Turning on a running fan does not put back the speed of the last poll."""
+    entity = _build_fan([3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+
+    await entity.async_set_percentage(100)
+    await entity.async_turn_on()
+
+    assert (entity.is_on, entity.percentage) == (True, 100)
