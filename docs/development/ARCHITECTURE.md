@@ -133,12 +133,14 @@ Handles all communication with the Airfi ventilation unit via Modbus TCP. Implem
 
 - pymodbus's asyncio client, one connection per poll or write, never two to the same address at once (a lock keyed
   by the address, shared with the config flow's and repair flow's connection checks)
-- One more attempt for a poll or a write whose connection is lost, `RETRY_DELAY_SECONDS` later: the unit serves one
-  Modbus client at a time, and a new one ends the older one's connection. The delay is at least a second because Home
-  Assistant plans the next poll from the whole second in which the last one ended, so only a later second ends an
-  overlap that would otherwise repeat on every poll. A lost connection ends the exchange at once, without pymodbus's
-  own timeouts and retries. The version lookup at setup and the connection checks do not get another attempt; Home
-  Assistant or the user repeats those. Nor does a request that waited too long for the address lock
+- One more attempt for a poll or a write that could not connect, lost its connection or got no response,
+  `RETRY_DELAY_SECONDS` after the first one failed: the unit serves one Modbus client at a time, and a new one takes
+  the older one's place. The delay is at least a second because Home Assistant plans the next poll from the whole
+  second in which the last one ended, so only a later second ends an overlap that would otherwise repeat on every
+  poll. A closed connection fails the attempt at once; on one that stays open without a response, pymodbus's own
+  timeouts and retries run first, about 8 seconds. The version lookup at setup and the connection checks do not get
+  another attempt, since Home Assistant or the user repeats those, and neither does a request that waited too long for
+  the address lock
 - Modbus register reading (holding registers for config, input registers for sensors)
 - Modbus register writing (fan speed, settings)
 - Connection management and error translation to custom exceptions

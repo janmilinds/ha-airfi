@@ -114,7 +114,7 @@ class AirfiApiClient:
         self._register_lengths = (input_register_length, holding_register_length)
 
     async def async_get_data(self) -> dict[str, Any]:
-        """Read every holding and input register of the unit over one connection, again if that connection is lost.
+        """Read every holding and input register of the unit over one connection, with a second attempt.
 
         Raises:
             AirfiApiClientError: If the register profile was never set.
@@ -146,7 +146,7 @@ class AirfiApiClient:
         }
 
     async def async_write_holding_register(self, address: int, value: int) -> None:
-        """Write a single Airfi holding register over Modbus TCP, again if the connection is lost.
+        """Write a single Airfi holding register over Modbus TCP, with a second attempt.
 
         Args:
             address: 1-based Modbus holding register address (e.g. 1 for 4x00001).
@@ -170,7 +170,7 @@ class AirfiApiClient:
         await self._async_with_retry(_write)
 
     async def _async_with_retry[T](self, exchange: Callable[[], Awaitable[T]]) -> T:
-        """Run an exchange with the unit, and once more after a delay if its connection was lost.
+        """Run an exchange with the unit, and once more after a delay if it could not connect or got no response.
 
         The unit serves one Modbus client at a time, so another client that connects can end an exchange midway. The
         address is free during the delay. A request that never got its turn is not tried again.

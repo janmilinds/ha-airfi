@@ -1,6 +1,6 @@
 ---
 name: "Airfi Network Access"
-description: "What the integration may contact beyond the unit, and what a failed firmware check may affect"
+description: "What the integration may contact beyond the unit, what a failed firmware check may affect, and the Modbus retry"
 applyTo: "custom_components/airfi_home/**"
 paths:
   - "custom_components/airfi_home/**"
@@ -19,3 +19,11 @@ Readings and commands go to the unit over the local network. The daily firmware 
   raises no repair issue.
 
 Source: docs/development/decisions/20261214-firmware-check-on-by-default.md
+
+## Modbus connection to the unit
+
+- ✅ `AirfiApiClient` tries a poll and a write a second time. This departs from `haci.coordinator`'s "do not implement
+  retry logic in the client" on purpose: the unit serves one Modbus client at a time, and the coordinator's next poll
+  would meet another client's at the same moment again.
+- ❌ Do not move the retry into the coordinator, which would leave writes out, or shorten `RETRY_DELAY_SECONDS` below 1.
+- ❌ Do not retry the version lookup or the connection checks; Home Assistant or the user repeats those.

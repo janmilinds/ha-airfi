@@ -383,7 +383,7 @@ The integration reads the ventilation unit's values over Modbus TCP every 10 sec
 
 All entity states are updated together in a single update. Each update opens a Modbus TCP connection, reads all registers and closes the connection. An update and a change made in Home Assistant are never sent to the unit at the same time; one waits for the other to finish.
 
-**Other systems that use Modbus:** the unit serves one Modbus TCP connection at a time, and a new connection replaces the older one. A building automation system, or another program that reads the unit over Modbus TCP, can connect between the updates. If it connects during an update or a change, the integration tries once more after a second. A system that keeps its connection open loses it at the next update from Home Assistant and has to reconnect.
+**Other systems that use Modbus:** the unit serves one Modbus TCP connection at a time, and a new connection replaces the older one. A building automation system, or another program that reads the unit over Modbus TCP, can connect between the updates. If the two connect at the same moment, either one can be interrupted. The integration then tries once more, usually after a second; if the unit leaves the interrupted request without a response, it can take about 10 seconds. A system that keeps its connection open loses it at the next update from Home Assistant and has to reconnect.
 
 **Updating on your own schedule:** turn off the automatic updates and update the values from an automation instead.
 
