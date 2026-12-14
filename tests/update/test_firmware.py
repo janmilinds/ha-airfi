@@ -312,7 +312,9 @@ async def _release_notes(hass: HomeAssistant, hass_ws_client: WebSocketGenerator
     await client.send_json_auto_id({"type": "update/release_notes", "entity_id": ENTITY_ID})
     response = await client.receive_json()
     assert response["success"]
-    return response["result"]
+    result = response["result"]
+    # Home Assistant 2026.12 wraps the text in a dictionary; earlier versions return it as it is.
+    return result["release_notes"] if isinstance(result, dict) else result
 
 
 @pytest.mark.integration
