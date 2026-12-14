@@ -5,7 +5,7 @@ from collections.abc import AsyncGenerator, Awaitable, Callable
 import socket
 import struct
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, call
+from unittest.mock import ANY, AsyncMock, MagicMock, call
 import weakref
 
 from pymodbus.client import AsyncModbusTcpClient
@@ -143,7 +143,9 @@ async def test_requests_go_to_the_clients_address_and_modbus_id(unit: SimpleName
     await client.async_get_lookup_registers()
     await client.async_write_holding_register(address=1, value=3)
 
-    unit.factory.assert_called_with("192.168.1.10", port=502, timeout=2.0, retries=0, reconnect_delay=0)
+    unit.factory.assert_called_with(
+        "192.168.1.10", port=502, timeout=2.0, retries=0, reconnect_delay=0, trace_connect=ANY
+    )
     unit.connection.read_input_registers.assert_awaited_once_with(1, count=3, device_id=5)
     unit.connection.write_register.assert_awaited_once_with(1, 3, device_id=5)
 
@@ -353,7 +355,7 @@ async def test_another_request_can_use_the_unit_before_the_second_attempt(
 
     await _client().async_get_lookup_registers()
 
-    unit.connection.connect.assert_awaited()
+    assert unit.connection.connect.await_count == 2
     unit.connection.write_register.assert_not_awaited()
     await write
     unit.connection.write_register.assert_awaited_once_with(12, 0, device_id=1)
@@ -454,7 +456,6 @@ async def test_request_cancelled_while_waiting_for_the_unit_never_reaches_it(uni
 
 
 @pytest.mark.unit
-@pytest.mark.usefixtures("immediate_retry")
 async def test_request_held_up_too_long_by_another_connection_is_never_sent(
     unit: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -465,7 +466,8 @@ async def test_request_held_up_too_long_by_another_connection_is_never_sent(
     await asyncio.sleep(0)
 
     with pytest.raises(AirfiApiClientConnectionError, match="held the device") as exc_info:
-        await _client().async_write_holding_register(address=12, value=2)
+        async with asyncio.timeout(0.5):
+            await _client().async_write_holding_register(address=12, value=2)
     release.set()
     await write
 
@@ -535,9 +537,9 @@ async def test_real_server_silent_towards_another_modbus_id_is_no_response(modbu
 
 
 @pytest.mark.unit
-@pytest.mark.usefixtures("socket_enabled", "immediate_retry")
+@pytest.mark.usefixtures("socket_enabled")
 async def test_poll_dropped_by_another_client_succeeds_on_the_second_attempt(modbus_server: SimpleNamespace) -> None:
-    """A poll whose connection the server drops for another client's still reads every register."""
+    """A poll whose connection the server drops for another client's is read again without waiting for a timeout."""
 
     async def _another_client_reads() -> None:
         modbus_server.before_response.side_effect = None
@@ -547,10 +549,11 @@ async def test_poll_dropped_by_another_client_succeeds_on_the_second_attempt(mod
         other.close()
 
     modbus_server.before_response.side_effect = _another_client_reads
-    client = AirfiApiClient(host="127.0.0.1", port=modbus_server.port, timeout_seconds=0.5, retries=0)
+    client = AirfiApiClient(host="127.0.0.1", port=modbus_server.port, timeout_seconds=10)
     client.set_register_profile(input_register_length=42, holding_register_length=59)
 
-    data = await client.async_get_data()
+    async with asyncio.timeout(5):
+        data = await client.async_get_data()
 
     assert (data["holding_registers"], data["input_registers"]) == (HOLDING, INPUTS)
     # The request that was cut off, the other client's, and the four of the second attempt.
