@@ -179,6 +179,12 @@ def modbus_unit() -> Generator[SimpleNamespace]:
 
 
 @pytest.fixture
+def immediate_retry(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Send a lost write again without the delay."""
+    monkeypatch.setattr("custom_components.airfi_home.api.client.WRITE_RETRY_DELAY_SECONDS", 0)
+
+
+@pytest.fixture
 async def init_integration(
     hass: HomeAssistant,
     mock_api: SimpleNamespace,

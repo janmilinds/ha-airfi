@@ -5,9 +5,10 @@ from collections.abc import AsyncGenerator, Awaitable, Callable
 import socket
 import struct
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, call
+from unittest.mock import ANY, AsyncMock, MagicMock, call
 import weakref
 
+from pymodbus.client import AsyncModbusTcpClient
 from pymodbus.exceptions import ConnectionException, ModbusIOException, ParameterException
 import pytest
 
@@ -142,7 +143,9 @@ async def test_requests_go_to_the_clients_address_and_modbus_id(unit: SimpleName
     await client.async_get_lookup_registers()
     await client.async_write_holding_register(address=1, value=3)
 
-    unit.factory.assert_called_with("192.168.1.10", port=502, timeout=2.0, retries=0, reconnect_delay=0)
+    unit.factory.assert_called_with(
+        "192.168.1.10", port=502, timeout=2.0, retries=0, reconnect_delay=0, trace_connect=ANY
+    )
     unit.connection.read_input_registers.assert_awaited_once_with(1, count=3, device_id=5)
     unit.connection.write_register.assert_awaited_once_with(1, 3, device_id=5)
 
@@ -163,11 +166,13 @@ async def test_write_sends_the_register_and_value(unit: SimpleNamespace) -> None
 
 @pytest.mark.unit
 async def test_write_refused_by_the_unit_is_a_modbus_error(unit: SimpleNamespace) -> None:
-    """A Modbus exception response to a write is a protocol error, not an unreachable unit."""
+    """A Modbus exception response to a write is a protocol error, not an unreachable unit, and is not retried."""
     unit.connection.write_register.return_value = MagicMock(isError=MagicMock(return_value=True))
 
     with pytest.raises(AirfiApiClientModbusError, match="Modbus write error"):
         await _client().async_write_holding_register(address=1, value=3)
+
+    unit.connection.write_register.assert_awaited_once()
 
 
 # ---------------------------------------------------------------------------
@@ -179,12 +184,18 @@ REQUESTS = [
     pytest.param(_lookup, "read_input_registers", id="lookup"),
     pytest.param(_write, "write_register", id="write"),
 ]
+REQUESTS_AND_ATTEMPTS = [
+    pytest.param(_poll, "read_holding_registers", 1, id="poll"),
+    pytest.param(_lookup, "read_input_registers", 1, id="lookup"),
+    pytest.param(_write, "write_register", 2, id="write"),
+]
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize(("request_unit", "method"), REQUESTS)
+@pytest.mark.usefixtures("immediate_retry")
+@pytest.mark.parametrize(("request_unit", "method", "attempts"), REQUESTS_AND_ATTEMPTS)
 async def test_connection_that_does_not_open_is_unreachable(
-    unit: SimpleNamespace, request_unit: Request, method: str
+    unit: SimpleNamespace, request_unit: Request, method: str, attempts: int
 ) -> None:
     """A unit that does not take the connection is unreachable, and nothing is sent."""
     unit.connection.connect.return_value = False
@@ -194,20 +205,22 @@ async def test_connection_that_does_not_open_is_unreachable(
 
     assert not isinstance(exc_info.value, AirfiApiClientNoResponseError)
     getattr(unit.connection, method).assert_not_awaited()
-    unit.connection.close.assert_called_once()
+    assert unit.connection.connect.await_count == attempts
+    assert unit.connection.close.call_count == attempts
+
+
+LOST_CONNECTIONS = [
+    pytest.param(ModbusIOException("No response received after 3 retries"), id="timeout"),
+    pytest.param(ConnectionException("connection reset"), id="reset-by-unit"),
+]
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize(
-    "error",
-    [
-        pytest.param(ModbusIOException("No response received after 3 retries"), id="timeout"),
-        pytest.param(ConnectionException("connection reset"), id="reset-by-unit"),
-    ],
-)
-@pytest.mark.parametrize(("request_unit", "method"), REQUESTS)
+@pytest.mark.usefixtures("immediate_retry")
+@pytest.mark.parametrize("error", LOST_CONNECTIONS)
+@pytest.mark.parametrize(("request_unit", "method", "attempts"), REQUESTS_AND_ATTEMPTS)
 async def test_request_without_an_answer_is_no_response(
-    unit: SimpleNamespace, request_unit: Request, method: str, error: Exception
+    unit: SimpleNamespace, request_unit: Request, method: str, attempts: int, error: Exception
 ) -> None:
     """A unit that takes the connection but times out or resets it instead of answering does not answer."""
     getattr(unit.connection, method).side_effect = error
@@ -216,7 +229,8 @@ async def test_request_without_an_answer_is_no_response(
         await request_unit(_client())
 
     assert exc_info.value.__cause__ is error
-    unit.connection.close.assert_called_once()
+    assert getattr(unit.connection, method).await_count == attempts
+    assert unit.connection.close.call_count == attempts
 
 
 @pytest.mark.unit
@@ -224,11 +238,13 @@ async def test_request_without_an_answer_is_no_response(
 async def test_exchange_pymodbus_cannot_complete_is_a_modbus_error(
     unit: SimpleNamespace, request_unit: Request, method: str
 ) -> None:
-    """Any other pymodbus failure is a protocol error with the unit, which answered."""
+    """Any other pymodbus failure is a protocol error with the unit, which answered, and is not retried."""
     getattr(unit.connection, method).side_effect = ParameterException("bad frame")
 
     with pytest.raises(AirfiApiClientModbusError, match="bad frame"):
         await request_unit(_client())
+
+    unit.connection.connect.assert_awaited_once()
 
 
 @pytest.mark.unit
@@ -269,6 +285,74 @@ async def test_cancelled_request_stays_cancelled(unit: SimpleNamespace) -> None:
     with pytest.raises(asyncio.CancelledError):
         await request
     unit.connection.close.assert_called_once()
+
+
+# ---------------------------------------------------------------------------
+# A connection lost to another Modbus client
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.unit
+@pytest.mark.usefixtures("immediate_retry")
+@pytest.mark.parametrize("error", LOST_CONNECTIONS)
+async def test_write_that_loses_its_connection_is_sent_again(unit: SimpleNamespace, error: Exception) -> None:
+    """A change whose connection is lost reaches the unit on the second attempt."""
+    unit.connection.write_register.side_effect = [error, unit.connection.write_register.return_value]
+
+    await _client().async_write_holding_register(address=12, value=0)
+
+    assert unit.connection.write_register.await_args_list == [call(12, 0, device_id=1)] * 2
+
+
+@pytest.mark.unit
+async def test_second_attempt_starts_a_second_after_the_first(unit: SimpleNamespace) -> None:
+    """The other client gets a second to finish before the write takes the connection back."""
+    loop = asyncio.get_running_loop()
+    attempts: list[float] = []
+
+    async def _connect() -> bool:
+        attempts.append(loop.time())
+        return len(attempts) > 1
+
+    unit.connection.connect.side_effect = _connect
+
+    await _client().async_write_holding_register(address=12, value=0)
+
+    first, second = attempts
+    assert second - first >= 1
+
+
+@pytest.mark.unit
+async def test_another_request_can_use_the_unit_before_the_second_attempt(
+    unit: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A request waiting for its second attempt does not hold the unit's address."""
+    monkeypatch.setattr("custom_components.airfi_home.api.client.WRITE_RETRY_DELAY_SECONDS", 0.05)
+    unit.connection.connect.side_effect = [False, True, True]
+    write = asyncio.create_task(_client().async_write_holding_register(address=12, value=0))
+    await asyncio.sleep(0)
+
+    await _client().async_get_lookup_registers()
+
+    assert unit.connection.connect.await_count == 2
+    unit.connection.write_register.assert_not_awaited()
+    await write
+    unit.connection.write_register.assert_awaited_once_with(12, 0, device_id=1)
+
+
+@pytest.mark.unit
+async def test_write_cancelled_before_its_second_attempt_is_not_sent(unit: SimpleNamespace) -> None:
+    """A write given up while it waits for its second attempt is dropped."""
+    unit.connection.connect.side_effect = [False, True]
+    write = asyncio.create_task(_client().async_write_holding_register(address=12, value=0))
+    await asyncio.sleep(0)
+
+    write.cancel()
+
+    with pytest.raises(asyncio.CancelledError):
+        await write
+    unit.connection.connect.assert_awaited_once()
+    unit.connection.write_register.assert_not_awaited()
 
 
 # ---------------------------------------------------------------------------
@@ -361,7 +445,8 @@ async def test_request_held_up_too_long_by_another_connection_is_never_sent(
     await asyncio.sleep(0)
 
     with pytest.raises(AirfiApiClientConnectionError, match="held the device") as exc_info:
-        await _client().async_write_holding_register(address=12, value=2)
+        async with asyncio.timeout(0.5):
+            await _client().async_write_holding_register(address=12, value=2)
     release.set()
     await write
 
@@ -375,44 +460,103 @@ async def test_request_held_up_too_long_by_another_connection_is_never_sent(
 
 
 @pytest.fixture
-async def modbus_server() -> AsyncGenerator[int]:
-    """Serve input registers to Modbus ID 1 on a free loopback port, staying silent towards any other ID."""
+async def modbus_server() -> AsyncGenerator[SimpleNamespace]:
+    """
+    Serve registers to Modbus ID 1 on a free loopback `port`, staying silent towards any other ID, and record writes.
+
+    Like a real unit, it serves one client at a time: a new connection drops the older one. `before_response` is
+    awaited between each request and its response.
+    """
+    unit = SimpleNamespace(port=0, before_response=AsyncMock(), written=[])
+    registers = {3: HOLDING, 4: INPUTS}
+    current: asyncio.StreamWriter | None = None
 
     async def _serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        nonlocal current
+        if current is not None:
+            current.transport.abort()
+        current = writer
         try:
             while True:
                 transaction, _, length, device_id = struct.unpack(">HHHB", await reader.readexactly(7))
                 function, address, count = struct.unpack(">BHH", await reader.readexactly(length - 1))
                 if device_id != 1:
                     continue
-                payload = struct.pack(f">BB{count}H", function, 2 * count, *INPUTS[address - 1 : address - 1 + count])
+                await unit.before_response()
+                if function == 6:
+                    unit.written.append((address, count))
+                    payload = struct.pack(">BHH", function, address, count)
+                else:
+                    values = registers[function][address - 1 : address - 1 + count]
+                    payload = struct.pack(f">BB{count}H", function, 2 * count, *values)
                 writer.write(struct.pack(">HHHB", transaction, 0, len(payload) + 1, device_id) + payload)
                 await writer.drain()
-        except asyncio.IncompleteReadError:
+        except asyncio.IncompleteReadError, ConnectionResetError:
             writer.close()
 
     server = await asyncio.start_server(_serve, "127.0.0.1", 0)
     async with server:
-        yield server.sockets[0].getsockname()[1]
+        unit.port = server.sockets[0].getsockname()[1]
+        yield unit
 
 
 @pytest.mark.unit
 @pytest.mark.usefixtures("socket_enabled")
-async def test_reads_from_a_real_modbus_server(modbus_server: int) -> None:
+async def test_reads_from_a_real_modbus_server(modbus_server: SimpleNamespace) -> None:
     """pymodbus's async client reads the registers the server holds."""
-    client = AirfiApiClient(host="127.0.0.1", port=modbus_server, timeout_seconds=0.5, retries=0)
+    client = AirfiApiClient(host="127.0.0.1", port=modbus_server.port, timeout_seconds=0.5, retries=0)
 
     assert await client.async_get_lookup_registers() == INPUTS[:3]
 
 
 @pytest.mark.unit
 @pytest.mark.usefixtures("socket_enabled")
-async def test_real_server_silent_towards_another_modbus_id_is_no_response(modbus_server: int) -> None:
+async def test_real_server_silent_towards_another_modbus_id_is_no_response(modbus_server: SimpleNamespace) -> None:
     """A server that takes the connection but ignores the Modbus ID asked for does not answer."""
-    client = AirfiApiClient(host="127.0.0.1", port=modbus_server, timeout_seconds=0.1, unit_id=5, retries=0)
+    client = AirfiApiClient(host="127.0.0.1", port=modbus_server.port, timeout_seconds=0.1, unit_id=5, retries=0)
 
     with pytest.raises(AirfiApiClientNoResponseError):
         await client.async_get_lookup_registers()
+
+
+@pytest.fixture
+def interrupted_server(modbus_server: SimpleNamespace) -> SimpleNamespace:
+    """The server, whose first request is cut off by another client that connects and reads."""
+
+    async def _another_client_reads() -> None:
+        modbus_server.before_response.side_effect = None
+        other = AsyncModbusTcpClient("127.0.0.1", port=modbus_server.port, reconnect_delay=0)
+        assert await other.connect()
+        assert (await other.read_input_registers(1, count=1)).registers == INPUTS[:1]
+        other.close()
+
+    modbus_server.before_response.side_effect = _another_client_reads
+    return modbus_server
+
+
+@pytest.mark.unit
+@pytest.mark.usefixtures("socket_enabled")
+async def test_poll_dropped_by_another_client_fails_at_once(interrupted_server: SimpleNamespace) -> None:
+    """A poll whose connection the server drops for another client's does not wait for a timeout."""
+    client = AirfiApiClient(host="127.0.0.1", port=interrupted_server.port, timeout_seconds=10)
+
+    async with asyncio.timeout(5):
+        with pytest.raises(AirfiApiClientNoResponseError, match="closed the connection"):
+            await _poll(client)
+
+
+@pytest.mark.unit
+@pytest.mark.usefixtures("socket_enabled")
+async def test_write_dropped_by_another_client_reaches_the_unit(interrupted_server: SimpleNamespace) -> None:
+    """A write whose connection the server drops for another client's is sent again without waiting for a timeout."""
+    client = AirfiApiClient(host="127.0.0.1", port=interrupted_server.port, timeout_seconds=10)
+
+    async with asyncio.timeout(5):
+        await client.async_write_holding_register(address=12, value=1)
+
+    assert interrupted_server.written[-1] == (12, 1)
+    # The write that was cut off, the other client's read, and the second attempt.
+    assert interrupted_server.before_response.await_count == 3
 
 
 @pytest.mark.unit

@@ -3,6 +3,8 @@
 import asyncio
 import contextlib
 from datetime import timedelta
+from itertools import pairwise
+import math
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -19,6 +21,7 @@ from custom_components.airfi_home.const import (
     DOMAIN,
     ISSUE_DEVICE_UNREACHABLE,
     ISSUE_UNSUPPORTED_FIRMWARE,
+    POLL_RETRY_SECONDS,
     RECOVERY_ISSUE_SECONDS,
     UPDATE_INTERVAL,
 )
@@ -30,7 +33,7 @@ from homeassistant.components.homeassistant import SERVICE_UPDATE_ENTITY
 from homeassistant.components.number import ATTR_VALUE, DOMAIN as NUMBER_DOMAIN, SERVICE_SET_VALUE
 from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_OFF, SERVICE_TURN_ON
+from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_OFF, SERVICE_TURN_ON, STATE_UNAVAILABLE
 from homeassistant.core import DOMAIN as HOMEASSISTANT_DOMAIN, HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
@@ -332,6 +335,88 @@ async def test_device_shows_firmware_from_the_lookup_after_a_failed_poll(
     device = device_registry.async_get_device_by_identifier((DOMAIN, "12345678"), init_integration.entry_id)
     assert device is not None
     assert device.sw_version == "3.8.1"
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("error", "delay"),
+    [
+        pytest.param(AirfiApiClientConnectionError("connection reset"), timedelta(seconds=3), id="lost-connection"),
+        pytest.param(AirfiApiClientModbusError("illegal data address"), UPDATE_INTERVAL, id="modbus-error"),
+    ],
+)
+async def test_lost_connection_moves_the_next_poll_to_another_moment(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    init_integration: MockConfigEntry,
+    mock_api: SimpleNamespace,
+    error: AirfiApiClientError,
+    delay: timedelta,
+) -> None:
+    """A poll that lost its connection is repeated after 3 seconds, so it does not meet the same client again."""
+    mock_api.get_data.reset_mock()
+    mock_api.get_data.side_effect = [error, mock_api.get_data.return_value]
+
+    for step, polls, available in (
+        (UPDATE_INTERVAL, 1, False),
+        (delay - timedelta(seconds=2), 1, False),
+        (timedelta(seconds=2), 2, True),
+    ):
+        freezer.tick(step)
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert mock_api.get_data.await_count == polls
+        state = hass.states.get("fan.airfi_model_60_l_ventilation")
+        assert state is not None
+        assert (state.state != STATE_UNAVAILABLE) is available
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("results", "delays"),
+    [
+        pytest.param(["lost", "lost", "lost", "lost"], [3, 10, 3], id="outage"),
+        pytest.param(["modbus-error", "lost", "lost"], [10, 3], id="already-failing"),
+        pytest.param(["lost", "ok", "lost", "lost"], [3, 10, 3], id="second-collision"),
+    ],
+)
+async def test_polls_that_keep_losing_their_connection_alternate_between_two_delays(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    init_integration: MockConfigEntry,
+    mock_api: SimpleNamespace,
+    results: list[str],
+    delays: list[int],
+) -> None:
+    """Neither delay is repeated alone, so the polls cannot stay in step with another client from any starting state."""
+    outcomes = {
+        "ok": mock_api.get_data.return_value,
+        "lost": AirfiApiClientConnectionError("connection reset"),
+        "modbus-error": AirfiApiClientModbusError("illegal data address"),
+    }
+    mock_api.get_data.reset_mock()
+    mock_api.get_data.side_effect = [outcomes[result] for result in results]
+    polled_after: list[int] = []
+
+    for _ in range(int(UPDATE_INTERVAL.total_seconds()) + sum(delays) + 2):
+        polls = mock_api.get_data.await_count
+        freezer.tick(timedelta(seconds=1))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        polled_after.append(mock_api.get_data.await_count - polls)
+
+    assert mock_api.get_data.await_count == len(results)
+    moments = [second for second, polls in enumerate(polled_after) if polls]
+    # Home Assistant rounds to whole seconds of its own clock, so a delay can be a second off.
+    assert [later - earlier for earlier, later in pairwise(moments)] == [
+        pytest.approx(delay, abs=1) for delay in delays
+    ]
+
+
+@pytest.mark.unit
+def test_poll_delay_after_a_lost_connection_shares_no_factor_with_the_interval() -> None:
+    """Any other delay could keep the polls in step with another Modbus client's."""
+    assert math.gcd(POLL_RETRY_SECONDS, int(UPDATE_INTERVAL.total_seconds())) == 1
 
 
 @pytest.mark.unit

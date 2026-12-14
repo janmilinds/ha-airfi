@@ -22,6 +22,7 @@ from custom_components.airfi_home.const import (
     ISSUE_DEVICE_UNREACHABLE,
     ISSUE_UNSUPPORTED_FIRMWARE,
     LOGGER,
+    POLL_RETRY_SECONDS,
     RECOVERY_ISSUE_SECONDS,
 )
 from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData, parse_device_data
@@ -70,6 +71,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         self.hw_version: str = ""
         self._connection_lost_at: float | None = None
         self._issue_raised: bool = False
+        self._next_poll_moved: bool = False
 
     @property
     def _device_unreachable_issue_id(self) -> str:
@@ -147,8 +149,10 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
             Coordinator payload dict with parsed register data.
 
         Raises:
-            UpdateFailed: If Modbus communication fails.
+            UpdateFailed: If Modbus communication fails. Every other lost connection in a row, from the first, brings
+                the next poll forward.
         """
+        retry_after: int | None = None
         try:
             raw_data = await self.config_entry.runtime_data.client.async_get_data()
             self._async_on_connection_restored()
@@ -156,6 +160,9 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
             self._check_runtime_firmware(payload.firmware_version, payload.modbus_register_version)
         except AirfiApiClientError as exception:
             if isinstance(exception, AirfiApiClientConnectionError):
+                self._next_poll_moved = not self._next_poll_moved
+                if self._next_poll_moved:
+                    retry_after = POLL_RETRY_SECONDS
                 self._async_on_connection_lost()
                 log_connection_failure(exception, "data fetch")
             else:
@@ -168,6 +175,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
             raise UpdateFailed(
                 translation_domain=DOMAIN,
                 translation_key="update_failed",
+                retry_after=retry_after,
             ) from exception
         else:
             return payload
@@ -212,6 +220,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
 
         LOGGER.info("Device connection restored")
         self._connection_lost_at = None
+        self._next_poll_moved = False
 
         if self._issue_raised:
             self._issue_raised = False
