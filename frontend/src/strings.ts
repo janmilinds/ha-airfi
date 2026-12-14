@@ -9,6 +9,7 @@ interface Strings {
   fireplace: string;
   sauna: string;
   away: string;
+  stopped: string;
   boost: string;
   speedGroup: string;
   cardDescription: string;
@@ -17,6 +18,9 @@ interface Strings {
   boostMinutes: (minutes: number) => string;
   noBoost: string;
   noDevice: string;
+  updateAvailable: string;
+  allNotices: (count: number) => string;
+  closeNotices: string;
   editor: {
     device: string;
     name: string;
@@ -31,6 +35,8 @@ interface Strings {
     labels: string;
     show_name: string;
     show_status: string;
+    show_notices: string;
+    noticesHelper: string;
     readouts: string;
     readoutEntity: string;
     readoutName: string;
@@ -43,6 +49,7 @@ const en: Strings = {
   fireplace: "Fireplace",
   sauna: "Sauna",
   away: "Away",
+  stopped: "Stopped",
   boost: "Boost",
   speedGroup: "Speed",
   cardDescription: "Control the ventilation as on the device's own panel",
@@ -51,6 +58,9 @@ const en: Strings = {
   boostMinutes: (m) => `Boost for ${m} minutes`,
   noBoost: "This device does not support boost",
   noDevice: "Choose an Airfi device in the card settings",
+  updateAvailable: "Update available",
+  allNotices: (n) => `Show all ${n} notices`,
+  closeNotices: "Close the list",
   editor: {
     device: "Airfi device",
     name: "Name in the middle",
@@ -66,6 +76,8 @@ const en: Strings = {
     labels: "Button names",
     show_name: "Show the name",
     show_status: "Show the status",
+    show_notices: "Show notices",
+    noticesHelper: "The unit's faults, a filter change that is due and a new firmware, below the keys.",
     readouts: "States in the middle",
     readoutEntity: "Entity",
     readoutName: "Name",
@@ -80,6 +92,7 @@ const fi: Strings = {
   fireplace: "Takka",
   sauna: "Sauna",
   away: "Poissa",
+  stopped: "Pysäytetty",
   boost: "Tehostus",
   speedGroup: "Nopeus",
   cardDescription: "Ohjaa ilmanvaihtoa kuten laitteen omalla ohjauspaneelilla",
@@ -88,6 +101,9 @@ const fi: Strings = {
   boostMinutes: (m) => `Tehostus ${m} minuutiksi`,
   noBoost: "Tämä laite ei tue tehostusta",
   noDevice: "Valitse Airfi-laite kortin asetuksista",
+  updateAvailable: "Päivitys saatavilla",
+  allNotices: (n) => `Näytä kaikki ${n} ilmoitusta`,
+  closeNotices: "Sulje luettelo",
   editor: {
     device: "Airfi-laite",
     name: "Keskellä näkyvä nimi",
@@ -103,6 +119,8 @@ const fi: Strings = {
     labels: "Painikkeiden nimet",
     show_name: "Näytä nimi",
     show_status: "Näytä tila",
+    show_notices: "Näytä ilmoitukset",
+    noticesHelper: "Laitteen viat, suodattimien vaihtotarve ja uusi laiteohjelmisto painikkeiden alla.",
     readouts: "Keskellä näytettävät tilat",
     readoutEntity: "Entiteetti",
     readoutName: "Nimi",
@@ -115,6 +133,7 @@ const sv: Strings = {
   fireplace: "Eldstad",
   sauna: "Bastu",
   away: "Borta",
+  stopped: "Stoppad",
   boost: "Forcering",
   speedGroup: "Hastighet",
   cardDescription: "Styr ventilationen som från enhetens egen panel",
@@ -123,6 +142,9 @@ const sv: Strings = {
   boostMinutes: (m) => `Forcering i ${m} minuter`,
   noBoost: "Den här enheten stöder inte forcering",
   noDevice: "Välj en Airfi-enhet i kortets inställningar",
+  updateAvailable: "Uppdatering tillgänglig",
+  allNotices: (n) => `Visa alla ${n} aviseringar`,
+  closeNotices: "Stäng listan",
   editor: {
     device: "Airfi-enhet",
     name: "Namn i mitten",
@@ -138,6 +160,8 @@ const sv: Strings = {
     labels: "Knappnamn",
     show_name: "Visa namnet",
     show_status: "Visa statusen",
+    show_notices: "Visa aviseringar",
+    noticesHelper: "Enhetens fel, filterbyte som behövs och ny firmware, under knapparna.",
     readouts: "Tillstånd i mitten",
     readoutEntity: "Entitet",
     readoutName: "Namn",
@@ -150,6 +174,7 @@ const pl: Strings = {
   fireplace: "Kominek",
   sauna: "Sauna",
   away: "Poza domem",
+  stopped: "Zatrzymana",
   boost: "Wzmocnienie",
   speedGroup: "Prędkość",
   cardDescription: "Steruj wentylacją jak z panelu urządzenia",
@@ -158,6 +183,9 @@ const pl: Strings = {
   boostMinutes: (m) => `Wzmocnienie przez ${m} minut`,
   noBoost: "To urządzenie nie obsługuje wzmocnienia",
   noDevice: "Wybierz urządzenie Airfi w ustawieniach karty",
+  updateAvailable: "Dostępna aktualizacja",
+  allNotices: (n) => `Pokaż wszystkie powiadomienia: ${n}`,
+  closeNotices: "Zamknij listę",
   editor: {
     device: "Urządzenie Airfi",
     name: "Nazwa na środku",
@@ -173,6 +201,8 @@ const pl: Strings = {
     labels: "Nazwy przycisków",
     show_name: "Pokaż nazwę",
     show_status: "Pokaż stan",
+    show_notices: "Pokaż powiadomienia",
+    noticesHelper: "Usterki urządzenia, wymagana wymiana filtrów i nowe oprogramowanie, pod przyciskami.",
     readouts: "Stany na środku",
     readoutEntity: "Encja",
     readoutName: "Nazwa",

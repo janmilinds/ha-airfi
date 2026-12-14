@@ -282,6 +282,13 @@ With **Style** set to **Minimal**, the same card without the key shapes:
   <img src="images/panel-card-minimal-light.png" alt="The same card in the minimal style: the keys show only their icons, the boost key has a colored circle behind its icon, and the current speed and boost time have a colored background" width="480">
 </picture>
 
+When something needs attention, a row below the keys names it ([Notices](#notices)):
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/panel-card-notice-dark.png">
+  <img src="images/panel-card-notice-light.png" alt="The same card with a yellow row below the keys that reads Filter change due +1 and has an arrow on its right" width="480">
+</picture>
+
 ### Adding the card
 
 1. Open a dashboard and select **Edit dashboard**.
@@ -301,7 +308,23 @@ When the **Fireplace function** and **Sauna function** switches are enabled, a n
 | **Boost**                   | Moves to the next longer time: 30, 60, 90, 120 minutes, then off. The lit time is the remaining time, rounded up to the next step. |
 | Middle slots                | A switch is turned on or off; a sensor shows its value, and selecting it opens its details.                                        |
 
-The boost keys are dimmed on a unit whose register map has no boost (older than 2.9). By default, the middle column shows the unit's name and status: the speed or away mode, the fireplace and sauna functions when on, and the remaining boost time.
+The boost keys are dimmed on a unit whose register map has no boost (older than 2.9). By default, the middle column shows the unit's name and status: the speed or away mode, the fireplace and sauna functions when on, and the remaining boost time. When the unit has stopped its fans, the status is **Stopped**, and neither a speed nor **Away** is lit.
+
+### Notices
+
+The row below the keys appears only when there is something to report, and its color shows how serious it is:
+
+| Color  | What it reports                                                                            |
+| ------ | ------------------------------------------------------------------------------------------ |
+| Red    | A fault, alarm or error code of the unit, by the name of its sensor, such as **Fan fault** |
+| Yellow | **Filter change due**                                                                      |
+| Blue   | **Update available**: Airfi has released a newer firmware                                  |
+
+With several, the row names the most serious one and shows how many others there are, such as **+1**. When one cause turns on several sensors, the row shows only the cause: during a fire risk alarm the unit also reports an emergency stop and the errors E0 and E1, and the row reads **Fire risk alarm**.
+
+Selecting the row opens the details of that sensor or, for **Update available**, the steps for installing the firmware. With several notices, the arrow on the right opens them all in a list over the lowest keys, the most serious first; selecting one opens its details, and the arrow closes the list.
+
+A row disappears when its cause is over: for the filters, when you press **Reset filter reminder**, and for a firmware version you do not want to install, when you skip it. A disabled sensor gives no notice. To hide the row for good, turn off **Show notices** in the card settings.
 
 ### Card settings
 
@@ -317,6 +340,7 @@ All settings are in the card's visual editor.
 | **Button names**                             | `labels`                  | Show a name under every key. Off by default.                                                                                                                                                                                                           |
 | **Show the name**                            | `show_name`               | Show the name in the middle. On by default.                                                                                                                                                                                                            |
 | **Show the status**                          | `show_status`             | Show the status in the middle. On by default.                                                                                                                                                                                                          |
+| **Show notices**                             | `show_notices`            | Show faults, a due filter change and a new firmware below the keys. On by default.                                                                                                                                                                     |
 | **States in the middle**                     | `readouts`                | The unit's sensors and settings to show in the middle, in the order you drag them to. Select the pencil to give one a name; by default, the entity's own name.                                                                                         |
 
 In YAML:

@@ -27,6 +27,7 @@ SUPPORT_URLS = {
 ENTITY_DESCRIPTIONS: tuple[UpdateEntityDescription, ...] = (
     UpdateEntityDescription(
         key="firmware",
+        translation_key="firmware",
         device_class=UpdateDeviceClass.FIRMWARE,
         entity_category=EntityCategory.DIAGNOSTIC,
     ),

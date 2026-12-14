@@ -3,5 +3,8 @@
   "fireplace": ["switch", "fireplace_function"],
   "sauna": ["switch", "sauna_function"],
   "boost": ["select", "boost_timer"],
-  "boostEnd": ["sensor", "boost_end"]
+  "boostEnd": ["sensor", "boost_end"],
+  "ventilationSpeed": ["sensor", "ventilation_speed"],
+  "emergencyStop": ["binary_sensor", "emergency_stop"],
+  "externalStop": ["binary_sensor", "error_e1"]
 }
