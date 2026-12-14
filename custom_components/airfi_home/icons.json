@@ -73,6 +73,12 @@
           "on": "mdi:fan-alert"
         }
       },
+      "filter_change_due": {
+        "default": "mdi:air-filter",
+        "state": {
+          "on": "mdi:wrench-clock"
+        }
+      },
       "fire_risk_alarm": {
         "default": "mdi:fire-off",
         "state": {
@@ -84,6 +90,11 @@
         "state": {
           "on": "mdi:snowflake-alert"
         }
+      }
+    },
+    "button": {
+      "reset_filter_reminder": {
+        "default": "mdi:air-filter"
       }
     },
     "fan": {
@@ -106,6 +117,9 @@
     "select": {
       "boost_timer": {
         "default": "mdi:fan-plus"
+      },
+      "filter_change_interval": {
+        "default": "mdi:calendar-sync"
       }
     },
     "sensor": {

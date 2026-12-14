@@ -1,7 +1,7 @@
 ---
 name: "Airfi Entities"
-description: "Which entities may stop the ventilation, and how readings and settings are named apart"
-applyTo: "custom_components/airfi_home/fan/**, custom_components/airfi_home/number/**, custom_components/airfi_home/select/**, custom_components/airfi_home/switch/**, custom_components/airfi_home/button/**, custom_components/airfi_home/sensor/**, custom_components/airfi_home/binary_sensor/**, custom_components/airfi_home/translations/**"
+description: "Which entities may stop the ventilation, how readings and settings are named apart, and the filter reminder's entities"
+applyTo: "custom_components/airfi_home/fan/**, custom_components/airfi_home/number/**, custom_components/airfi_home/select/**, custom_components/airfi_home/switch/**, custom_components/airfi_home/button/**, custom_components/airfi_home/sensor/**, custom_components/airfi_home/binary_sensor/**, custom_components/airfi_home/entity_utils/**, custom_components/airfi_home/translations/**"
 paths:
   - "custom_components/airfi_home/fan/**"
   - "custom_components/airfi_home/number/**"
@@ -10,6 +10,7 @@ paths:
   - "custom_components/airfi_home/button/**"
   - "custom_components/airfi_home/sensor/**"
   - "custom_components/airfi_home/binary_sensor/**"
+  - "custom_components/airfi_home/entity_utils/**"
   - "custom_components/airfi_home/translations/**"
 ---
 
@@ -49,3 +50,14 @@ both), so map names are not entity names. In every language:
 - ✅ A register the unit answers on older maps but fills only from a later one goes into
   `INPUT_REGISTERS_FILLED_FROM_MAP` (`api/register_map.py`): no entity shows a value the unit does not mean, and code
   that decides on it gets `None` instead of a misleading 0.
+
+## The filter reminder's entities follow the unit's interval
+
+The unit's filter change interval (4x08) is 0 from the factory, and the reminder and its reset are of no use then.
+
+- ✅ Both are added through `async_add_filter_reminder_entities()`: registered as disabled while the interval is 0, and
+  enabled when the unit gets one. This departs on purpose from `haci.entities`' "not via `disabled_by`": the interval
+  is a setting of the unit that can change at any time, also on its control panel, and a user can still enable the
+  entities by hand.
+- ❌ It clears only `disabled_by` = integration, never an entity the user disabled, and never disables one again.
+- ❌ Only the reset button writes 4x34: every written 0 restarts the unit's count to the next filter change.

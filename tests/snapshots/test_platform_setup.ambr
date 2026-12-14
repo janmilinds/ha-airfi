@@ -99,6 +99,14 @@
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fan fault',
       }),
     ),
+    'binary_sensor.airfi_model_60_l_filter_change_due': tuple(
+      '12345678_filter_change_due',
+      'on',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Filter change due',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_fire_risk_alarm': tuple(
       '12345678_fire_risk_alarm',
       'off',
@@ -106,6 +114,14 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
+    'button.airfi_model_60_l_reset_filter_reminder': tuple(
+      '12345678_reset_filter_reminder',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Reset filter reminder',
       }),
     ),
     'fan.airfi_model_60_l_ventilation': tuple(
@@ -133,6 +149,23 @@
         <NumberEntityCapabilityAttribute.MODE: 'mode'>: <NumberMode.BOX: 'box'>,
         <NumberEntityCapabilityAttribute.STEP: 'step'>: 1.0,
         <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
+      }),
+    ),
+    'select.airfi_model_60_l_filter_change_interval': tuple(
+      '12345678_filter_change_interval',
+      '2',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Filter change interval',
+        <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+          '0',
+          '1',
+          '2',
+          '3',
+          '4',
+          '5',
+          '6',
+        ]),
       }),
     ),
     'sensor.airfi_model_60_l_exhaust_air': tuple(
@@ -338,6 +371,14 @@
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fan fault',
       }),
     ),
+    'binary_sensor.airfi_model_60_l_filter_change_due': tuple(
+      '12345678_filter_change_due',
+      'on',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Filter change due',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_fire_risk_alarm': tuple(
       '12345678_fire_risk_alarm',
       'off',
@@ -345,6 +386,14 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
+    'button.airfi_model_60_l_reset_filter_reminder': tuple(
+      '12345678_reset_filter_reminder',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Reset filter reminder',
       }),
     ),
     'fan.airfi_model_60_l_ventilation': tuple(
@@ -372,6 +421,23 @@
         <NumberEntityCapabilityAttribute.MODE: 'mode'>: <NumberMode.BOX: 'box'>,
         <NumberEntityCapabilityAttribute.STEP: 'step'>: 1.0,
         <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
+      }),
+    ),
+    'select.airfi_model_60_l_filter_change_interval': tuple(
+      '12345678_filter_change_interval',
+      '2',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Filter change interval',
+        <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+          '0',
+          '1',
+          '2',
+          '3',
+          '4',
+          '5',
+          '6',
+        ]),
       }),
     ),
     'sensor.airfi_model_60_l_exhaust_air': tuple(
@@ -585,6 +651,14 @@
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fan fault',
       }),
     ),
+    'binary_sensor.airfi_model_60_l_filter_change_due': tuple(
+      '12345678_filter_change_due',
+      'on',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Filter change due',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_fire_risk_alarm': tuple(
       '12345678_fire_risk_alarm',
       'off',
@@ -592,6 +666,14 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
+    'button.airfi_model_60_l_reset_filter_reminder': tuple(
+      '12345678_reset_filter_reminder',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Reset filter reminder',
       }),
     ),
     'fan.airfi_model_60_l_ventilation': tuple(
@@ -619,6 +701,23 @@
         <NumberEntityCapabilityAttribute.MODE: 'mode'>: <NumberMode.BOX: 'box'>,
         <NumberEntityCapabilityAttribute.STEP: 'step'>: 1.0,
         <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
+      }),
+    ),
+    'select.airfi_model_60_l_filter_change_interval': tuple(
+      '12345678_filter_change_interval',
+      '2',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Filter change interval',
+        <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+          '0',
+          '1',
+          '2',
+          '3',
+          '4',
+          '5',
+          '6',
+        ]),
       }),
     ),
     'sensor.airfi_model_60_l_exhaust_air': tuple(
@@ -852,6 +951,14 @@
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fan fault',
       }),
     ),
+    'binary_sensor.airfi_model_60_l_filter_change_due': tuple(
+      '12345678_filter_change_due',
+      'on',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Filter change due',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_fire_risk_alarm': tuple(
       '12345678_fire_risk_alarm',
       'off',
@@ -859,6 +966,14 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
+    'button.airfi_model_60_l_reset_filter_reminder': tuple(
+      '12345678_reset_filter_reminder',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Reset filter reminder',
       }),
     ),
     'fan.airfi_model_60_l_ventilation': tuple(
@@ -886,6 +1001,23 @@
         <NumberEntityCapabilityAttribute.MODE: 'mode'>: <NumberMode.BOX: 'box'>,
         <NumberEntityCapabilityAttribute.STEP: 'step'>: 1.0,
         <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
+      }),
+    ),
+    'select.airfi_model_60_l_filter_change_interval': tuple(
+      '12345678_filter_change_interval',
+      '2',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Filter change interval',
+        <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+          '0',
+          '1',
+          '2',
+          '3',
+          '4',
+          '5',
+          '6',
+        ]),
       }),
     ),
     'sensor.airfi_model_60_l_exhaust_air': tuple(
@@ -1135,6 +1267,14 @@
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fan fault',
       }),
     ),
+    'binary_sensor.airfi_model_60_l_filter_change_due': tuple(
+      '12345678_filter_change_due',
+      'on',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Filter change due',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_fire_risk_alarm': tuple(
       '12345678_fire_risk_alarm',
       'off',
@@ -1142,6 +1282,14 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
+    'button.airfi_model_60_l_reset_filter_reminder': tuple(
+      '12345678_reset_filter_reminder',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Reset filter reminder',
       }),
     ),
     'fan.airfi_model_60_l_ventilation': tuple(
@@ -1169,6 +1317,23 @@
         <NumberEntityCapabilityAttribute.MODE: 'mode'>: <NumberMode.BOX: 'box'>,
         <NumberEntityCapabilityAttribute.STEP: 'step'>: 1.0,
         <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
+      }),
+    ),
+    'select.airfi_model_60_l_filter_change_interval': tuple(
+      '12345678_filter_change_interval',
+      '2',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Filter change interval',
+        <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+          '0',
+          '1',
+          '2',
+          '3',
+          '4',
+          '5',
+          '6',
+        ]),
       }),
     ),
     'sensor.airfi_model_60_l_exhaust_air': tuple(
@@ -1418,6 +1583,14 @@
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fan fault',
       }),
     ),
+    'binary_sensor.airfi_model_60_l_filter_change_due': tuple(
+      '12345678_filter_change_due',
+      'on',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Filter change due',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_fire_risk_alarm': tuple(
       '12345678_fire_risk_alarm',
       'off',
@@ -1425,6 +1598,14 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
+    'button.airfi_model_60_l_reset_filter_reminder': tuple(
+      '12345678_reset_filter_reminder',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Reset filter reminder',
       }),
     ),
     'fan.airfi_model_60_l_ventilation': tuple(
@@ -1452,6 +1633,23 @@
         <NumberEntityCapabilityAttribute.MODE: 'mode'>: <NumberMode.BOX: 'box'>,
         <NumberEntityCapabilityAttribute.STEP: 'step'>: 1.0,
         <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
+      }),
+    ),
+    'select.airfi_model_60_l_filter_change_interval': tuple(
+      '12345678_filter_change_interval',
+      '2',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Filter change interval',
+        <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+          '0',
+          '1',
+          '2',
+          '3',
+          '4',
+          '5',
+          '6',
+        ]),
       }),
     ),
     'sensor.airfi_model_60_l_exhaust_air': tuple(
@@ -1701,6 +1899,14 @@
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fan fault',
       }),
     ),
+    'binary_sensor.airfi_model_60_l_filter_change_due': tuple(
+      '12345678_filter_change_due',
+      'on',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Filter change due',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_fire_risk_alarm': tuple(
       '12345678_fire_risk_alarm',
       'off',
@@ -1708,6 +1914,14 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
+    'button.airfi_model_60_l_reset_filter_reminder': tuple(
+      '12345678_reset_filter_reminder',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Reset filter reminder',
       }),
     ),
     'fan.airfi_model_60_l_ventilation': tuple(
@@ -1762,6 +1976,23 @@
           '60',
           '90',
           '120',
+        ]),
+      }),
+    ),
+    'select.airfi_model_60_l_filter_change_interval': tuple(
+      '12345678_filter_change_interval',
+      '2',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Filter change interval',
+        <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+          '0',
+          '1',
+          '2',
+          '3',
+          '4',
+          '5',
+          '6',
         ]),
       }),
     ),
@@ -2021,6 +2252,14 @@
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fan fault',
       }),
     ),
+    'binary_sensor.airfi_model_60_l_filter_change_due': tuple(
+      '12345678_filter_change_due',
+      'on',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Filter change due',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_fire_risk_alarm': tuple(
       '12345678_fire_risk_alarm',
       'off',
@@ -2028,6 +2267,14 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
+    'button.airfi_model_60_l_reset_filter_reminder': tuple(
+      '12345678_reset_filter_reminder',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Reset filter reminder',
       }),
     ),
     'fan.airfi_model_60_l_ventilation': tuple(
@@ -2082,6 +2329,23 @@
           '60',
           '90',
           '120',
+        ]),
+      }),
+    ),
+    'select.airfi_model_60_l_filter_change_interval': tuple(
+      '12345678_filter_change_interval',
+      '2',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Filter change interval',
+        <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+          '0',
+          '1',
+          '2',
+          '3',
+          '4',
+          '5',
+          '6',
         ]),
       }),
     ),

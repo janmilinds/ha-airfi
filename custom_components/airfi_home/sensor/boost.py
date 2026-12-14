@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 from custom_components.airfi_home.entity import AirfiEntity
-from custom_components.airfi_home.utils.boost import boost_remaining_minutes
+from custom_components.airfi_home.utils.boost import HOLDING_REGISTER_BOOST_TIME
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription
 from homeassistant.util import dt as dt_util
 
@@ -51,7 +51,7 @@ class AirfiBoostEndSensor(SensorEntity, AirfiEntity):
         super()._handle_coordinator_update()
 
     def _update_end(self) -> None:
-        minutes = boost_remaining_minutes(self.coordinator.data)
+        minutes = self.coordinator.data.holding_register(HOLDING_REGISTER_BOOST_TIME)
         if not minutes:
             self._end = None
             return

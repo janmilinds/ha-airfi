@@ -528,3 +528,42 @@ def test_invalid_input_register_is_refused(text: str) -> None:
     """A malformed pair, a version register, the derived fan fault or an out-of-range value is refused."""
     with pytest.raises(argparse.ArgumentTypeError):
         mock_airfi.parse_input_register(text)
+
+
+def test_filter_reminder_accepts_only_a_reset() -> None:
+    """4x34 takes 0 and refuses any other value with exception 3."""
+    unit = _unit()
+    unit.holding_registers[34 - 1] = 1
+
+    assert unit.handle(_request(6, 34, 1))[7:] == bytes([0x86, 3])
+    assert _values(unit.handle(_request(3, 34, 1))) == [1]
+
+    unit.handle(_request(6, 34, 0))
+    assert _values(unit.handle(_request(3, 34, 1))) == [0]
+
+
+@pytest.mark.parametrize(("written", "stored"), [(0, 0), (6, 6), (7, 6)])
+def test_filter_interval_is_stored_as_six_at_most(written: int, stored: int) -> None:
+    """An interval over 6 is accepted and stored as 6."""
+    unit = _unit()
+
+    unit.handle(_request(6, 8, written))
+
+    assert _values(unit.handle(_request(3, 8, 1))) == [stored]
+
+
+@pytest.mark.parametrize(("options", "interval", "reminder"), [([], 0, 0), (["--filters-due"], 2, 1)])
+async def test_filters_due_option(
+    monkeypatch: pytest.MonkeyPatch, options: list[str], interval: int, reminder: int
+) -> None:
+    """--filters-due starts the unit with the reminder on; without it, the reminder is off as from the factory."""
+    unit = _unit()
+    monkeypatch.setattr(mock_airfi.MockAirfiUnit, "for_versions", MagicMock(return_value=unit))
+    monkeypatch.setattr(mock_airfi.asyncio, "start_server", AsyncMock(side_effect=OSError))
+    monkeypatch.setattr("sys.argv", ["mock-airfi.py", "--serial=12345678", "--ip=127.0.0.2", *options])
+
+    with pytest.raises(SystemExit):
+        await mock_airfi.run_mock_unit(mock_airfi.parse_args())
+
+    assert _values(unit.handle(_request(3, 8, 1))) == [interval]
+    assert _values(unit.handle(_request(3, 34, 1))) == [reminder]

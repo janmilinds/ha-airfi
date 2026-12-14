@@ -220,11 +220,23 @@
       "fan_fault": {
         "name": "Fläktfel"
       },
+      "filter_change_due": {
+        "name": "Filterbyte behövs",
+        "state": {
+          "off": "Nej",
+          "on": "Ja"
+        }
+      },
       "fire_risk_alarm": {
         "name": "Brandrisklarm"
       },
       "freezing_risk_alarm": {
         "name": "Frysrisklarm"
+      }
+    },
+    "button": {
+      "reset_filter_reminder": {
+        "name": "Återställ filterpåminnelsen"
       }
     },
     "fan": {
@@ -252,6 +264,18 @@
           "60": "60 minuter",
           "90": "90 minuter",
           "120": "120 minuter"
+        }
+      },
+      "filter_change_interval": {
+        "name": "Filterbytesintervall",
+        "state": {
+          "0": "Av",
+          "1": "En gång per år",
+          "2": "2 gånger per år",
+          "3": "3 gånger per år",
+          "4": "4 gånger per år",
+          "5": "5 gånger per år",
+          "6": "6 gånger per år"
         }
       }
     },
