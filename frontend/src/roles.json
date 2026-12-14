@@ -6,5 +6,6 @@
   "boostEnd": ["sensor", "boost_end"],
   "ventilationSpeed": ["sensor", "ventilation_speed"],
   "ventilationRunning": ["binary_sensor", "ventilation_running"],
-  "emergencyStop": ["binary_sensor", "emergency_stop"]
+  "emergencyStop": ["binary_sensor", "emergency_stop"],
+  "fanFault": ["binary_sensor", "fan_fault"]
 }

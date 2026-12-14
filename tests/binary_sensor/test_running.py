@@ -100,6 +100,7 @@ async def test_running_sensor_is_a_primary_entity(
         pytest.param({}, {1: 0}, STATE_OFF, id="speed 0"),
         pytest.param({}, {2: 1}, STATE_OFF, id="forced emergency stop"),
         pytest.param({17: 1}, {}, STATE_OFF, id="emergency stop flag"),
+        pytest.param({18: 1}, {}, STATE_OFF, id="freezing risk flag"),
         pytest.param({19: 1}, {}, STATE_OFF, id="fan fault flag"),
         pytest.param({}, {1: 1, 2: 2, 12: 1}, STATE_ON, id="away mode"),
     ],

@@ -121,7 +121,7 @@ All sensors report `measurement` state class, making them suitable for long-term
 
 The sensor is off when either fan stands:
 
-- **At once**, when the speed is 0, or when the unit reports an emergency stop or a fan fault.
+- **At once**, when the speed is 0, or when the unit reports an emergency stop, a freezing risk alarm or a fan fault.
 - **After two minutes**, when a fan turns slower than 100 rpm although the unit drives it, even if the unit reports no fault. This needs the fan rotation speeds, which a unit reports from register map 3.0.
 
 Away mode runs the fans at the lowest speed, so the sensor stays on. It also stays on when another system sets a fan's output to 0 % while the speed is 1–5, for example with the unit's direct control.
@@ -132,13 +132,14 @@ To get a notification when the ventilation stops:
 triggers:
   - trigger: state
     entity_id: binary_sensor.airfi_model_60_l_ventilation_running
-    from: "on"
     to: "off"
 actions:
   - action: notify.notify
     data:
       message: The ventilation has stopped.
 ```
+
+The trigger has no `from`, so that it also works when an update fails just before the stop is seen. If the connection to the unit is lost and restored while the ventilation is stopped, you get the notification again.
 
 **HomeKit:** Apple Home has no sensor type for this, so HomeKit Bridge shows it as an occupancy sensor: occupancy is detected while the fans turn. In the Home app, you can turn on its notifications or use it in an automation to be alerted when the ventilation stops. If you do not want it in Apple Home, exclude the entity in the options of HomeKit Bridge.
 
@@ -151,7 +152,7 @@ Ventilation should run all the time. If a command has kept the fans stopped for 
 
 The issue closes by itself when the stop is released in another way. If the speed was set to 0, choosing a speed for **Ventilation** does that; the forced emergency stop has to be released by this repair or by the system that turned it on. If you keep the ventilation stopped on purpose, for example because of a public hazard warning, you can ignore the issue; it is shown again the next time the fans are left stopped.
 
-The repair is not for a stop caused by a fault, the fire risk alarm or the hardwired stop input, which Home Assistant cannot release. **Ventilation running** and the sensors below show those.
+The repair is not for a stop caused by a fault, the fire risk alarm, the freezing risk alarm or the hardwired stop input, which Home Assistant cannot release. **Ventilation running** and the sensors below show those.
 
 ### Faults and alarms
 
@@ -348,7 +349,7 @@ When the **Fireplace function** and **Sauna function** switches are enabled, a n
 | **Boost**                   | Moves to the next longer time: 30, 60, 90, 120 minutes, then off. The lit time is the remaining time, rounded up to the next step. |
 | Middle slots                | A switch is turned on or off; a sensor shows its value, and selecting it opens its details.                                        |
 
-The boost keys are dimmed on a unit whose register map has no boost (older than 2.9). By default, the middle column shows the unit's name and status: the speed or away mode, the fireplace and sauna functions when on, and the remaining boost time. When the fans are stopped, the status is **Stopped**, and neither a speed nor **Away** is lit.
+The boost keys are dimmed on a unit whose register map has no boost (older than 2.9). By default, the middle column shows the unit's name and status: the speed or away mode, the fireplace and sauna functions when on, and the remaining boost time. When the fans are stopped, the status is **Stopped**, and neither a speed nor **Away** is lit. While only one fan has a fault, the card still shows the speed or away mode the unit runs in.
 
 ### Notices
 
@@ -521,7 +522,7 @@ The newest firmware version is read separately, once a day: see [Firmware update
 - **One unit at a time** — Multiple units are supported, but each unit is added separately.
 - **Not every unit setting** — The integration controls the speed, away mode, the supply air temperature setting, the fireplace, sauna and boosted cooling functions, and the boost. Other settings are made on the unit's own panel or interface.
 - **Boost at high fan settings** — A boost multiplies the fan speeds of the current speed step by the boost increase. If either fan would go above 100 %, the unit does not boost at all and the fans keep their speed. Whether that happens depends on the fan settings of the unit's speed steps: with a boost increase of 50 %, any step whose fan setting is above about 66 % is affected. If a boost seems to do nothing, lower the **Boost increase** or use a lower speed.
-- **A stopped fan on older units** — Before register map 3.0 the unit does not report how fast its fans turn. **Ventilation running** then turns off only for a stop or a fan fault the unit itself reports.
+- **A stopped fan on older units** — Before register map 3.0 the unit does not report how fast its fans turn. **Ventilation running** then turns off only for a stop, an alarm or a fan fault the unit itself reports.
 - **Firmware updates are shown, not installed** — The **Firmware** entity shows when a new version is available; installing it happens outside Home Assistant.
 - **Local network only** — Modbus TCP requires direct network access; remote access needs a VPN or similar solution.
 - **Static IP and discovery** — Home Assistant detects the first unit when it requests an IP address from your router, so a unit with a static IP address may not be listed under **Discovered**. Add it from **Add integration**; the search finds it without the IP address.

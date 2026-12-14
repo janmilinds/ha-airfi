@@ -10,7 +10,16 @@
     "state": "off",
     "text": "ventilationStopped",
     "level": "fault",
-    "causes": ["fire_risk_alarm", "emergency_stop", "error_e1", "error_e3", "error_e4", "fan_fault"]
+    "causes": [
+      "fire_risk_alarm",
+      "freezing_risk_alarm",
+      "emergency_stop",
+      "error_e1",
+      "error_e3",
+      "error_e4",
+      "error_e5",
+      "fan_fault"
+    ]
   },
   { "entity": ["binary_sensor", "error_e5"], "level": "fault", "causes": ["freezing_risk_alarm"] },
   { "entity": ["binary_sensor", "error_e2"], "level": "fault" },

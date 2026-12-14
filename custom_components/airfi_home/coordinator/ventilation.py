@@ -2,9 +2,12 @@
 
 from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
 
+# Flags the unit sets while it has stopped its fans, or while one of them stands.
 INPUT_REGISTER_EMERGENCY_STOP = 17
+INPUT_REGISTER_FREEZING_RISK = 18
 INPUT_REGISTER_FAN_FAULT = 19
-# The output and rotation speed of each fan: supply, then extract
+STOP_FLAGS = (INPUT_REGISTER_EMERGENCY_STOP, INPUT_REGISTER_FREEZING_RISK, INPUT_REGISTER_FAN_FAULT)
+# The output and rotation speed of each fan: supply, then extract.
 FAN_READINGS = ((12, 21), (11, 22))
 
 FAN_STANDS_BELOW_RPM = 100
@@ -39,6 +42,6 @@ class VentilationMonitor:
                 self._standing_since.setdefault(rotation_speed_register, now)
             else:
                 self._standing_since.pop(rotation_speed_register, None)
-        if data.input_register(INPUT_REGISTER_EMERGENCY_STOP) or data.input_register(INPUT_REGISTER_FAN_FAULT):
+        if any(data.input_register(flag) for flag in STOP_FLAGS):
             return False
         return all(now - since < FAN_STANDS_SECONDS for since in self._standing_since.values())

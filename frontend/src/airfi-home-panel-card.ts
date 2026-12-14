@@ -209,11 +209,13 @@ class AirfiPanelCard extends LitElement {
   /**
    * Whether the fans stand, which the fan entity's state does not show.
    *
-   * The running sensor sees every stop; the emergency stop and speed 0 are read too, since a user can disable it.
+   * The running sensor is off for every stop, but also while one fan has a fault and the other still runs at the set
+   * speed. The emergency stop and speed 0 are read too: they stop both fans whatever the fault, and a user can disable
+   * the running sensor.
    */
   private get _stopped(): boolean {
     return (
-      this._state("ventilationRunning")?.state === "off" ||
+      (this._state("ventilationRunning")?.state === "off" && !this._isOn("fanFault")) ||
       this._isOn("emergencyStop") ||
       this._state("ventilationSpeed")?.state === "0"
     );
