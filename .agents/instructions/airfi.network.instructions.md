@@ -22,8 +22,11 @@ Source: docs/development/decisions/20261214-firmware-check-on-by-default.md
 
 ## Modbus connection to the unit
 
-- ✅ `AirfiApiClient` tries a poll and a write a second time. This departs from `haci.coordinator`'s "do not implement
-  retry logic in the client" on purpose: the unit serves one Modbus client at a time, and the coordinator's next poll
-  would meet another client's at the same moment again.
-- ❌ Do not move the retry into the coordinator, which would leave writes out, or shorten `RETRY_DELAY_SECONDS` below 1.
-- ❌ Do not retry the version lookup or the connection checks; Home Assistant or the user repeats those.
+The unit serves one Modbus client at a time, so a connection can be lost to another client's at any moment.
+
+- ✅ `AirfiApiClient` sends a lost write once more. This departs from `haci.coordinator`'s "do not implement retry logic
+  in the client" on purpose: that rule leaves retries to the coordinator, which never repeats a write.
+- ❌ Do not retry a poll, the version lookup or the connection checks in the client. The coordinator's next poll, Home
+  Assistant's setup retry or the user repeats those.
+- ✅ A poll that lost its connection raises `UpdateFailed(retry_after=POLL_RETRY_SECONDS)`. Keep that delay free of common
+  factors with `UPDATE_INTERVAL`, or the polls can stay in step with the other client's and fail every time.

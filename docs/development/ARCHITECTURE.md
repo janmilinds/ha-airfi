@@ -113,7 +113,10 @@ and distributes updates to all entities. It is organized as a package with separ
 - Fixed update interval of 10 seconds (`UPDATE_INTERVAL`), per the Quality Scale `appropriate-polling` rule
 - Error handling with exponential backoff
 - Shared data access for all entities
-- Automatic retry on transient failures
+- Automatic retry on transient failures: the next poll, `POLL_RETRY_SECONDS` after one that lost its connection. Home
+  Assistant keeps polls in step with the clock, so without that shift a poll that met another Modbus client's would
+  meet it again every time. The delay shares no factor with the 10-second interval, or some intervals of the other
+  client would keep the two in step
 - Data validation and transformation before distribution
 - A moved unit's new address comes from the discovery listener, which stores it in the entry and so reloads it; the
   coordinator never changes the address
@@ -133,14 +136,12 @@ Handles all communication with the Airfi ventilation unit via Modbus TCP. Implem
 
 - pymodbus's asyncio client, one connection per poll or write, never two to the same address at once (a lock keyed
   by the address, shared with the config flow's and repair flow's connection checks)
-- One more attempt for a poll or a write that could not connect, lost its connection or got no response,
-  `RETRY_DELAY_SECONDS` after the first one failed: the unit serves one Modbus client at a time, and a new one takes
-  the older one's place. The delay is at least a second because Home Assistant plans the next poll from the whole
-  second in which the last one ended, so only a later second ends an overlap that would otherwise repeat on every
-  poll. A closed connection fails the attempt at once; on one that stays open without a response, pymodbus's own
-  timeouts and retries run first, about 8 seconds. The version lookup at setup and the connection checks do not get
-  another attempt, since Home Assistant or the user repeats those, and neither does a request that waited too long for
-  the address lock
+- One more attempt for a write that could not connect, lost its connection or got no response,
+  `WRITE_RETRY_DELAY_SECONDS` after the first one failed: the unit serves one Modbus client at a time, a new one takes
+  the older one's place, and nothing else repeats a lost write. A write that waited too long for the address lock does
+  not get one
+- Noticing a closed connection at once; on one that stays open without a response, pymodbus's own timeouts and retries
+  run first, about 8 seconds
 - Modbus register reading (holding registers for config, input registers for sensors)
 - Modbus register writing (fan speed, settings)
 - Connection management and error translation to custom exceptions

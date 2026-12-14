@@ -185,7 +185,7 @@ REQUESTS = [
     pytest.param(_write, "write_register", id="write"),
 ]
 REQUESTS_AND_ATTEMPTS = [
-    pytest.param(_poll, "read_holding_registers", 2, id="poll"),
+    pytest.param(_poll, "read_holding_registers", 1, id="poll"),
     pytest.param(_lookup, "read_input_registers", 1, id="lookup"),
     pytest.param(_write, "write_register", 2, id="write"),
 ]
@@ -295,27 +295,6 @@ async def test_cancelled_request_stays_cancelled(unit: SimpleNamespace) -> None:
 @pytest.mark.unit
 @pytest.mark.usefixtures("immediate_retry")
 @pytest.mark.parametrize("error", LOST_CONNECTIONS)
-async def test_poll_that_loses_its_connection_succeeds_on_the_second_attempt(
-    unit: SimpleNamespace, error: Exception
-) -> None:
-    """A poll cut off midway reads everything again over a new connection."""
-    read = unit.connection.read_input_registers.side_effect
-    responses = [error, await read(1, count=30, device_id=1), await read(31, count=12, device_id=1)]
-    unit.connection.read_input_registers = AsyncMock(side_effect=responses)
-
-    assert await _poll(_client()) == {
-        "firmware_version": "3.8.1",
-        "modbus_register_version": "2.7.0",
-        "holding_registers": HOLDING,
-        "input_registers": INPUTS,
-    }
-    assert unit.connection.connect.await_count == 2
-    assert unit.connection.close.call_count == 2
-
-
-@pytest.mark.unit
-@pytest.mark.usefixtures("immediate_retry")
-@pytest.mark.parametrize("error", LOST_CONNECTIONS)
 async def test_write_that_loses_its_connection_is_sent_again(unit: SimpleNamespace, error: Exception) -> None:
     """A change whose connection is lost reaches the unit on the second attempt."""
     unit.connection.write_register.side_effect = [error, unit.connection.write_register.return_value]
@@ -326,8 +305,8 @@ async def test_write_that_loses_its_connection_is_sent_again(unit: SimpleNamespa
 
 
 @pytest.mark.unit
-async def test_second_attempt_starts_at_least_a_second_after_the_first(unit: SimpleNamespace) -> None:
-    """The delay is long enough to move Home Assistant's poll rhythm, which follows whole seconds."""
+async def test_second_attempt_starts_a_second_after_the_first(unit: SimpleNamespace) -> None:
+    """The other client gets a second to finish before the write takes the connection back."""
     loop = asyncio.get_running_loop()
     attempts: list[float] = []
 
@@ -348,7 +327,7 @@ async def test_another_request_can_use_the_unit_before_the_second_attempt(
     unit: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A request waiting for its second attempt does not hold the unit's address."""
-    monkeypatch.setattr("custom_components.airfi_home.api.client.RETRY_DELAY_SECONDS", 0.05)
+    monkeypatch.setattr("custom_components.airfi_home.api.client.WRITE_RETRY_DELAY_SECONDS", 0.05)
     unit.connection.connect.side_effect = [False, True, True]
     write = asyncio.create_task(_client().async_write_holding_register(address=12, value=0))
     await asyncio.sleep(0)
@@ -483,12 +462,12 @@ async def test_request_held_up_too_long_by_another_connection_is_never_sent(
 @pytest.fixture
 async def modbus_server() -> AsyncGenerator[SimpleNamespace]:
     """
-    Serve registers to Modbus ID 1 on a free loopback `port`, staying silent towards any other ID.
+    Serve registers to Modbus ID 1 on a free loopback `port`, staying silent towards any other ID, and record writes.
 
     Like a real unit, it serves one client at a time: a new connection drops the older one. `before_response` is
     awaited between each request and its response.
     """
-    unit = SimpleNamespace(port=0, before_response=AsyncMock())
+    unit = SimpleNamespace(port=0, before_response=AsyncMock(), written=[])
     registers = {3: HOLDING, 4: INPUTS}
     current: asyncio.StreamWriter | None = None
 
@@ -504,8 +483,12 @@ async def modbus_server() -> AsyncGenerator[SimpleNamespace]:
                 if device_id != 1:
                     continue
                 await unit.before_response()
-                values = registers[function][address - 1 : address - 1 + count]
-                payload = struct.pack(f">BB{count}H", function, 2 * count, *values)
+                if function == 6:
+                    unit.written.append((address, count))
+                    payload = struct.pack(">BHH", function, address, count)
+                else:
+                    values = registers[function][address - 1 : address - 1 + count]
+                    payload = struct.pack(f">BB{count}H", function, 2 * count, *values)
                 writer.write(struct.pack(">HHHB", transaction, 0, len(payload) + 1, device_id) + payload)
                 await writer.drain()
         except asyncio.IncompleteReadError, ConnectionResetError:
@@ -536,10 +519,9 @@ async def test_real_server_silent_towards_another_modbus_id_is_no_response(modbu
         await client.async_get_lookup_registers()
 
 
-@pytest.mark.unit
-@pytest.mark.usefixtures("socket_enabled")
-async def test_poll_dropped_by_another_client_succeeds_on_the_second_attempt(modbus_server: SimpleNamespace) -> None:
-    """A poll whose connection the server drops for another client's is read again without waiting for a timeout."""
+@pytest.fixture
+def interrupted_server(modbus_server: SimpleNamespace) -> SimpleNamespace:
+    """The server, whose first request is cut off by another client that connects and reads."""
 
     async def _another_client_reads() -> None:
         modbus_server.before_response.side_effect = None
@@ -549,15 +531,32 @@ async def test_poll_dropped_by_another_client_succeeds_on_the_second_attempt(mod
         other.close()
 
     modbus_server.before_response.side_effect = _another_client_reads
-    client = AirfiApiClient(host="127.0.0.1", port=modbus_server.port, timeout_seconds=10)
-    client.set_register_profile(input_register_length=42, holding_register_length=59)
+    return modbus_server
+
+
+@pytest.mark.unit
+@pytest.mark.usefixtures("socket_enabled")
+async def test_poll_dropped_by_another_client_fails_at_once(interrupted_server: SimpleNamespace) -> None:
+    """A poll whose connection the server drops for another client's does not wait for a timeout."""
+    client = AirfiApiClient(host="127.0.0.1", port=interrupted_server.port, timeout_seconds=10)
 
     async with asyncio.timeout(5):
-        data = await client.async_get_data()
+        with pytest.raises(AirfiApiClientNoResponseError, match="closed the connection"):
+            await _poll(client)
 
-    assert (data["holding_registers"], data["input_registers"]) == (HOLDING, INPUTS)
-    # The request that was cut off, the other client's, and the four of the second attempt.
-    assert modbus_server.before_response.await_count == 6
+
+@pytest.mark.unit
+@pytest.mark.usefixtures("socket_enabled")
+async def test_write_dropped_by_another_client_reaches_the_unit(interrupted_server: SimpleNamespace) -> None:
+    """A write whose connection the server drops for another client's is sent again without waiting for a timeout."""
+    client = AirfiApiClient(host="127.0.0.1", port=interrupted_server.port, timeout_seconds=10)
+
+    async with asyncio.timeout(5):
+        await client.async_write_holding_register(address=12, value=1)
+
+    assert interrupted_server.written[-1] == (12, 1)
+    # The write that was cut off, the other client's read, and the second attempt.
+    assert interrupted_server.before_response.await_count == 3
 
 
 @pytest.mark.unit

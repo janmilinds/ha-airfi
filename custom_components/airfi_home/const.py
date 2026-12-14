@@ -21,6 +21,9 @@ DEFAULT_MODBUS_ID = 1
 MODBUS_ID_MIN = 1
 MODBUS_ID_MAX = 247
 UPDATE_INTERVAL = timedelta(seconds=10)
+# Must share no factor with UPDATE_INTERVAL: after 5 or an even number of seconds, the polls could stay in step with
+# another Modbus client's and collide with them every time.
+POLL_RETRY_SECONDS = 3
 
 # Firmware check: the only connection to anything but the unit. The certificate is for the name, not the IP address.
 FIRMWARE_INDEX_URL = "https://cloud.airfi.fi:16000/v1/firmwares/index"

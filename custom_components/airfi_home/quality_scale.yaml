@@ -5,7 +5,7 @@ rules:
     comment: The integration provides no service actions.
   appropriate-polling:
     status: done
-    comment: The unit every 10 seconds (UPDATE_INTERVAL), the newest firmware version once a day; no option for either.
+    comment: The unit every 10 seconds (UPDATE_INTERVAL), 3 seconds after a lost connection, and the newest firmware version once a day; no option for either.
   brands:
     status: done
     comment: Icons in brand/, light and dark at both sizes.
