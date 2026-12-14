@@ -180,6 +180,26 @@
     "unsupported_firmware": {
       "title": "{name} needs a software update",
       "description": "This integration does not support the device's software: firmware {firmware_version}, register map {map_version}. It needs register map 2.0 or newer, and firmware 3.2.0 does not work with it.\n\n1. Update the device's software as the support section of the [Airfi website]({airfi_url}) describes (**airfi.fi/en** > **Support** > **Software update**).\n2. Reload the integration: **Settings** > **Devices & services** > **Airfi** > ⋮ > **Reload**."
+    },
+    "ventilation_stopped": {
+      "title": "The ventilation of {name} is stopped",
+      "fix_flow": {
+        "error": {
+          "start_failed": "The ventilation could not be started, because the device did not respond or did not accept the command. Check that it is powered on and connected to your network, then try again."
+        },
+        "step": {
+          "init": {
+            "title": "Start the ventilation?",
+            "description": "The fans of {name} have been stopped for more than 30 minutes. They stopped because of a command, from Home Assistant or another system, and not because of a fault.\n\nVentilation should run all the time. Choose the speed to start the fans at. This also ends away mode.\n\nIf the ventilation is stopped on purpose, for example because of a public hazard warning, close this window and come back when it is safe to ventilate.",
+            "data": {
+              "speed": "Speed"
+            },
+            "data_description": {
+              "speed": "1 is the lowest speed and 5 the highest."
+            }
+          }
+        }
+      }
     }
   },
   "entity": {
@@ -232,6 +252,9 @@
       },
       "freezing_risk_alarm": {
         "name": "Freezing risk alarm"
+      },
+      "ventilation_running": {
+        "name": "Ventilation running"
       }
     },
     "button": {

@@ -6,11 +6,19 @@ from homeassistant.components.repairs import RepairsFlow, RepairsFlowResult
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 
-from .config_flow_handler.schemas import get_address_schema, get_confirm_schema, get_modbus_id_schema
+from .config_flow_handler.schemas import get_address_schema, get_confirm_schema, get_modbus_id_schema, get_speed_schema
 from .config_flow_handler.validators import AddressIdentity, check_address_identity, connection_error
-from .const import CONF_MODBUS_ID, CONF_SERIAL_NUMBER, ISSUE_DEVICE_UNREACHABLE
+from .const import CONF_MODBUS_ID, CONF_SERIAL_NUMBER, CONF_SPEED, ISSUE_DEVICE_UNREACHABLE, ISSUE_VENTILATION_STOPPED
 from .utils.error_mapping import ERROR_NO_RESPONSE
+from .utils.fan import (
+    DEFAULT_SPEED,
+    FORCED_CONTROL_OFF,
+    HOLDING_REGISTER_FAN_ACTIVE,
+    HOLDING_REGISTER_FAN_SPEED,
+    HOLDING_REGISTER_FORCED_CONTROL,
+)
 
 if TYPE_CHECKING:
     from .data import AirfiConfigEntry
@@ -22,12 +30,15 @@ async def async_create_fix_flow(
     _data: dict[str, str | int | float | None] | None,
 ) -> RepairsFlow:
     """Create a repair flow based on the issue_id."""
-    if issue_id.startswith(f"{ISSUE_DEVICE_UNREACHABLE}_"):
-        entry_id = issue_id.removeprefix(f"{ISSUE_DEVICE_UNREACHABLE}_")
-        if entry := hass.config_entries.async_get_entry(entry_id):
-            return DeviceUnreachableRepairFlow(entry)
+    for prefix, flow in (
+        (f"{ISSUE_DEVICE_UNREACHABLE}_", DeviceUnreachableRepairFlow),
+        (f"{ISSUE_VENTILATION_STOPPED}_", VentilationStoppedRepairFlow),
+    ):
+        if issue_id.startswith(prefix):
+            if entry := hass.config_entries.async_get_entry(issue_id.removeprefix(prefix)):
+                return flow(entry)
 
-        raise ValueError(f"Unknown config entry in issue ID: {issue_id}")
+            raise ValueError(f"Unknown config entry in issue ID: {issue_id}")
 
     raise ValueError(f"Unknown issue ID: {issue_id}")
 
@@ -109,3 +120,44 @@ class DeviceUnreachableRepairFlow(RepairsFlow):
         if not changed or self._entry.state is not ConfigEntryState.LOADED:
             self.hass.config_entries.async_schedule_reload(self._entry.entry_id)
         return self.async_create_entry(data={})
+
+
+class VentilationStoppedRepairFlow(RepairsFlow):
+    """Repair flow that starts the fans again after a command stopped them."""
+
+    def __init__(self, entry: AirfiConfigEntry) -> None:
+        """Initialize the repair flow."""
+        self._entry = entry
+
+    async def async_step_init(self, user_input: dict[str, str | float] | None = None) -> RepairsFlowResult:
+        """Ask for the speed, and start the fans at it."""
+        errors: dict[str, str] = {}
+        speed = DEFAULT_SPEED
+        # Home Assistant opens the flow with {"issue_id": ...} as input, so only a speed means a submitted form.
+        if user_input is not None and CONF_SPEED in user_input:
+            speed = int(user_input[CONF_SPEED])
+            if await self._async_start(speed):
+                return self.async_create_entry(data={})
+            errors["base"] = "start_failed"
+        return self.async_show_form(
+            step_id="init",
+            data_schema=get_speed_schema(speed),
+            errors=errors,
+            description_placeholders={"name": self._entry.title},
+        )
+
+    async def _async_start(self, speed: int) -> bool:
+        """Release the stop and set the speed, which also ends away mode; return whether the unit took it all."""
+        if self._entry.state is not ConfigEntryState.LOADED:
+            return False
+        coordinator = self._entry.runtime_data.coordinator
+        try:
+            if coordinator.data.forced_stop:
+                await coordinator.async_set_holding_register(HOLDING_REGISTER_FORCED_CONTROL, FORCED_CONTROL_OFF)
+            await coordinator.async_set_holding_register(HOLDING_REGISTER_FAN_ACTIVE, 0)
+            await coordinator.async_set_holding_register(HOLDING_REGISTER_FAN_SPEED, speed)
+        except HomeAssistantError:
+            return False
+        finally:
+            await coordinator.async_refresh()
+        return True

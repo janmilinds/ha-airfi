@@ -11,6 +11,7 @@ from pytest_homeassistant.typing import ClientSessionGenerator
 
 from custom_components.airfi_home.const import CONF_MODEL_NAME, DOMAIN
 from custom_components.airfi_home.utils.frontend import CARD_PATH, CARD_URL
+from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
 from homeassistant.const import EntityCategory, Platform
 from homeassistant.core import HomeAssistant
@@ -84,7 +85,7 @@ async def test_every_problem_entity_has_a_notice_on_the_card(
     entity_registry: er.EntityRegistry,
     config_entry: MockConfigEntry,
 ) -> None:
-    """Each diagnostic binary sensor and the firmware update has a notice, so a new fault cannot be left off the card."""
+    """Each diagnostic binary sensor, the running sensor and the firmware update has a notice, so none is left off."""
     config_entry.add_to_hass(hass)
     hass.config_entries.async_update_entry(
         config_entry, data={**config_entry.data, CONF_MODEL_NAME: "Model 250 L Water"}
@@ -96,7 +97,10 @@ async def test_every_problem_entity_has_a_notice_on_the_card(
         (entry.domain, entry.translation_key)
         for entry in er.async_entries_for_config_entry(entity_registry, config_entry.entry_id)
         if entry.domain in {Platform.BINARY_SENSOR, Platform.UPDATE}
-        and entry.entity_category is EntityCategory.DIAGNOSTIC
+        and (
+            entry.entity_category is EntityCategory.DIAGNOSTIC
+            or entry.original_device_class == BinarySensorDeviceClass.RUNNING
+        )
     }
 
     assert registered
@@ -114,3 +118,13 @@ def test_a_notice_is_hidden_only_by_one_that_exists() -> None:
     assert causes
     assert causes <= keys
     assert {notice["level"] for notice in notices} == {"fault", "maintenance", "update"}
+
+
+def test_a_notice_with_its_own_text_has_that_text() -> None:
+    """The card's own texts for notices exist, as the card would otherwise show nothing in the row."""
+    notices = json.loads(CARD_NOTICES.read_text(encoding="utf-8"))
+    texts = {notice["text"] for notice in notices if "text" in notice}
+
+    assert texts
+    source = (CARD_SOURCES / "strings.ts").read_text(encoding="utf-8")
+    assert all(f"{text}: string;" in source for text in texts)

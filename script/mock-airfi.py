@@ -105,7 +105,12 @@ from custom_components.airfi_home.sensor.register import ENTITY_DESCRIPTIONS as 
 from custom_components.airfi_home.utils import version_tuple
 from custom_components.airfi_home.utils.boost import HOLDING_REGISTER_BOOST_SPEED, HOLDING_REGISTER_BOOST_TIME
 from custom_components.airfi_home.utils.discovery import get_model_name
-from custom_components.airfi_home.utils.fan import HOLDING_REGISTER_FAN_ACTIVE, HOLDING_REGISTER_FAN_SPEED
+from custom_components.airfi_home.utils.fan import (
+    FORCED_CONTROL_STOP,
+    HOLDING_REGISTER_FAN_ACTIVE,
+    HOLDING_REGISTER_FAN_SPEED,
+    HOLDING_REGISTER_FORCED_CONTROL,
+)
 from custom_components.airfi_home.utils.filter import (
     FILTER_INTERVAL_MAX,
     HOLDING_REGISTER_FILTER_INTERVAL,
@@ -160,10 +165,8 @@ INPUT_REGISTER_SUPPLY_FAN_RPM = SENSOR_ADDRESSES["supply_fan_rotation_speed"]
 INPUT_REGISTER_EXHAUST_FAN_RPM = SENSOR_ADDRESSES["extract_fan_rotation_speed"]
 INPUT_REGISTER_FAN_SPEED = SENSOR_ADDRESSES["ventilation_speed"]
 INPUT_REGISTER_FORCED_CONTROL = 25
-HOLDING_REGISTER_FORCED_CONTROL = 2
 FORCED_CONTROL_AWAY = 2
 AWAY_SPEED = 1
-FORCED_CONTROL_STOP = 1
 ALARM_ADDRESSES = {description.key: description.address for description in ALARM_DESCRIPTIONS}
 INPUT_REGISTER_EMERGENCY_STOP = ALARM_ADDRESSES["emergency_stop"]
 INPUT_REGISTER_FAN_FAULT = ALARM_ADDRESSES["fan_fault"]

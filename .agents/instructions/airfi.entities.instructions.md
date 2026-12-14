@@ -45,7 +45,7 @@ both), so map names are not entity names. In every language:
 
 ## Fan readings are primary
 
-- ✅ Readings of what the fans do — the ventilation speed, a fan's output and rotation speed — carry no entity
+- ✅ Readings of what the fans do — the ventilation speed, a fan's output and rotation speed, whether the ventilation runs — carry no entity
   category: moving air is the unit's job, and Home Assistant's own ventilation integrations treat them the same way.
 - ✅ A register the unit answers on older maps but fills only from a later one goes into
   `INPUT_REGISTERS_FILLED_FROM_MAP` (`api/register_map.py`): no entity shows a value the unit does not mean, and code

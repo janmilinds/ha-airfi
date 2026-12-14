@@ -180,6 +180,26 @@
     "unsupported_firmware": {
       "title": "{name} wymaga aktualizacji oprogramowania",
       "description": "Ta integracja nie obsługuje oprogramowania urządzenia: firmware {firmware_version}, mapa rejestrów {map_version}. Wymaga mapy rejestrów 2.0 lub nowszej, a firmware 3.2.0 z nią nie działa.\n\n1. Zaktualizuj oprogramowanie urządzenia zgodnie z sekcją wsparcia na [stronie Airfi]({airfi_url}) (**airfi.fi/pl** > **Wsparcie** > **Aktualizacja oprogramowania**).\n2. Ponownie wczytaj integrację: **Ustawienia** > **Urządzenia oraz usługi** > **Airfi** > ⋮ > **Wczytaj ponownie**."
+    },
+    "ventilation_stopped": {
+      "title": "Wentylacja urządzenia {name} jest zatrzymana",
+      "fix_flow": {
+        "error": {
+          "start_failed": "Nie udało się uruchomić wentylacji, ponieważ urządzenie nie odpowiedziało lub nie przyjęło polecenia. Sprawdź, czy jest włączone i podłączone do sieci, a następnie spróbuj ponownie."
+        },
+        "step": {
+          "init": {
+            "title": "Uruchomić wentylację?",
+            "description": "Wentylatory urządzenia {name} są zatrzymane od ponad 30 minut. Zatrzymało je polecenie z Home Assistanta lub innego systemu, a nie usterka.\n\nWentylacja powinna działać przez cały czas. Wybierz prędkość, z jaką mają ruszyć wentylatory. Spowoduje to też wyłączenie trybu poza domem.\n\nJeśli wentylację zatrzymano celowo, na przykład z powodu komunikatu o zagrożeniu, zamknij to okno i wróć tu, gdy wietrzenie będzie bezpieczne.",
+            "data": {
+              "speed": "Prędkość"
+            },
+            "data_description": {
+              "speed": "1 to najniższa prędkość, a 5 najwyższa."
+            }
+          }
+        }
+      }
     }
   },
   "entity": {
@@ -232,6 +252,9 @@
       },
       "freezing_risk_alarm": {
         "name": "Alarm zagrożenia zamarznięciem"
+      },
+      "ventilation_running": {
+        "name": "Wentylacja działa"
       }
     },
     "button": {

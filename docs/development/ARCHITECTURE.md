@@ -13,7 +13,7 @@ custom_components/airfi_home/
 ├── diagnostics.py           # Diagnostic data (with automatic redaction)
 ├── icons.json               # Entity icon definitions and translations
 ├── manifest.json            # Integration metadata
-├── repairs.py               # Repair flows (device_unreachable)
+├── repairs.py               # Repair flows (device_unreachable, ventilation_stopped)
 ├── api/                     # Modbus TCP communication, and the firmware index request
 │   ├── __init__.py          # Exports AirfiApiClient, exceptions
 │   ├── client.py            # Modbus TCP client (pymodbus)
@@ -23,7 +23,8 @@ custom_components/airfi_home/
 │   ├── __init__.py          # Platform setup
 │   ├── alarms.py            # Faults, alarms and error codes
 │   ├── filter.py            # Filter change reminder
-│   └── register.py          # Register-backed binary sensor entity
+│   ├── register.py          # Register-backed binary sensor entity
+│   └── running.py           # Whether both fans turn
 ├── button/                  # Button platform
 │   ├── __init__.py          # Platform setup
 │   └── filter.py            # Filter reminder reset
@@ -42,7 +43,8 @@ custom_components/airfi_home/
 │   ├── data_processing.py   # Data validation and transformation
 │   ├── error_handling.py    # Logging of connection and Modbus failures
 │   ├── feature_manager.py   # Feature flags based on firmware version
-│   └── firmware.py          # Daily check of the newest firmware version
+│   ├── firmware.py          # Daily check of the newest firmware version
+│   └── ventilation.py       # Whether both fans turn, and how long a command has stopped them
 ├── entity/                  # Base entity package
 │   ├── __init__.py          # Exports AirfiEntity
 │   └── base.py              # Base entity class (device info, unique ID)
@@ -119,6 +121,7 @@ and distributes updates to all entities. It is organized as a package with separ
 - `error_handling.py` - Logging of connection and Modbus failures
 - `feature_manager.py` - Feature flags based on firmware version and Modbus map version
 - `firmware.py` - `AirfiFirmwareCoordinator`, the daily check of the newest firmware version
+- `ventilation.py` - `VentilationMonitor`, which judges over several polls whether both fans turn
 
 **Core functionality:**
 
@@ -131,6 +134,9 @@ and distributes updates to all entities. It is organized as a package with separ
 - Data validation and transformation before distribution
 - A moved unit's new address comes from the discovery listener, which stores it in the entry and so reloads it; the
   coordinator never changes the address
+- `AirfiDeviceData.ventilation_running` is the one value that no single poll holds: `VentilationMonitor` times a fan
+  that stands, and a stop by a command, by the clock rather than by polls, because another Modbus client can make a poll
+  fail and the user can poll at any interval
 - Feature flag system gating entity availability by Modbus map version
 
 **Key class:** `AirfiDataUpdateCoordinator` (exported from `coordinator/__init__.py`)

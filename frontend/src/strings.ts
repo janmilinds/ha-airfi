@@ -19,6 +19,7 @@ interface Strings {
   noBoost: string;
   noDevice: string;
   updateAvailable: string;
+  ventilationStopped: string;
   allNotices: (count: number) => string;
   closeNotices: string;
   editor: {
@@ -59,6 +60,7 @@ const en: Strings = {
   noBoost: "This device does not support boost",
   noDevice: "Choose an Airfi device in the card settings",
   updateAvailable: "Update available",
+  ventilationStopped: "Ventilation stopped",
   allNotices: (n) => `Show all ${n} notices`,
   closeNotices: "Close the list",
   editor: {
@@ -77,7 +79,7 @@ const en: Strings = {
     show_name: "Show the name",
     show_status: "Show the status",
     show_notices: "Show notices",
-    noticesHelper: "The unit's faults, a filter change that is due and a new firmware, below the keys.",
+    noticesHelper: "The unit's faults, a stopped ventilation, a filter change that is due and a new firmware, below the keys.",
     readouts: "States in the middle",
     readoutEntity: "Entity",
     readoutName: "Name",
@@ -102,6 +104,7 @@ const fi: Strings = {
   noBoost: "Tämä laite ei tue tehostusta",
   noDevice: "Valitse Airfi-laite kortin asetuksista",
   updateAvailable: "Päivitys saatavilla",
+  ventilationStopped: "Ilmanvaihto pysäytetty",
   allNotices: (n) => `Näytä kaikki ${n} ilmoitusta`,
   closeNotices: "Sulje luettelo",
   editor: {
@@ -120,7 +123,7 @@ const fi: Strings = {
     show_name: "Näytä nimi",
     show_status: "Näytä tila",
     show_notices: "Näytä ilmoitukset",
-    noticesHelper: "Laitteen viat, suodattimien vaihtotarve ja uusi laiteohjelmisto painikkeiden alla.",
+    noticesHelper: "Laitteen viat, pysäytetty ilmanvaihto, suodattimien vaihtotarve ja uusi laiteohjelmisto painikkeiden alla.",
     readouts: "Keskellä näytettävät tilat",
     readoutEntity: "Entiteetti",
     readoutName: "Nimi",
@@ -143,6 +146,7 @@ const sv: Strings = {
   noBoost: "Den här enheten stöder inte forcering",
   noDevice: "Välj en Airfi-enhet i kortets inställningar",
   updateAvailable: "Uppdatering tillgänglig",
+  ventilationStopped: "Ventilationen är stoppad",
   allNotices: (n) => `Visa alla ${n} aviseringar`,
   closeNotices: "Stäng listan",
   editor: {
@@ -161,7 +165,7 @@ const sv: Strings = {
     show_name: "Visa namnet",
     show_status: "Visa statusen",
     show_notices: "Visa aviseringar",
-    noticesHelper: "Enhetens fel, filterbyte som behövs och ny firmware, under knapparna.",
+    noticesHelper: "Enhetens fel, stoppad ventilation, filterbyte som behövs och ny firmware, under knapparna.",
     readouts: "Tillstånd i mitten",
     readoutEntity: "Entitet",
     readoutName: "Namn",
@@ -184,6 +188,7 @@ const pl: Strings = {
   noBoost: "To urządzenie nie obsługuje wzmocnienia",
   noDevice: "Wybierz urządzenie Airfi w ustawieniach karty",
   updateAvailable: "Dostępna aktualizacja",
+  ventilationStopped: "Wentylacja zatrzymana",
   allNotices: (n) => `Pokaż wszystkie powiadomienia: ${n}`,
   closeNotices: "Zamknij listę",
   editor: {
@@ -202,7 +207,7 @@ const pl: Strings = {
     show_name: "Pokaż nazwę",
     show_status: "Pokaż stan",
     show_notices: "Pokaż powiadomienia",
-    noticesHelper: "Usterki urządzenia, wymagana wymiana filtrów i nowe oprogramowanie, pod przyciskami.",
+    noticesHelper: "Usterki urządzenia, zatrzymana wentylacja, wymagana wymiana filtrów i nowe oprogramowanie, pod przyciskami.",
     readouts: "Stany na środku",
     readoutEntity: "Encja",
     readoutName: "Nazwa",

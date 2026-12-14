@@ -5,6 +5,7 @@ Schemas for the main configuration flow steps:
 - User setup
 - Reconfiguration, and the address a repair asks for
 - The Modbus ID of a unit that does not respond
+- The speed a repair starts stopped fans at
 - Discovery
 - Discovery confirm (select device + override name)
 
@@ -24,6 +25,7 @@ from custom_components.airfi_home.const import (
     CONF_MODBUS_ID,
     CONF_MODEL_NAME,
     CONF_SERIAL_NUMBER,
+    CONF_SPEED,
     DISCOVERY_OPTION_MANUAL,
     DISCOVERY_OPTION_SCAN_MORE,
     MODBUS_ID_MAX,
@@ -31,6 +33,7 @@ from custom_components.airfi_home.const import (
     SECTION_ADVANCED,
 )
 from custom_components.airfi_home.utils.discovery import AirfiDiscoveredDevice, get_model_name, unit_title
+from custom_components.airfi_home.utils.fan import SPEED_RANGE
 from homeassistant.const import CONF_HOST, CONF_NAME
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers import selector
@@ -156,6 +159,27 @@ def get_modbus_id_schema(modbus_id: int) -> probatio.Schema:
     return probatio.Schema(_modbus_id_field(modbus_id))
 
 
+def get_speed_schema(speed: int) -> probatio.Schema:
+    """
+    Get schema for the speed to start stopped fans at.
+
+    Args:
+        speed: Speed to preselect in the form.
+
+    Returns:
+        Schema with the speed field.
+
+    """
+    lowest, highest = SPEED_RANGE
+    return probatio.Schema(
+        {
+            probatio.Required(CONF_SPEED, default=speed): selector.NumberSelector(
+                selector.NumberSelectorConfig(min=lowest, max=highest, step=1, mode=selector.NumberSelectorMode.SLIDER),
+            ),
+        },
+    )
+
+
 def get_discovery_select_schema(devices: list[AirfiDiscoveredDevice]) -> probatio.Schema:
     """
     Get schema for discovery device selection step.
@@ -238,5 +262,6 @@ __all__ = [
     "get_discovery_select_schema",
     "get_modbus_id_schema",
     "get_reconfigure_schema",
+    "get_speed_schema",
     "get_user_schema",
 ]

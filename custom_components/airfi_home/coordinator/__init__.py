@@ -9,6 +9,7 @@ Package structure:
 - data_processing.py: Data validation, transformation, and caching utilities
 - error_handling.py: Logging of connection and Modbus failures
 - firmware.py: Daily check of the newest firmware version (AirfiFirmwareCoordinator)
+- ventilation.py: Whether both fans turn, and how long a command has stopped them
 
 For more information on coordinators:
 https://developers.home-assistant.io/docs/integration_fetching_data#coordinated-single-api-poll-for-data-for-all-entities
