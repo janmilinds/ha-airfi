@@ -122,6 +122,9 @@
     "update_failed": {
       "message": "Laitteen tietoja ei voitu lukea. Home Assistant yrittää pian uudelleen."
     },
+    "firmware_check_failed": {
+      "message": "Uutta laiteohjelmistoversiota ei voitu tarkistaa. Home Assistant yrittää uudelleen tunnin kuluttua."
+    },
     "first_refresh_failed": {
       "message": "Laitteen tietoja ei voitu lukea osoitteesta {host}. Home Assistant yrittää pian uudelleen."
     },
@@ -310,6 +313,11 @@
       "options": {
         "scan_more": "Etsi lisää laitteita",
         "manual": "Lisää laite manuaalisesti"
+      }
+    },
+    "firmware_update": {
+      "options": {
+        "install_instructions": "Asenna laiteohjelmisto {version} USB-muistitikulla. Ladattava tiedosto ja täydelliset ohjeet ovat [Airfin tukisivulla]({support_url}).\n\n1. Lataa uusin ohjelmistopäivitys tukisivulta ja pura .zip-tiedosto.\n2. Kopioi tiedosto `airfi-sw.bin` USB-muistitikulle, jonka tiedostojärjestelmä on FAT16 tai FAT32. Älä muuta tiedoston nimeä.\n3. Avaa laitteen etupaneeli ja kytke laite pois päältä.\n4. Liitä muistitikku laitteen USB-porttiin ja käynnistä laite uudelleen.\n5. Tarkista, että vihreä valo vilkkuu muistitikun vieressä. Jos valo ei vilku, päivitys ei käynnistynyt: kokeile toista muistitikkua.\n6. Odota summerin ääntä. Irrota sitten muistitikku ja sulje etupaneeli."
       }
     }
   }

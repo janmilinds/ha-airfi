@@ -68,6 +68,16 @@ def discovery_socket() -> Generator[MagicMock]:
         yield create
 
 
+@pytest.fixture(autouse=True)
+def latest_firmware() -> Generator[AsyncMock]:
+    """Keep the firmware check off the network; the newest firmware is the one the patched unit runs."""
+    with patch(
+        "custom_components.airfi_home.coordinator.firmware.async_get_latest_firmware",
+        AsyncMock(return_value="3.1.0"),
+    ) as get_latest_firmware:
+        yield get_latest_firmware
+
+
 @pytest.fixture
 def announce(hass: HomeAssistant) -> Callable[..., None]:
     """

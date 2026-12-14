@@ -8,6 +8,7 @@ Package structure:
 - base.py: Main coordinator class (AirfiDataUpdateCoordinator)
 - data_processing.py: Data validation, transformation, and caching utilities
 - error_handling.py: Logging of connection and Modbus failures
+- firmware.py: Daily check of the newest firmware version (AirfiFirmwareCoordinator)
 
 For more information on coordinators:
 https://developers.home-assistant.io/docs/integration_fetching_data#coordinated-single-api-poll-for-data-for-all-entities
@@ -15,5 +16,6 @@ https://developers.home-assistant.io/docs/integration_fetching_data#coordinated-
 
 from .base import AirfiDataUpdateCoordinator
 from .data_processing import AirfiDeviceData
+from .firmware import AirfiFirmwareCoordinator
 
-__all__ = ["AirfiDataUpdateCoordinator", "AirfiDeviceData"]
+__all__ = ["AirfiDataUpdateCoordinator", "AirfiDeviceData", "AirfiFirmwareCoordinator"]

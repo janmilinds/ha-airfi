@@ -23,6 +23,7 @@ from custom_components.airfi_home.config_flow_handler.schemas import (
 )
 from custom_components.airfi_home.const import DOMAIN
 from custom_components.airfi_home.utils.discovery import AirfiDiscoveredDevice
+from homeassistant.components.update import DOMAIN as UPDATE_DOMAIN, UpdateEntityStateAttribute
 from homeassistant.const import (
     ATTR_ASSUMED_STATE,
     ATTR_ATTRIBUTION,
@@ -51,6 +52,14 @@ GENERIC_ATTRIBUTES = frozenset(
         ATTR_ICON,
         ATTR_SUPPORTED_FEATURES,
         ATTR_UNIT_OF_MEASUREMENT,
+    }
+)
+
+# Attributes the update platform adds to every entity but names in no translation of its own.
+UNNAMED_PLATFORM_ATTRIBUTES = frozenset(
+    {
+        (UPDATE_DOMAIN, UpdateEntityStateAttribute.DISPLAY_PRECISION),
+        (UPDATE_DOMAIN, UpdateEntityStateAttribute.UPDATE_PERCENTAGE),
     }
 )
 
@@ -121,7 +130,7 @@ async def test_every_attribute_has_a_display_name(
         if (state := hass.states.get(entry.entity_id)) is not None
         for attribute in state.attributes
         if attribute not in GENERIC_ATTRIBUTES
-        and (entry.domain, attribute) not in platform_attributes
+        and (entry.domain, attribute) not in platform_attributes | UNNAMED_PLATFORM_ATTRIBUTES
         and "name" not in _translation(entity_translations, entry).get("state_attributes", {}).get(attribute, {})
     ]
 

@@ -1,0 +1,46 @@
+"""Coordinator for the newest firmware version, separate from the one that polls the unit."""
+
+from typing import TYPE_CHECKING
+
+from custom_components.airfi_home.api import AirfiFirmwareIndexError, async_get_latest_firmware
+from custom_components.airfi_home.const import DOMAIN, FIRMWARE_CHECK_INTERVAL, FIRMWARE_CHECK_RETRY_SECONDS, LOGGER
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+
+if TYPE_CHECKING:
+    from aiohttp import ClientSession
+
+    from custom_components.airfi_home.data import AirfiConfigEntry
+    from homeassistant.core import HomeAssistant
+
+
+class AirfiFirmwareCoordinator(DataUpdateCoordinator[str | None]):
+    """
+    Check the newest firmware version once a day, and hold None until the first check succeeds.
+
+    Only the firmware update entity listens to it, so nothing is requested while that entity is disabled. A failed
+    check keeps the version of the last successful one and affects no other entity.
+    """
+
+    config_entry: AirfiConfigEntry
+
+    def __init__(self, hass: HomeAssistant, config_entry: AirfiConfigEntry, session: ClientSession) -> None:
+        """Initialize the coordinator."""
+        super().__init__(
+            hass,
+            LOGGER,
+            config_entry=config_entry,
+            name="Airfi firmware version",
+            update_interval=FIRMWARE_CHECK_INTERVAL,
+        )
+        self._session = session
+
+    async def _async_update_data(self) -> str:
+        """Fetch the newest firmware version."""
+        try:
+            return await async_get_latest_firmware(self._session)
+        except AirfiFirmwareIndexError as exception:
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="firmware_check_failed",
+                retry_after=FIRMWARE_CHECK_RETRY_SECONDS,
+            ) from exception

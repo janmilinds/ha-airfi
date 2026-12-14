@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from homeassistant.loader import Integration
 
     from .api import AirfiApiClient
-    from .coordinator import AirfiDataUpdateCoordinator
+    from .coordinator import AirfiDataUpdateCoordinator, AirfiFirmwareCoordinator
 
 
 type AirfiConfigEntry = ConfigEntry[AirfiData]
@@ -32,4 +32,5 @@ class AirfiData:
 
     client: AirfiApiClient
     coordinator: AirfiDataUpdateCoordinator
+    firmware_coordinator: AirfiFirmwareCoordinator
     integration: Integration

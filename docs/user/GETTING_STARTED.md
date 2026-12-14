@@ -159,6 +159,7 @@ A device entry representing your Airfi ventilation unit with:
 | **Boost ends**                                                  | `sensor`        | When the running boost ends (register map 2.9 or newer)                                 |
 | **Boost increase**                                              | `number`        | How much a boost raises the fan speeds (disabled by default, register map 2.9 or newer) |
 | **Fireplace function**, **Sauna function**, **Boosted cooling** | `switch`        | The unit's special functions (disabled by default, depending on the register map)       |
+| **Firmware**                                                    | `update`        | Shows when a newer firmware is available for the unit (diagnostic)                      |
 | **Firmware version**                                            | `sensor`        | Current firmware version (diagnostic, disabled by default)                              |
 | **Modbus register version**                                     | `sensor`        | Modbus register map version (diagnostic, disabled by default)                           |
 

@@ -312,8 +312,15 @@
             'original_name': 'Sauna function',
             'platform': 'airfi_home',
           }),
+          dict({
+            'disabled': False,
+            'disabled_by': None,
+            'entity_id': 'update.airfi_model_60_l_firmware',
+            'original_name': 'Firmware',
+            'platform': 'airfi_home',
+          }),
         ]),
-        'entity_count': 27,
+        'entity_count': 28,
         'manufacturer': 'Airfi',
         'model': 'Model 60 L',
         'name': 'Airfi Model 60 L',
@@ -339,6 +346,11 @@
     'error': dict({
       'last_exception': None,
       'last_exception_type': None,
+    }),
+    'firmware_check': dict({
+      'last_check_success': True,
+      'last_exception': None,
+      'latest_version': '3.1.0',
     }),
     'integration': dict({
       'documentation': 'https://github.com/janmilinds/ha-airfi',

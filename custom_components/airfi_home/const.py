@@ -22,6 +22,11 @@ MODBUS_ID_MIN = 1
 MODBUS_ID_MAX = 247
 UPDATE_INTERVAL = timedelta(seconds=10)
 
+# Firmware check: the only connection to anything but the unit. The certificate is for the name, not the IP address.
+FIRMWARE_INDEX_URL = "https://cloud.airfi.fi:16000/v1/firmwares/index"
+FIRMWARE_CHECK_INTERVAL = timedelta(days=1)
+FIRMWARE_CHECK_RETRY_SECONDS = 3600
+
 # Discovery configuration
 DISCOVERY_OPTION_MANUAL = "manual"
 DISCOVERY_OPTION_SCAN_MORE = "scan_more"

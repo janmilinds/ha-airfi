@@ -148,6 +148,39 @@ E9, the constant pressure control alarm, has no sensor: it can only come on when
 
 **HomeKit:** Apple Home has no sensor type for these alarms; a sensor you include in HomeKit Bridge yourself shows as an occupancy sensor. The fire risk alarm is not offered as a smoke detector because the unit raises it from an air temperature, not from smoke.
 
+### Firmware updates
+
+| Entity       | Type   | Category   | Enabled | Description                                                        |
+| ------------ | ------ | ---------- | ------- | ------------------------------------------------------------------ |
+| **Firmware** | update | diagnostic | yes     | The unit's firmware version, and the newest one Airfi has released |
+
+The entity is on when Airfi has released a newer firmware than the one in the unit. Home Assistant cannot install it: the update is installed with a USB flash drive. Select the entity to see the steps, or follow the instructions on [Airfi's support page](https://airfi.fi/en/support/). The entity goes off once the unit reports its new version.
+
+**Where an available update shows:** on the device page, and on the updates page (**Settings** > **System** > **Updates**) under the updates that cannot be installed from Home Assistant. The front page of the settings and the number in the sidebar count only updates Home Assistant can install, so use a notification such as the one below if you do not want to miss one.
+
+**What is sent where:** Home Assistant requests the number of the newest version from Airfi's server `cloud.airfi.fi` (HTTPS, port 16000) when the integration starts and once a day after that. The request contains nothing about you or your unit; as with any web request, the server sees your IP address and that the request comes from Home Assistant. Airfi has not documented this service, so it may change or stop working without notice.
+
+**Turning the check off:** [disable the entity](#disabling-entities). Home Assistant then sends nothing to Airfi's server.
+
+**Without an internet connection** the entity shows **Unknown**, or the version of the last successful check, and everything else works as before. Home Assistant tries again every hour.
+
+To be notified of a new version:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: update.airfi_model_60_l_firmware
+    to: "on"
+actions:
+  - action: persistent_notification.create
+    data:
+      notification_id: airfi_firmware
+      title: New firmware for the ventilation unit
+      message: "Version {{ state_attr('update.airfi_model_60_l_firmware', 'latest_version') }} is available."
+```
+
+The notification also comes when the new version is found right after a restart. Until you install or skip the update, it comes again after each restart and each time the unit has been unavailable.
+
 ### Diagnostic Entities (Disabled by Default)
 
 These entities are disabled by default and can be enabled in entity settings if needed:
@@ -287,7 +320,7 @@ To download diagnostic data for troubleshooting:
 2. Find **Airfi** and select the device
 3. Select **Download diagnostics**
 
-Diagnostic data includes data update statistics, Modbus connection status, device information, every entity (including those disabled by default), and the raw value of every input and holding register the unit reports. **Sensitive data (host IP, serial number) is automatically redacted.**
+Diagnostic data includes data update statistics, Modbus connection status, device information, the result of the last firmware check, every entity (including those disabled by default), and the raw value of every input and holding register the unit reports. **Sensitive data (host IP, serial number) is automatically redacted.**
 
 ## Network Requirements
 
@@ -302,6 +335,7 @@ Ensure:
 - Home Assistant and the ventilation unit are on the same network (or routable)
 - Port 502 is not blocked by firewalls
 - UDP multicast is allowed if using automatic discovery
+- Optional: HTTPS to `cloud.airfi.fi`, port 16000, for the [firmware update check](#firmware-updates)
 - For DHCP discovery, Home Assistant needs direct access to the network: Home Assistant OS, or a container with host networking
 
 > [!WARNING]
@@ -353,7 +387,7 @@ All entity states are updated together in a single update. Each update opens a M
 
 1. Go to **Settings** > **Devices & services** > **Airfi**.
 2. Select the three-dot menu (⋮) of the unit's entry > **System options**, and turn off **Enable polling for changes**.
-3. Create an automation that runs the `homeassistant.update_entity` action, with a time pattern trigger or whatever trigger suits you. Target any one of the unit's entities; one update refreshes all entities of that unit.
+3. Create an automation that runs the `homeassistant.update_entity` action, with a time pattern trigger or whatever trigger suits you. Target any one of the unit's entities except **Firmware**, which would also request the newest version from Airfi's server every time; one update refreshes all entities of that unit.
 
 ```yaml
 triggers:
@@ -367,6 +401,8 @@ actions:
 
 Home Assistant's [custom polling interval guide](https://www.home-assistant.io/common-tasks/general/#defining-a-custom-polling-interval) describes the same steps.
 
+The newest firmware version is read separately, once a day: see [Firmware updates](#firmware-updates). With the automatic updates turned off, it is read only when the integration starts.
+
 **Recovery behavior:** When an announcement from the unit arrives from another IP address than the saved one, the integration saves that address immediately. If the unit cannot be reached for more than 10 minutes, Home Assistant shows a repair issue.
 
 ## Known Limitations
@@ -374,6 +410,7 @@ Home Assistant's [custom polling interval guide](https://www.home-assistant.io/c
 - **One unit at a time** — Multiple units are supported, but each unit is added separately.
 - **Not every unit setting** — The integration controls the speed, away mode, the supply air temperature setting, the fireplace, sauna and boosted cooling functions, and the boost. Other settings are made on the unit's own panel or interface.
 - **Boost at high fan settings** — A boost multiplies the fan speeds of the current speed step by the boost increase. If either fan would go above 100 %, the unit does not boost at all and the fans keep their speed. Whether that happens depends on the fan settings of the unit's speed steps: with a boost increase of 50 %, any step whose fan setting is above about 66 % is affected. If a boost seems to do nothing, lower the **Boost increase** or use a lower speed.
+- **Firmware updates are shown, not installed** — The **Firmware** entity shows when a new version is available; installing it happens outside Home Assistant.
 - **Local network only** — Modbus TCP requires direct network access; remote access needs a VPN or similar solution.
 - **Static IP and discovery** — Home Assistant detects the first unit when it requests an IP address from your router, so a unit with a static IP address may not be listed under **Discovered**. Add it from **Add integration**; the search finds it without the IP address.
 - **No authentication** — Modbus TCP has no built-in security. Ensure the ventilation unit is on a trusted network.

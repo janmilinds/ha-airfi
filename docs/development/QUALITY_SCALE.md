@@ -43,7 +43,6 @@ The rules marked `exempt` do not apply to an integration of this shape:
 - **No options**, so there are no configuration parameters to document.
 - **One unit per config entry, one device per unit.** Devices cannot appear or go stale within an entry; the device
   goes with the entry.
-- **No HTTP**, so there is no web session to inject.
 
 ## Updating the assessment
 

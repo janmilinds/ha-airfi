@@ -122,6 +122,9 @@
     "update_failed": {
       "message": "Nie udało się odczytać danych z urządzenia. Home Assistant wkrótce spróbuje ponownie."
     },
+    "firmware_check_failed": {
+      "message": "Nie udało się sprawdzić, czy jest dostępna nowa wersja oprogramowania. Home Assistant spróbuje ponownie za godzinę."
+    },
     "first_refresh_failed": {
       "message": "Nie udało się odczytać danych z urządzenia pod adresem {host}. Home Assistant wkrótce spróbuje ponownie."
     },
@@ -310,6 +313,11 @@
       "options": {
         "scan_more": "Wyszukaj więcej urządzeń",
         "manual": "Dodaj urządzenie ręcznie"
+      }
+    },
+    "firmware_update": {
+      "options": {
+        "install_instructions": "Zainstaluj oprogramowanie {version} za pomocą pamięci USB. Plik do pobrania i pełna instrukcja znajdują się na [stronie wsparcia Airfi]({support_url}).\n\n1. Pobierz najnowszą wersję oprogramowania ze strony wsparcia i rozpakuj plik .zip.\n2. Skopiuj plik `airfi-sw.bin` do pamięci USB sformatowanej w systemie FAT16 lub FAT32. Nie zmieniaj nazwy pliku.\n3. Otwórz przedni panel urządzenia i wyłącz urządzenie.\n4. Podłącz pamięć USB do portu USB urządzenia i włącz urządzenie ponownie.\n5. Sprawdź, czy zielona lampka obok pamięci USB miga. Jeśli nie miga, aktualizacja się nie rozpoczęła: spróbuj użyć innej pamięci USB.\n6. Poczekaj na sygnał dźwiękowy. Następnie odłącz pamięć USB i zamknij przedni panel."
       }
     }
   }

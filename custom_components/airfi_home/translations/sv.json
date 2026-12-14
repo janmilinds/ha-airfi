@@ -122,6 +122,9 @@
     "update_failed": {
       "message": "Det gick inte att läsa enheten. Home Assistant försöker igen om en stund."
     },
+    "firmware_check_failed": {
+      "message": "Det gick inte att kontrollera om det finns en ny firmwareversion. Home Assistant försöker igen om en timme."
+    },
     "first_refresh_failed": {
       "message": "Det gick inte att läsa enheten på {host}. Home Assistant försöker igen om en stund."
     },
@@ -310,6 +313,11 @@
       "options": {
         "scan_more": "Sök efter fler enheter",
         "manual": "Lägg till en enhet manuellt"
+      }
+    },
+    "firmware_update": {
+      "options": {
+        "install_instructions": "Installera firmware {version} med ett USB-minne. Filen och de fullständiga anvisningarna finns på [Airfis supportsida]({support_url}).\n\n1. Ladda ner den senaste programvaruversionen från supportsidan och packa upp .zip-filen.\n2. Kopiera filen `airfi-sw.bin` till ett USB-minne formaterat med FAT16 eller FAT32. Byt inte namn på filen.\n3. Öppna enhetens frampanel och stäng av enheten.\n4. Anslut USB-minnet till enhetens USB-port och starta enheten igen.\n5. Kontrollera att den gröna lampan bredvid USB-minnet blinkar. Om den inte blinkar startade uppdateringen inte: prova ett annat USB-minne.\n6. Vänta på ljudsignalen. Ta sedan bort USB-minnet och stäng frampanelen."
       }
     }
   }
