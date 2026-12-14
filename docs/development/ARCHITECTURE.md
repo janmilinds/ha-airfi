@@ -111,7 +111,6 @@ and distributes updates to all entities. It is organized as a package with separ
 **Core functionality:**
 
 - Fixed update interval of 10 seconds (`UPDATE_INTERVAL`), per the Quality Scale `appropriate-polling` rule
-- Error handling with exponential backoff
 - Shared data access for all entities
 - Automatic retry on transient failures: the next poll, `POLL_RETRY_SECONDS` after one that lost its connection. Home
   Assistant keeps polls in step with the clock, so without that shift a poll that met another Modbus client's would
