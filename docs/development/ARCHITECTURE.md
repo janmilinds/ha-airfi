@@ -82,7 +82,7 @@ custom_components/airfi_home/
 An entity backed by one register describes it in its `EntityDescription` through the
 `AirfiRegisterDescription` mixin in `entity_utils/registers.py`: the register type, its address and a
 `value_fn` that turns the raw value into the entity's value. A platform creates such an entity only when
-the unit reports its register, so adding one is a description entry. A register that older maps answer but
+the unit reports its register, so adding one is a description entry. A register that older maps have but
 leave at 0 is also listed in `INPUT_REGISTERS_FILLED_FROM_MAP` in `api/register_map.py`, with the first map that
 fills it; below that map `AirfiDeviceData.input_register()` returns None, so neither an entity nor coordinator
 logic sees the 0. The fan, the boost

@@ -90,7 +90,7 @@ class AirfiFeatureManager:
 
     @classmethod
     def check_supported(cls, lookup_registers: list[int]) -> None:
-        """Refuse a unit whose software this integration does not support.
+        """Reject a unit whose software this integration does not support.
 
         Args:
             lookup_registers: Input registers 1-3 from device.

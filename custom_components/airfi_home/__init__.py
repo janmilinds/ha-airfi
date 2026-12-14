@@ -63,7 +63,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     A unit that announces itself is offered under Discovered, or, when it is already set up and announces another
     address than the stored one, has that address stored. A unit whose entry is removed, or no longer ignored, is
-    offered again. When an entry cannot be set up while its unit was heard at another address, the unit's next
+    offered again. When an entry cannot be set up while its unit has announced another address, the unit's next
     announcement replaces the stored one; an entry that loads keeps its address.
     The panel card is served and added to every dashboard.
     Home Assistant runs this once the first entry exists; before that, the DHCP matcher in the manifest finds the

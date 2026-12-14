@@ -33,7 +33,7 @@ async def async_create_fix_flow(
 
 
 class DeviceUnreachableRepairFlow(RepairsFlow):
-    """Repair flow for the address, or the Modbus ID, of a unit that no longer answers."""
+    """Repair flow for the address, or the Modbus ID, of a unit that no longer responds."""
 
     def __init__(self, entry: AirfiConfigEntry) -> None:
         """Initialize the repair flow."""
@@ -69,7 +69,7 @@ class DeviceUnreachableRepairFlow(RepairsFlow):
         )
 
     async def async_step_modbus_id(self, user_input: dict[str, float] | None = None) -> RepairsFlowResult:
-        """Ask for the Modbus ID of a unit that took the connection but did not answer."""
+        """Ask for the Modbus ID of a unit that took the connection but did not respond."""
         errors: dict[str, str] = {}
         if user_input is not None:
             self._modbus_id = int(user_input[CONF_MODBUS_ID])
@@ -84,7 +84,7 @@ class DeviceUnreachableRepairFlow(RepairsFlow):
         )
 
     async def async_step_unverified(self, user_input: dict[str, str] | None = None) -> RepairsFlowResult:
-        """Ask the user to confirm an address no unit was heard announcing itself from."""
+        """Ask the user to confirm an address no unit has announced itself from."""
         if user_input is not None:
             return self._async_store()
         return self.async_show_form(
@@ -94,7 +94,7 @@ class DeviceUnreachableRepairFlow(RepairsFlow):
         )
 
     async def _async_confirm_or_store(self) -> RepairsFlowResult:
-        """Store a unit that answered, after asking when no unit was heard announcing itself from the address."""
+        """Store a unit that responded, after asking the user when no unit has announced itself from the address."""
         if self._identity is AddressIdentity.UNHEARD:
             return await self.async_step_unverified()
         return self._async_store()

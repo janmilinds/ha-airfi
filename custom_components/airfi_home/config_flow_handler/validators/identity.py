@@ -1,4 +1,4 @@
-"""Check which unit answers at an address, from what the discovery listener heard."""
+"""Check which unit is at an address, from the announcements the discovery listener has received."""
 
 from enum import StrEnum
 
@@ -18,7 +18,7 @@ def check_address_identity(hass: HomeAssistant, host: str, serial: str) -> Addre
     """
     Compare the serial the unit at this address announced with the one an entry expects.
 
-    The serial is not in the Modbus register map, so only an announcement heard from the address can tell.
+    The serial is not in the Modbus register map, so only an announcement from the address can show it.
 
     Returns:
         Whether the address announced this serial, another one, or none so far.

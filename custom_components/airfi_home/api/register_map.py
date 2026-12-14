@@ -19,11 +19,11 @@ INPUT_REGISTERS_FILLED_FROM_MAP: dict[int, MapVersion] = {
     21: (3, 0, 0),
     22: (3, 0, 0),
 }
-"""Input registers older maps answer but leave at 0, with the first map that fills them."""
+"""Input registers older maps have but leave at 0, with the first map that fills them."""
 
 
 def register_lengths(map_version: MapVersion) -> tuple[int, int]:
-    """Return the input and holding register counts a unit on this register map answers.
+    """Return the input and holding register counts of a unit on this register map.
 
     A version between two known maps gets the lengths of the nearest lower one: reading a
     register the unit lacks fails the whole read, so the lengths are never guessed upwards.

@@ -295,7 +295,7 @@ DATA_DISCOVERY_LISTENER: HassKey[AirfiDiscoveryListener] = HassKey(f"{DOMAIN}_di
 
 
 def announced_device_at(hass: HomeAssistant, host: str) -> AirfiDiscoveredDevice | None:
-    """Return the unit the running listener last heard from this address, if any."""
+    """Return the unit that last announced itself from this address to the running listener, if any."""
     listener = hass.data.get(DATA_DISCOVERY_LISTENER)
     return listener.device_at(host) if listener else None
 

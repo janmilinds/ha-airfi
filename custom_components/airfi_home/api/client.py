@@ -36,9 +36,9 @@ class AirfiApiClientConnectionError(AirfiApiClientError):
 
 
 class AirfiApiClientNoResponseError(AirfiApiClientConnectionError):
-    """Exception raised when the unit accepts the connection but does not answer.
+    """Exception raised when the unit accepts the connection but does not respond.
 
-    The unit stays silent towards a request for another Modbus ID, and sometimes closes the connection a few seconds
+    The unit does not respond to a request for another Modbus ID, and sometimes closes the connection a few seconds
     later, so this is what a wrong Modbus ID looks like. To the coordinator it is still an unreachable unit.
     """
 
@@ -52,7 +52,7 @@ class AirfiApiClientModbusError(AirfiApiClientError):
 
 
 def _device_lock_for(host: str, port: int) -> asyncio.Lock:
-    """Return the lock shared by every client that talks to the unit at this address."""
+    """Return the lock shared by every client that connects to the unit at this address."""
     key = (host.strip().lower().rstrip("."), port)
     lock = _DEVICE_LOCKS.get(key)
     if lock is None:
@@ -78,9 +78,9 @@ class AirfiApiClient:
         Args:
             host: Address of the unit.
             port: Modbus TCP port of the unit.
-            timeout_seconds: How long to wait for the connection and for each answer.
-            unit_id: Modbus ID the unit answers to.
-            retries: How many times an unanswered request is sent again.
+            timeout_seconds: How long to wait for the connection and for each response.
+            unit_id: Modbus ID the unit responds to.
+            retries: How many times a request without a response is sent again.
         """
         self._host = host
         self._port = port
@@ -112,7 +112,7 @@ class AirfiApiClient:
         Raises:
             AirfiApiClientError: If the register profile was never set.
             AirfiApiClientConnectionError: If the device is unreachable.
-            AirfiApiClientNoResponseError: If the device takes the connection but does not answer.
+            AirfiApiClientNoResponseError: If the device takes the connection but does not respond.
             AirfiApiClientModbusError: If the Modbus exchange fails.
         """
         if self._register_lengths is None:
@@ -141,7 +141,7 @@ class AirfiApiClient:
 
         Raises:
             AirfiApiClientConnectionError: If the device is unreachable.
-            AirfiApiClientNoResponseError: If the device takes the connection but does not answer.
+            AirfiApiClientNoResponseError: If the device takes the connection but does not respond.
             AirfiApiClientModbusError: If the Modbus write fails.
         """
         async with self._async_connection() as client:
@@ -210,7 +210,7 @@ class AirfiApiClient:
         """Turn pymodbus's failures of a request on an open connection into this client's exceptions.
 
         Raises:
-            AirfiApiClientNoResponseError: If the unit times out or closes the connection instead of answering.
+            AirfiApiClientNoResponseError: If the unit times out or closes the connection instead of responding.
             AirfiApiClientModbusError: If pymodbus cannot make sense of the exchange.
         """
         try:
@@ -219,7 +219,7 @@ class AirfiApiClient:
             # pymodbus turns the cancellation of a request it is waiting on into ModbusIOException.
             if (task := asyncio.current_task()) is not None and task.cancelling():
                 raise asyncio.CancelledError from exception
-            msg = f"No answer from device at {self._host}:{self._port} to Modbus ID {self._unit_id}: {exception}"
+            msg = f"No response from device at {self._host}:{self._port} to Modbus ID {self._unit_id}: {exception}"
             raise AirfiApiClientNoResponseError(msg) from exception
         except ModbusException as exception:
             msg = f"Modbus exchange with device at {self._host}:{self._port} failed: {exception}"

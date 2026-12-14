@@ -150,7 +150,7 @@ rules:
     status: done
     comment: >
       An unreachable unit raises a fixable issue whose flow asks for the new address; unsupported software raises one
-      that says what to update. Both are linked to the entry and deleted once the unit answers or its software is
+      that says what to update. Both are linked to the entry and deleted once the unit responds or its software is
       supported, a reload included.
   stale-devices:
     status: exempt

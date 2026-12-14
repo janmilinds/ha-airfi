@@ -59,7 +59,7 @@
       },
       "modbus_id": {
         "title": "Check the Modbus ID",
-        "description": "The device at {host} was found, but it did not answer. This usually means its Modbus ID is something other than the usual 1. Enter the device's Modbus ID.",
+        "description": "The device at {host} was found, but it did not respond. This usually means its Modbus ID is something other than the usual 1. Enter the device's Modbus ID.",
         "data": {
           "modbus_id": "Modbus ID"
         },
@@ -98,7 +98,7 @@
     "error": {
       "cannot_connect": "Could not connect to the device. Check the IP address and that the device is powered on.",
       "cannot_retrieve_data": "Connected, but could not read the device's data. Check that the IP address belongs to an Airfi device.",
-      "no_response": "The device did not answer. Check its Modbus ID.",
+      "no_response": "The device did not respond. Check its Modbus ID.",
       "invalid_serial": "Enter the serial number as digits only.",
       "wrong_device": "This IP address belongs to a different Airfi device. Check the address and try again.",
       "serial_mismatch": "The device at this IP address has a different serial number. Check the IP address and the serial number.",
@@ -145,7 +145,7 @@
         "error": {
           "cannot_connect": "Could not connect to the device at this IP address. Check the address and that the device is powered on.",
           "cannot_retrieve_data": "Connected, but could not read the device's data. Check that the IP address belongs to an Airfi device.",
-          "no_response": "The device did not answer. Check its Modbus ID.",
+          "no_response": "The device did not respond. Check its Modbus ID.",
           "wrong_device": "This IP address belongs to a different Airfi device. Check the address and try again.",
           "unsupported_device": "The device's software is too old or not supported. Update the device's software, then try again."
         },
@@ -161,8 +161,8 @@
             }
           },
           "modbus_id": {
-            "title": "{name} does not answer",
-            "description": "{name} was found at {host}, but it did not answer. If its Modbus ID has been changed, enter the new one.",
+            "title": "{name} does not respond",
+            "description": "{name} was found at {host}, but it did not respond. If its Modbus ID has been changed, enter the new one.",
             "data": {
               "modbus_id": "Modbus ID"
             },
