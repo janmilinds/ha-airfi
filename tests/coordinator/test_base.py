@@ -3,6 +3,7 @@
 import asyncio
 import contextlib
 from datetime import timedelta
+from itertools import pairwise
 import math
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -371,26 +372,45 @@ async def test_lost_connection_moves_the_next_poll_to_another_moment(
 
 
 @pytest.mark.integration
-async def test_only_the_first_lost_connection_moves_the_next_poll(
+@pytest.mark.parametrize(
+    ("results", "delays"),
+    [
+        pytest.param(["lost", "lost", "lost", "lost"], [3, 10, 3], id="outage"),
+        pytest.param(["modbus-error", "lost", "lost"], [10, 3], id="already-failing"),
+        pytest.param(["lost", "ok", "lost", "lost"], [3, 10, 3], id="second-collision"),
+    ],
+)
+async def test_polls_that_keep_losing_their_connection_alternate_between_two_delays(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     init_integration: MockConfigEntry,
     mock_api: SimpleNamespace,
+    results: list[str],
+    delays: list[int],
 ) -> None:
-    """The polls of an outage keep the usual interval, so they cannot stay in step with a client that reads every 3 s."""
+    """Neither delay is repeated alone, so the polls cannot stay in step with another client from any starting state."""
+    outcomes = {
+        "ok": mock_api.get_data.return_value,
+        "lost": AirfiApiClientConnectionError("connection reset"),
+        "modbus-error": AirfiApiClientModbusError("illegal data address"),
+    }
     mock_api.get_data.reset_mock()
-    mock_api.get_data.side_effect = AirfiApiClientConnectionError("connection reset")
+    mock_api.get_data.side_effect = [outcomes[result] for result in results]
+    polled_after: list[int] = []
 
-    for step, polls in (
-        (UPDATE_INTERVAL, 1),
-        (timedelta(seconds=POLL_RETRY_SECONDS), 2),
-        (UPDATE_INTERVAL - timedelta(seconds=2), 2),
-        (timedelta(seconds=2), 3),
-    ):
-        freezer.tick(step)
+    for _ in range(int(UPDATE_INTERVAL.total_seconds()) + sum(delays) + 2):
+        polls = mock_api.get_data.await_count
+        freezer.tick(timedelta(seconds=1))
         async_fire_time_changed(hass)
         await hass.async_block_till_done(wait_background_tasks=True)
-        assert mock_api.get_data.await_count == polls
+        polled_after.append(mock_api.get_data.await_count - polls)
+
+    assert mock_api.get_data.await_count == len(results)
+    moments = [second for second, polls in enumerate(polled_after) if polls]
+    # Home Assistant rounds to whole seconds of its own clock, so a delay can be a second off.
+    assert [later - earlier for earlier, later in pairwise(moments)] == [
+        pytest.approx(delay, abs=1) for delay in delays
+    ]
 
 
 @pytest.mark.unit

@@ -28,6 +28,6 @@ The unit serves one Modbus client at a time, so a connection can be lost to anot
   in the client" on purpose: that rule leaves retries to the coordinator, which never repeats a write.
 - ❌ Do not retry a poll, the version lookup or the connection checks in the client. The coordinator's next poll, Home
   Assistant's setup retry or the user repeats those.
-- ✅ The first poll that lost its connection raises `UpdateFailed(retry_after=POLL_RETRY_SECONDS)`, the next ones leave
-  `retry_after` out. Keep the delay free of common factors with `UPDATE_INTERVAL` and do not repeat it, or the polls can
-  stay in step with the other client's and fail every time.
+- ✅ Polls that lose their connection in a row alternate between `UpdateFailed(retry_after=POLL_RETRY_SECONDS)` and the
+  usual interval. Keep the delay free of common factors with `UPDATE_INTERVAL`, and keep alternating: with either one
+  alone, the polls can stay in step with the other client's and fail every time.

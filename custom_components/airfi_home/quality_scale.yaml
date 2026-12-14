@@ -6,8 +6,8 @@ rules:
   appropriate-polling:
     status: done
     comment: >-
-      The unit every 10 seconds (UPDATE_INTERVAL), 3 seconds after the first lost connection (POLL_RETRY_SECONDS),
-      and the newest firmware version once a day; no option for either.
+      The unit every 10 seconds (UPDATE_INTERVAL), 3 seconds after every other lost connection in a row
+      (POLL_RETRY_SECONDS), and the newest firmware version once a day; no option for either.
   brands:
     status: done
     comment: Icons in brand/, light and dark at both sizes.

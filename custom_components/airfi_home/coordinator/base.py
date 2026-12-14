@@ -71,6 +71,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         self.hw_version: str = ""
         self._connection_lost_at: float | None = None
         self._issue_raised: bool = False
+        self._next_poll_moved: bool = False
 
     @property
     def _device_unreachable_issue_id(self) -> str:
@@ -148,7 +149,8 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
             Coordinator payload dict with parsed register data.
 
         Raises:
-            UpdateFailed: If Modbus communication fails. The first lost connection moves the next poll to another moment.
+            UpdateFailed: If Modbus communication fails. Every other lost connection in a row, from the first, brings
+                the next poll forward.
         """
         retry_after: int | None = None
         try:
@@ -158,7 +160,8 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
             self._check_runtime_firmware(payload.firmware_version, payload.modbus_register_version)
         except AirfiApiClientError as exception:
             if isinstance(exception, AirfiApiClientConnectionError):
-                if self.last_update_success:
+                self._next_poll_moved = not self._next_poll_moved
+                if self._next_poll_moved:
                     retry_after = POLL_RETRY_SECONDS
                 self._async_on_connection_lost()
                 log_connection_failure(exception, "data fetch")
@@ -217,6 +220,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
 
         LOGGER.info("Device connection restored")
         self._connection_lost_at = None
+        self._next_poll_moved = False
 
         if self._issue_raised:
             self._issue_raised = False
