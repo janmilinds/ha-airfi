@@ -112,10 +112,11 @@ and distributes updates to all entities. It is organized as a package with separ
 
 - Fixed update interval of 10 seconds (`UPDATE_INTERVAL`), per the Quality Scale `appropriate-polling` rule
 - Shared data access for all entities
-- Automatic retry on transient failures: the next poll, `POLL_RETRY_SECONDS` after one that lost its connection. Home
-  Assistant keeps polls in step with the clock, so without that shift a poll that met another Modbus client's would
-  meet it again every time. The delay shares no factor with the 10-second interval, or some intervals of the other
-  client would keep the two in step
+- Automatic retry on transient failures: the next poll, `POLL_RETRY_SECONDS` after the first one that lost its
+  connection and at the usual interval after further ones. Home Assistant keeps polls in step with the clock, so
+  without that shift a poll that met another Modbus client's could meet it again every time. The delay shares no
+  factor with the 10-second interval and is not repeated, so at most two polls in a row meet a client that reads at a
+  fixed interval of two seconds or more
 - Data validation and transformation before distribution
 - A moved unit's new address comes from the discovery listener, which stores it in the entry and so reloads it; the
   coordinator never changes the address

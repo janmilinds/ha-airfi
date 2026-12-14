@@ -140,8 +140,8 @@ class AirfiApiClient:
     async def async_write_holding_register(self, address: int, value: int) -> None:
         """Write a single Airfi holding register over Modbus TCP, and once more if the unit could not be reached.
 
-        Nothing else repeats a lost write, while the coordinator repeats a lost poll. The address is free between the two
-        attempts. A write that never got its turn is not tried again.
+        Nothing else repeats a lost write, while a lost poll is followed by the next one. The address is free between
+        the two attempts. A write that never got its turn is not tried again.
 
         Args:
             address: 1-based Modbus holding register address (e.g. 1 for 4x00001).

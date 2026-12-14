@@ -385,7 +385,7 @@ All entity states are updated together in a single update. Each update opens a M
 
 **Other systems that use Modbus:** the unit serves one Modbus TCP connection at a time, and a new connection replaces the older one. A building automation system, or another program that reads the unit over Modbus TCP, can connect between the updates. If the two connect at the same moment, either one can be interrupted:
 
-- **An interrupted update** makes the entities unavailable for a few seconds. The next update follows after 3 seconds instead of 10, which also moves the later updates to another moment, so that the other system does not interrupt every update.
+- **An interrupted update** makes the entities unavailable, usually for a few seconds. The next update follows after 3 seconds instead of 10, which also moves the later updates to another moment, so that the other system does not interrupt every update. If you have turned off the automatic updates, the entities stay unavailable until your automation updates them again.
 - **An interrupted change** is sent once more after a second. If that fails too, Home Assistant shows an error and you have to make the change again.
 
 If the unit leaves an interrupted request without a response, both take about 8 seconds longer. A system that keeps its connection open loses it at the next update from Home Assistant and has to reconnect.

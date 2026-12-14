@@ -370,6 +370,29 @@ async def test_lost_connection_moves_the_next_poll_to_another_moment(
         assert (state.state != STATE_UNAVAILABLE) is available
 
 
+@pytest.mark.integration
+async def test_only_the_first_lost_connection_moves_the_next_poll(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    init_integration: MockConfigEntry,
+    mock_api: SimpleNamespace,
+) -> None:
+    """The polls of an outage keep the usual interval, so they cannot stay in step with a client that reads every 3 s."""
+    mock_api.get_data.reset_mock()
+    mock_api.get_data.side_effect = AirfiApiClientConnectionError("connection reset")
+
+    for step, polls in (
+        (UPDATE_INTERVAL, 1),
+        (timedelta(seconds=POLL_RETRY_SECONDS), 2),
+        (UPDATE_INTERVAL - timedelta(seconds=2), 2),
+        (timedelta(seconds=2), 3),
+    ):
+        freezer.tick(step)
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert mock_api.get_data.await_count == polls
+
+
 @pytest.mark.unit
 def test_poll_delay_after_a_lost_connection_shares_no_factor_with_the_interval() -> None:
     """Any other delay could keep the polls in step with another Modbus client's."""

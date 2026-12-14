@@ -148,7 +148,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
             Coordinator payload dict with parsed register data.
 
         Raises:
-            UpdateFailed: If Modbus communication fails. A lost connection moves the next poll to another moment.
+            UpdateFailed: If Modbus communication fails. The first lost connection moves the next poll to another moment.
         """
         retry_after: int | None = None
         try:
@@ -158,7 +158,8 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
             self._check_runtime_firmware(payload.firmware_version, payload.modbus_register_version)
         except AirfiApiClientError as exception:
             if isinstance(exception, AirfiApiClientConnectionError):
-                retry_after = POLL_RETRY_SECONDS
+                if self.last_update_success:
+                    retry_after = POLL_RETRY_SECONDS
                 self._async_on_connection_lost()
                 log_connection_failure(exception, "data fetch")
             else:
