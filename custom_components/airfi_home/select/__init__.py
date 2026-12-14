@@ -2,7 +2,9 @@
 
 from typing import TYPE_CHECKING
 
-from .boost import ENTITY_DESCRIPTIONS as BOOST_DESCRIPTIONS, AirfiBoostTimeSelect
+from .boost import ENTITY_DESCRIPTIONS as BOOST_DESCRIPTIONS
+from .filter import ENTITY_DESCRIPTIONS as FILTER_DESCRIPTIONS
+from .register import AirfiRegisterSelect, AirfiSelectEntityDescription
 
 if TYPE_CHECKING:
     from custom_components.airfi_home.data import AirfiConfigEntry
@@ -11,16 +13,18 @@ if TYPE_CHECKING:
 
 PARALLEL_UPDATES = 1
 
+ENTITY_DESCRIPTIONS: tuple[AirfiSelectEntityDescription, ...] = (*BOOST_DESCRIPTIONS, *FILTER_DESCRIPTIONS)
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: AirfiConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up the select platform; the boost needs register map 2.9 or newer."""
+    """Set up the selects whose registers the unit reports."""
     coordinator = entry.runtime_data.coordinator
-    if not coordinator.feature_manager.has_feature("boost"):
-        return
     async_add_entities(
-        AirfiBoostTimeSelect(coordinator=coordinator, entity_description=desc) for desc in BOOST_DESCRIPTIONS
+        AirfiRegisterSelect(coordinator=coordinator, entity_description=desc)
+        for desc in ENTITY_DESCRIPTIONS
+        if desc.is_read(coordinator.data)
     )

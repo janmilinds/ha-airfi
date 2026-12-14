@@ -108,7 +108,7 @@ The integration does not support software 3.2.0.
 | `4x00005`      | Temperature setpoint                            | 50–260    | °C ×10         | water models at least 130; whole degrees only, 215 sets 21 °C                                           | 2.0   |
 | `4x00006`      | AUX3 setpoint                                   | 0–3000    |                | depends on the actuator; at most 100 in humidity mode                                                   | 2.0   |
 | `4x00007`      | AUX4 setpoint                                   | 0–3000    |                | as `4x00006`                                                                                            | 2.0   |
-| `4x00008`      | Filter change interval                          | 0–6       | times per year | default 0                                                                                               | 2.0   |
+| `4x00008`      | Filter change interval                          | 0–6       | times per year | default 0[^filter-count]                                                                                | 2.0   |
 | `4x00009`      | Constant pressure control mode                  | 0–2       |                | 0 not in use, 1 at speeds 1–2, 2 at speeds 1–5                                                          | 2.0   |
 | `4x00010`      | Supply fan direct control                       | 25–100    | %              | Model 250: at most 75 %                                                                                 | 2.0   |
 | `4x00011`      | Extract fan direct control                      | 25–100    | %              | Model 250: at most 75 %                                                                                 | 2.0   |
@@ -126,7 +126,7 @@ The integration does not support software 3.2.0.
 | `4x00031`      | Fire risk limit, extract air                    | 0–99      | °C             | 0 off, default 70                                                                                       | 2.0   |
 | `4x00032`      | Post-ventilation time                           | 0–10      | min            | default 3                                                                                               | 2.0   |
 | `4x00033`      | Alarm buzzer                                    | 0–1       |                | 0 sounds (default), 1 silent                                                                            | 2.0   |
-| `4x00034`      | Filter change reminder                          | 0–1       |                | 1 the filters are due; write 0 to reset                                                                 | 2.0   |
+| `4x00034`      | Filter change reminder                          | 0–1       |                | 1 the filters are due; write 0 to reset[^filter-count]                                                  | 2.0   |
 | `4x00035`–`39` | Supply fan speed at speeds 1–5                  | 25–100    | %              | defaults 30, 40, 50, 75, 100                                                                            | 2.1   |
 | `4x00040`–`44` | Extract fan speed at speeds 1–5                 | 25–100    | %              | as `4x00035`–`39`                                                                                       | 2.1   |
 | `4x00045`      | Separate supply values or common correction     | 0–1       |                | 0 separate values per speed, 1 one correction for all speeds                                            | 2.1   |
@@ -200,3 +200,5 @@ and readings from a unit.
 [^boost-time]: Writing a number of minutes starts a boost and the register counts down; 0 ends it. No input register shows a running boost.
 
 [^boost-speed]: Relative to each fan's control percentage: 50 runs it at 1.5 times. If either fan would exceed 100 %, the unit skips the boost.
+
+[^filter-count]: The unit counts the time it has been powered on since the last reset and sets `4x00034` once that passes one year divided by `4x00008`; it checks every 8 hours. `4x00034` accepts only 0 (any other value: exception 3), and a written 0 restarts the count also while the filters are not due. An interval over 6 is stored as 6, and changing the interval does not restart the count. The filter guard (`4x00024`–`26`, `3x00037`) neither uses nor changes these registers. Software 4.3.3.

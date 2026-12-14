@@ -220,11 +220,23 @@
       "fan_fault": {
         "name": "Puhallinvika"
       },
+      "filter_change_due": {
+        "name": "Suodattimet vaihdettava",
+        "state": {
+          "off": "Ei",
+          "on": "Kyllä"
+        }
+      },
       "fire_risk_alarm": {
         "name": "Palovaarahälytys"
       },
       "freezing_risk_alarm": {
         "name": "Jäätymisvaarahälytys"
+      }
+    },
+    "button": {
+      "reset_filter_reminder": {
+        "name": "Nollaa suodatinmuistutus"
       }
     },
     "fan": {
@@ -252,6 +264,18 @@
           "60": "60 minuuttia",
           "90": "90 minuuttia",
           "120": "120 minuuttia"
+        }
+      },
+      "filter_change_interval": {
+        "name": "Suodattimien vaihtoväli",
+        "state": {
+          "0": "Pois",
+          "1": "Kerran vuodessa",
+          "2": "2 kertaa vuodessa",
+          "3": "3 kertaa vuodessa",
+          "4": "4 kertaa vuodessa",
+          "5": "5 kertaa vuodessa",
+          "6": "6 kertaa vuodessa"
         }
       }
     },

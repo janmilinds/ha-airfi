@@ -148,6 +148,46 @@ E9, the constant pressure control alarm, has no sensor: it can only come on when
 
 **HomeKit:** Apple Home has no sensor type for these alarms; a sensor you include in HomeKit Bridge yourself shows as an occupancy sensor. The fire risk alarm is not offered as a smoke detector because the unit raises it from an air temperature, not from smoke.
 
+### Filter change reminder
+
+The unit can remind you to change its filters 1 to 6 times a year. From the factory, the reminder is off.
+
+| Entity                     | Type          | Category   | Enabled                     | Description                                                                        |
+| -------------------------- | ------------- | ---------- | --------------------------- | ---------------------------------------------------------------------------------- |
+| **Filter change interval** | select        | config     | yes                         | How many times a year the unit reminds you: off, or 1 to 6 times                   |
+| **Filter change due**      | binary sensor | diagnostic | when the reminder is in use | **Yes** when the unit reminds that it is time to change the filters                |
+| **Reset filter reminder**  | button        | config     | when the reminder is in use | Clears the reminder and starts the unit's count to the next one from the beginning |
+
+**Turning the reminder on:** choose an interval. If the reminder was off when you added the unit, **Filter change due** and **Reset filter reminder** are disabled at first. They are enabled by themselves within about a minute after the unit gets an interval, also when you set it on the unit's control panel. If you have disabled one of them yourself, it stays disabled. Neither is enabled by itself while enabling newly added entities is turned off in the system options of the Airfi entry; enable them in their entity settings then. Turning the reminder off later does not disable them.
+
+**After changing the filters,** press **Reset filter reminder**. You can press it at any time, so also when you change the filters before the reminder comes. Resetting the reminder on the unit's control panel does the same.
+
+**When the reminder comes:** the unit counts the time it has been powered on since the last reset. With an interval of 2 times a year, the reminder comes after about 6 months; time without power does not count. The unit checks the count every 8 hours, so a changed interval can take that long to have an effect. It does not report how much time is left.
+
+**Filter guard:** this reminder is based on time only. The filter guard, an accessory that measures how dirty the filters are, works independently of it, and both can be in use at the same time. Resetting the reminder does not clear a filter guard alarm, and the integration does not show the filter guard's alarms yet.
+
+> [!IMPORTANT]
+> The interval's options are numbers written as text, `"0"` for off. In YAML, quote them, such as `option: "2"`.
+
+To be notified when the filters are due:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.airfi_model_60_l_filter_change_due
+    to: "on"
+actions:
+  - action: persistent_notification.create
+    data:
+      notification_id: airfi_filters
+      title: Change the filters of the ventilation unit
+      message: "Press Reset filter reminder when you have changed them."
+```
+
+Until you reset the reminder, the notification comes again after each restart and each time the unit has been unavailable.
+
+**HomeKit:** HomeKit Bridge leaves these entities out, as they are configuration and diagnostic entities. If you include them in it yourself, Apple Home shows **Filter change due** as an occupancy sensor, **Reset filter reminder** as a switch, and **Filter change interval** as a switch for each option.
+
 ### Firmware updates
 
 | Entity       | Type   | Category   | Enabled | Description                                                        |

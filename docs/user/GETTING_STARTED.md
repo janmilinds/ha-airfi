@@ -154,6 +154,9 @@ A device entry representing your Airfi ventilation unit with:
 | **Fan fault**, **Emergency stop**, **Fire risk alarm**          | `binary_sensor` | The unit's fault and alarm flags (diagnostic)                                           |
 | **Freezing risk alarm**                                         | `binary_sensor` | The water coil is at risk of freezing (diagnostic, water coil models only)              |
 | **E0** … **E8**, **E10**                                        | `binary_sensor` | One sensor per error code (diagnostic; E5 water coil models only)                       |
+| **Filter change due**                                           | `binary_sensor` | It is time to change the filters (diagnostic, enabled when the reminder is in use)      |
+| **Reset filter reminder**                                       | `button`        | Restarts the unit's count to the next reminder (enabled when the reminder is in use)    |
+| **Filter change interval**                                      | `select`        | How many times a year the unit reminds you: off, or 1–6 times                           |
 | **Supply air temperature setting**                              | `number`        | Target temperature of the supply air (°C)                                               |
 | **Boost timer**                                                 | `select`        | Starts a boost of 30–120 minutes; 0 stops it (register map 2.9 or newer)                |
 | **Boost ends**                                                  | `sensor`        | When the running boost ends (register map 2.9 or newer)                                 |

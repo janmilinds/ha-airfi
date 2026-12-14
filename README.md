@@ -37,6 +37,7 @@ Also included: a guided repair when the unit stays unreachable, a warning for un
 - Relative humidity sensor
 - Ventilation speed, and each fan's output (%) and rotation speed (rpm), depending on the register map
 - Fault and alarm sensors: fan fault, emergency stop, fire risk alarm and, on water coil models, freezing risk alarm; each error code E0–E8 and E10
+- Filter change reminder: shows when the filters are due, with a button to reset it and the interval to choose
 - Timed boost of 30 to 120 minutes, with the time it ends (register map 2.9 or newer)
 - A dashboard card laid out like the unit's control panel, installed with the integration ([Control panel card](docs/user/CONFIGURATION.md#control-panel-card))
 - Shows when a new firmware version is available for the unit
@@ -194,6 +195,14 @@ The integration reads the unit's values every 10 seconds. The interval cannot be
 - Error codes E0–E8 and E10, one sensor each: the codes the unit's control panel shows; E5 (water coil) on water coil models only
 
 HomeKit Bridge leaves these sensors out. See [Faults and alarms](docs/user/CONFIGURATION.md#faults-and-alarms) for what each error code means.
+
+### Filter change reminder
+
+- **Filter change interval** (select) — how many times a year the unit reminds you, off or 1–6
+- **Filter change due** (binary sensor, diagnostic) — the unit reminds that it is time to change the filters
+- **Reset filter reminder** (button) — restarts the unit's count to the next reminder
+
+The last two are enabled when the reminder is in use. See [Filter change reminder](docs/user/CONFIGURATION.md#filter-change-reminder).
 
 ### Number
 

@@ -28,6 +28,9 @@ Rediscovery test workflow:
 Faults and alarms (repeatable; 39=1 fire risk alarm, 32=8 supply fan fault E3):
     python3 script/mock-airfi.py --serial=12345678 --input-register=39=1 --input-register=32=8
 
+Filters due, reminder twice a year (without the option, the reminder is off as from the factory):
+    python3 script/mock-airfi.py --serial=12345678 --filters-due
+
 Unit that answers to another Modbus ID:
     python3 script/mock-airfi.py --serial=12345678 --unit-id=5
 
@@ -55,6 +58,8 @@ Behaviour
   fixed fire risk alarm (39=1) stops both fans and sets 3x17 and E1, as the unit does; fire also sets E0.
 - 3x19 is on while E3 or E4 is, and a fan with E3 (supply) or E4 (extract) reads 0 rpm at its usual control %.
 - --input-register fixes any other input register at a value; fixed bits of 3x32 add to the derived ones.
+- The filter reminder (4x34) accepts only 0, which resets it, and a filter change interval (4x08) over 6 is stored as 6.
+  The unit's count to the next reminder is not simulated.
 - Announcements keep retrying after a send error (no route, VPN).
 - Stop with Ctrl+C.
 """
@@ -101,6 +106,11 @@ from custom_components.airfi_home.utils import version_tuple
 from custom_components.airfi_home.utils.boost import HOLDING_REGISTER_BOOST_SPEED, HOLDING_REGISTER_BOOST_TIME
 from custom_components.airfi_home.utils.discovery import get_model_name
 from custom_components.airfi_home.utils.fan import HOLDING_REGISTER_FAN_ACTIVE, HOLDING_REGISTER_FAN_SPEED
+from custom_components.airfi_home.utils.filter import (
+    FILTER_INTERVAL_MAX,
+    HOLDING_REGISTER_FILTER_INTERVAL,
+    HOLDING_REGISTER_FILTER_REMINDER,
+)
 from custom_components.airfi_home.utils.number import HOLDING_REGISTER_MINIMUM_TEMPERATURE
 from homeassistant.components.sensor import SensorDeviceClass
 
@@ -376,6 +386,8 @@ class MockAirfiUnit:
 
         if function == WRITE_SINGLE_REGISTER:
             address, value = struct.unpack_from(">HH", data)
+            if address == HOLDING_REGISTER_FILTER_REMINDER and value != 0:
+                return _exception(transaction, unit_id, function, ILLEGAL_DATA_VALUE)
             if not self._write(address, value):
                 return _exception(transaction, unit_id, function, ILLEGAL_DATA_ADDRESS)
             return _frame(transaction, unit_id, struct.pack(">BHH", function, address, value))
@@ -400,6 +412,8 @@ class MockAirfiUnit:
             # The unit counts a new boost down by one minute at once, then once a minute.
             value -= 1
             self._last_boost_tick = self._clock()
+        if address == HOLDING_REGISTER_FILTER_INTERVAL:
+            value = min(value, FILTER_INTERVAL_MAX)
         if address == HOLDING_REGISTER_FAN_ACTIVE:
             self._switch_away(away=value == 1)
         self.holding_registers[address - 1] = value
@@ -588,6 +602,9 @@ async def run_mock_unit(args: argparse.Namespace) -> None:
         fixed_input_registers=dict(args.input_register),
         unit_id=args.unit_id,
     )
+    if args.filters_due:
+        _set(unit.holding_registers, HOLDING_REGISTER_FILTER_INTERVAL, 2)
+        _set(unit.holding_registers, HOLDING_REGISTER_FILTER_REMINDER, 1)
     bind_address = args.ip or "0.0.0.0"
     announced_ip = args.ip or get_local_ip()
 
@@ -671,6 +688,11 @@ def parse_args() -> argparse.Namespace:
         choices=range(MODBUS_ID_MIN, MODBUS_ID_MAX + 1),
         metavar=f"{MODBUS_ID_MIN}-{MODBUS_ID_MAX}",
         help="Modbus ID the unit answers to, besides 0",
+    )
+    parser.add_argument(
+        "--filters-due",
+        action="store_true",
+        help="start with the filter change reminder on, and an interval of twice a year",
     )
     parser.add_argument(
         "--input-register",

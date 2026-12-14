@@ -201,10 +201,24 @@
             'platform': 'airfi_home',
           }),
           dict({
+            'disabled': True,
+            'disabled_by': 'integration',
+            'entity_id': 'binary_sensor.airfi_model_60_l_filter_change_due',
+            'original_name': 'Filter change due',
+            'platform': 'airfi_home',
+          }),
+          dict({
             'disabled': False,
             'disabled_by': None,
             'entity_id': 'binary_sensor.airfi_model_60_l_fire_risk_alarm',
             'original_name': 'Fire risk alarm',
+            'platform': 'airfi_home',
+          }),
+          dict({
+            'disabled': True,
+            'disabled_by': 'integration',
+            'entity_id': 'button.airfi_model_60_l_reset_filter_reminder',
+            'original_name': 'Reset filter reminder',
             'platform': 'airfi_home',
           }),
           dict({
@@ -219,6 +233,13 @@
             'disabled_by': None,
             'entity_id': 'number.airfi_model_60_l_supply_air_temperature',
             'original_name': 'Supply air temperature',
+            'platform': 'airfi_home',
+          }),
+          dict({
+            'disabled': False,
+            'disabled_by': None,
+            'entity_id': 'select.airfi_model_60_l_filter_change_interval',
+            'original_name': 'Filter change interval',
             'platform': 'airfi_home',
           }),
           dict({
@@ -320,7 +341,7 @@
             'platform': 'airfi_home',
           }),
         ]),
-        'entity_count': 28,
+        'entity_count': 31,
         'manufacturer': 'Airfi',
         'model': 'Model 60 L',
         'name': 'Airfi Model 60 L',

@@ -19,6 +19,14 @@ custom_components/airfi_home/
 │   ├── client.py            # Modbus TCP client (pymodbus)
 │   ├── firmware_index.py    # Newest firmware version from Airfi's server (HTTPS)
 │   └── register_map.py      # Register counts per map version, registers filled only from a later map
+├── binary_sensor/           # Binary sensor platform
+│   ├── __init__.py          # Platform setup
+│   ├── alarms.py            # Faults, alarms and error codes
+│   ├── filter.py            # Filter change reminder
+│   └── register.py          # Register-backed binary sensor entity
+├── button/                  # Button platform
+│   ├── __init__.py          # Platform setup
+│   └── filter.py            # Filter reminder reset
 ├── config_flow_handler/     # Config flow implementation
 │   ├── __init__.py          # Package exports
 │   ├── config_flow.py       # Main flow (user, discovery, reconfigure)
@@ -40,6 +48,7 @@ custom_components/airfi_home/
 │   └── base.py              # Base entity class (device info, unique ID)
 ├── entity_utils/            # Entity helpers
 │   ├── __init__.py
+│   ├── filter_reminder.py   # Adds the filter reminder's entities, enabled while the reminder is on
 │   └── registers.py         # Register description mixin and value conversions
 ├── fan/                     # Fan platform
 │   ├── __init__.py          # Platform setup
@@ -52,7 +61,9 @@ custom_components/airfi_home/
 │   └── temperature.py       # Supply air temperature setting entity
 ├── select/                  # Select platform
 │   ├── __init__.py          # Platform setup
-│   └── boost.py             # Boost timer entity
+│   ├── boost.py             # Boost timer
+│   ├── filter.py            # Filter change interval
+│   └── register.py          # Register-backed select entity
 ├── sensor/                  # Sensor platform
 │   ├── __init__.py          # Platform setup
 │   ├── boost.py             # Boost end time entity
@@ -71,10 +82,11 @@ custom_components/airfi_home/
 │   └── firmware.py          # Firmware update entity (shows, does not install)
 └── utils/                   # Integration-wide utilities
     ├── __init__.py
-    ├── boost.py             # Boost register constants and remaining time
+    ├── boost.py             # Boost register addresses and durations
     ├── discovery.py         # UDP multicast scan and long-lived listener
     ├── error_mapping.py     # Modbus error code mapping
     ├── fan.py               # Fan speed and home/away register addresses
+    ├── filter.py            # Filter change register addresses
     ├── frontend.py          # Serves the card and loads it on every dashboard page
     └── number.py            # Minimum temperature register address
 ```
@@ -86,7 +98,7 @@ the unit reports its register, so adding one is a description entry. A register 
 leave at 0 is also listed in `INPUT_REGISTERS_FILLED_FROM_MAP` in `api/register_map.py`, with the first map that
 fills it; below that map `AirfiDeviceData.input_register()` returns None, so neither an entity nor coordinator
 logic sees the 0. The fan, the boost
-entities and the supply air setpoint's write keep their own logic and read registers through
+increase, the boost end sensor and the supply air setpoint's write keep their own logic and read registers through
 `AirfiDeviceData.holding_register()`.
 
 Every register's address, range, scale and the map version that introduced it: [REGISTER_MAP.md](REGISTER_MAP.md).
