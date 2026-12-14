@@ -29,6 +29,7 @@ export interface AirfiPanelCardConfig extends LovelaceCardConfig {
   labels?: boolean;
   show_name?: boolean;
   show_status?: boolean;
+  show_notices?: boolean;
   readouts?: ReadoutConfig[];
 }
 

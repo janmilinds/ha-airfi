@@ -88,6 +88,11 @@ export const cardStyles = css`
     outline: 2px solid var(--primary-color);
     outline-offset: 2px;
   }
+  .notice:focus-visible,
+  .toggle:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+  }
   .center {
     display: flex;
     flex-direction: column;
@@ -104,6 +109,11 @@ export const cardStyles = css`
   .status {
     font-size: 0.78rem;
     line-height: 1.35;
+  }
+  .status ha-icon {
+    --mdc-icon-size: 16px;
+    vertical-align: text-bottom;
+    margin-inline-end: 3px;
   }
   .readouts {
     display: grid;
@@ -137,6 +147,113 @@ export const cardStyles = css`
     text-align: center;
   }
 
+  .notices {
+    position: relative;
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 34px;
+  }
+  .sheet {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    max-height: 270px;
+    display: flex;
+    border-radius: 12px;
+    background: var(--card-background-color, #fff);
+  }
+  .rows {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    overflow-y: auto;
+    border-radius: 12px;
+  }
+  .notice,
+  .sheet {
+    --c-notice: var(--error-color, #db4437);
+  }
+  .maintenance {
+    --c-notice: var(--warning-color, #ffa600);
+  }
+  .update {
+    --c-notice: var(--info-color, #039be5);
+  }
+  .notice {
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 500;
+    line-height: 18px;
+    border: 0;
+    cursor: pointer;
+    color: var(--primary-text-color);
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    padding: 8px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--c-notice) 16%, transparent);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .notice ha-state-icon {
+    --mdc-icon-size: 18px;
+    flex: none;
+    color: var(--c-notice);
+  }
+  .notice .text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .notice .more {
+    flex: none;
+    color: var(--secondary-text-color);
+  }
+  .several:not(.open) {
+    box-shadow: 0 5px 0 -2px color-mix(in srgb, var(--c-notice) 40%, var(--card-background-color, #fff));
+  }
+  .several:not(.open) .notice {
+    padding-inline: 44px;
+  }
+  .open {
+    box-shadow:
+      0 0 0 6px var(--card-background-color, #fff),
+      0 -6px 12px 4px rgba(0, 0, 0, 0.25);
+  }
+  .open .notice {
+    justify-content: flex-start;
+    padding: 11px 12px;
+    padding-inline-end: 44px;
+  }
+  .open .text {
+    white-space: normal;
+    text-align: start;
+  }
+  .toggle {
+    position: absolute;
+    bottom: 0;
+    inset-inline-end: 0;
+    width: 44px;
+    height: 34px;
+    border: 0;
+    border-radius: 12px;
+    padding: 0;
+    cursor: pointer;
+    color: var(--primary-text-color);
+    background: transparent;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .open .toggle {
+    height: 40px;
+  }
+  .toggle ha-icon {
+    --mdc-icon-size: 22px;
+  }
+
   .key.on {
     color: var(--c-primary);
   }
@@ -154,6 +271,10 @@ export const cardStyles = css`
   .readouts dt,
   .note {
     color: var(--secondary-text-color);
+  }
+  .status.stopped {
+    color: var(--error-color, #db4437);
+    font-weight: 500;
   }
   .vseg {
     display: flex;
@@ -260,6 +381,30 @@ export const cardStyles = css`
     .minimal .vseg button:hover:not(.selected):not(:disabled) .pip {
       background: var(--c-hover);
     }
+  }
+
+  .has-notice {
+    row-gap: 8px;
+  }
+  .has-notice .key {
+    gap: 1px;
+    min-height: 44px;
+    padding: 3px 4px;
+  }
+  .has-notice .key .label {
+    line-height: 1.2;
+  }
+  .has-notice .vseg button {
+    min-height: 20px;
+    padding-block: 0;
+    line-height: 1.2;
+  }
+  .has-notice.minimal .key {
+    padding: 1px 2px;
+  }
+  .has-notice.minimal .key .icon {
+    width: 34px;
+    height: 34px;
   }
 
   @media (prefers-reduced-motion: no-preference) {

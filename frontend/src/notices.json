@@ -1,0 +1,18 @@
+[
+  { "entity": ["binary_sensor", "fire_risk_alarm"], "level": "fault" },
+  { "entity": ["binary_sensor", "freezing_risk_alarm"], "level": "fault" },
+  { "entity": ["binary_sensor", "emergency_stop"], "level": "fault", "causes": ["fire_risk_alarm"] },
+  { "entity": ["binary_sensor", "error_e3"], "level": "fault" },
+  { "entity": ["binary_sensor", "error_e4"], "level": "fault" },
+  { "entity": ["binary_sensor", "fan_fault"], "level": "fault", "causes": ["error_e3", "error_e4"] },
+  { "entity": ["binary_sensor", "error_e5"], "level": "fault", "causes": ["freezing_risk_alarm"] },
+  { "entity": ["binary_sensor", "error_e2"], "level": "fault" },
+  { "entity": ["binary_sensor", "error_e6"], "level": "fault" },
+  { "entity": ["binary_sensor", "error_e7"], "level": "fault" },
+  { "entity": ["binary_sensor", "error_e8"], "level": "fault" },
+  { "entity": ["binary_sensor", "error_e10"], "level": "fault" },
+  { "entity": ["binary_sensor", "error_e1"], "level": "fault", "causes": ["fire_risk_alarm", "emergency_stop"] },
+  { "entity": ["binary_sensor", "error_e0"], "level": "fault", "causes": ["fire_risk_alarm"] },
+  { "entity": ["binary_sensor", "filter_change_due"], "level": "maintenance" },
+  { "entity": ["update", "firmware"], "level": "update" }
+]

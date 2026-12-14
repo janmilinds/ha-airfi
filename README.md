@@ -39,7 +39,7 @@ Also included: a guided repair when the unit stays unreachable, a warning for un
 - Fault and alarm sensors: fan fault, emergency stop, fire risk alarm and, on water coil models, freezing risk alarm; each error code E0–E8 and E10
 - Filter change reminder: shows when the filters are due, with a button to reset it and the interval to choose
 - Timed boost of 30 to 120 minutes, with the time it ends (register map 2.9 or newer)
-- A dashboard card laid out like the unit's control panel, installed with the integration ([Control panel card](docs/user/CONFIGURATION.md#control-panel-card))
+- A dashboard card laid out like the unit's control panel, installed with the integration; it also shows faults, a due filter change and a new firmware ([Control panel card](docs/user/CONFIGURATION.md#control-panel-card))
 - Shows when a new firmware version is available for the unit
 - Diagnostic sensors: firmware version, Modbus register version (disabled by default)
 - Change the unit's IP address without removing it

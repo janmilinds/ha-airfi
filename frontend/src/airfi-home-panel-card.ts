@@ -11,6 +11,7 @@ import {
 } from "./config";
 import { EDITOR_TYPE, loadHaForm } from "./editor";
 import type { EntityNameConfig, HassEntity, HomeAssistant } from "./hass";
+import { NOTICE_ENTITY_KEYS, activeNotices, type Notice } from "./notices";
 import ROLES from "./roles.json";
 import { strings } from "./strings";
 import { cardStyles } from "./styles";
@@ -23,8 +24,14 @@ const PANEL_BOOST_OPTIONS = [BOOST_OFF, "30", "60", "90", "120"];
 
 /** Entities the card drives or reads, found on the device by their platform and translation key. */
 type Role = keyof typeof ROLES;
-type RoleIds = Partial<Record<Role, string>>;
-const ROLE_BY_KEY = new Map(Object.entries(ROLES).map(([role, [domain, key]]) => [`${domain}.${key}`, role as Role]));
+const CARD_ENTITY_KEYS = new Set([...Object.values(ROLES).map((entity) => entity.join(".")), ...NOTICE_ENTITY_KEYS]);
+
+/** Entity IDs by platform and translation key, such as "fan.fan". */
+type EntityIds = ReadonlyMap<string, string>;
+
+function roleId(ids: EntityIds, role: Role): string | undefined {
+  return ids.get(ROLES[role].join("."));
+}
 
 /**
  * The entity's name as the settings chose it, or its own name when that comes out empty.
@@ -35,14 +42,14 @@ function entityLabel(hass: HomeAssistant, stateObj: HassEntity, name: EntityName
   return (name && hass.formatEntityName(stateObj, name)) || hass.formatEntityName(stateObj, DEFAULT_ENTITY_NAME);
 }
 
-/** The entity of each role on the device, in one pass over the entity registry. */
-function findRoles(hass: HomeAssistant, device: string | undefined): RoleIds {
-  const ids: RoleIds = {};
+/** The entities on the device that have a role on the card or a notice, in one pass over the entity registry. */
+function findEntities(hass: HomeAssistant, device: string | undefined): EntityIds {
+  const ids = new Map<string, string>();
   if (!device) return ids;
   for (const entry of Object.values(hass.entities)) {
     if (entry?.device_id !== device || entry.platform !== DOMAIN) continue;
-    const role = ROLE_BY_KEY.get(`${entry.entity_id.split(".")[0]}.${entry.translation_key}`);
-    if (role) ids[role] = entry.entity_id;
+    const key = `${entry.entity_id.split(".")[0]}.${entry.translation_key}`;
+    if (CARD_ENTITY_KEYS.has(key)) ids.set(key, entry.entity_id);
   }
   return ids;
 }
@@ -53,13 +60,15 @@ class AirfiPanelCard extends LitElement {
   static properties = {
     hass: { attribute: false },
     _config: { state: true },
+    _noticesOpen: { state: true },
   };
 
   hass?: HomeAssistant;
   private _config?: AirfiPanelCardConfig;
+  private _noticesOpen = false;
   private _ticker?: number;
-  private _roleIds: RoleIds = {};
-  private _roleIdsFrom?: { entities: HomeAssistant["entities"]; device?: string };
+  private _entityIds: EntityIds = new Map();
+  private _entityIdsFrom?: { entities: HomeAssistant["entities"]; device?: string };
 
   static async getConfigElement(): Promise<HTMLElement> {
     await loadHaForm();
@@ -69,9 +78,9 @@ class AirfiPanelCard extends LitElement {
   /** A new card puts the fireplace and sauna switches in the middle column when those entities are enabled. */
   static getStubConfig(hass: HomeAssistant): AirfiPanelCardConfig {
     const device = Object.values(hass.entities).find((e) => e?.platform === DOMAIN && e.device_id)?.device_id;
-    const ids = findRoles(hass, device);
+    const ids = findEntities(hass, device);
     const enabled = (role: Role) => {
-      const id = ids[role];
+      const id = roleId(ids, role);
       return id && hass.states[id] ? id : undefined;
     };
     const top = enabled("fireplace");
@@ -117,7 +126,7 @@ class AirfiPanelCard extends LitElement {
       return true;
     }
     const watched = [
-      ...Object.values(this._ids),
+      ...this._ids.values(),
       this._config?.top,
       this._config?.bottom,
       ...(this._config?.readouts ?? []).map((readout) => readout.entity),
@@ -134,6 +143,10 @@ class AirfiPanelCard extends LitElement {
     super.disconnectedCallback();
     window.clearInterval(this._ticker);
     this._ticker = undefined;
+  }
+
+  protected willUpdate(): void {
+    if (this._notices.length < 2) this._noticesOpen = false;
   }
 
   protected updated(): void {
@@ -155,16 +168,16 @@ class AirfiPanelCard extends LitElement {
     return strings(this.hass?.language);
   }
 
-  /** The device's entities by role, looked up again only when the entity registry or the device changes. */
-  private get _ids(): RoleIds {
+  /** The device's entities, looked up again only when the entity registry or the device changes. */
+  private get _ids(): EntityIds {
     const hass = this.hass;
-    if (!hass) return {};
+    if (!hass) return new Map();
     const device = this._config?.device;
-    if (this._roleIdsFrom?.entities !== hass.entities || this._roleIdsFrom.device !== device) {
-      this._roleIds = findRoles(hass, device);
-      this._roleIdsFrom = { entities: hass.entities, device };
+    if (this._entityIdsFrom?.entities !== hass.entities || this._entityIdsFrom.device !== device) {
+      this._entityIds = findEntities(hass, device);
+      this._entityIdsFrom = { entities: hass.entities, device };
     }
-    return this._roleIds;
+    return this._entityIds;
   }
 
   /** The entity's state, unless it has none or is unavailable. */
@@ -174,15 +187,31 @@ class AirfiPanelCard extends LitElement {
   }
 
   private _state(role: Role): HassEntity | undefined {
-    return this._available(this._ids[role]);
+    return this._available(roleId(this._ids, role));
   }
 
   private _isOn(role: Role): boolean {
     return this._state(role)?.state === "on";
   }
 
+  /**
+   * Whether the unit has stopped its fans, which the fan entity's state does not show.
+   *
+   * The emergency stop, which E1 repeats, leaves the speed setting as it was, and speed 0 does not set the emergency
+   * stop. Each is read from two entities, since a user can disable either one.
+   */
+  private get _stopped(): boolean {
+    const fan = this._state("fan");
+    return (
+      this._isOn("emergencyStop") ||
+      this._isOn("externalStop") ||
+      this._state("ventilationSpeed")?.state === "0" ||
+      (fan?.state === "on" && fan.attributes.percentage === 0)
+    );
+  }
+
   private get _away(): boolean {
-    return this._state("fan")?.state === "off";
+    return !this._stopped && this._state("fan")?.state === "off";
   }
 
   private get _speedCount(): number {
@@ -190,8 +219,8 @@ class AirfiPanelCard extends LitElement {
     return step ? Math.round(100 / step) : PANEL_SPEED_COUNT;
   }
 
-  /** The speed step the fan runs at, or null in away mode or while the fan cannot say. */
-  private get _speed(): number | null {
+  /** The speed step the fan is set to, also while the fans are stopped, or null in away mode or without a speed. */
+  private get _speedSetting(): number | null {
     const fan = this._state("fan");
     const percentage = Number(fan?.attributes.percentage);
     const step = Number(fan?.attributes.percentage_step);
@@ -199,9 +228,14 @@ class AirfiPanelCard extends LitElement {
     return Math.max(1, Math.round(percentage / step));
   }
 
+  /** The speed step the fan runs at, or null in away mode, with the fans stopped or without a speed. */
+  private get _speed(): number | null {
+    return this._stopped ? null : this._speedSetting;
+  }
+
   /** The boost select's options, 0 (off) first; the select keeps them while it is unavailable. */
   private get _boostOptions(): string[] {
-    const id = this._ids.boost;
+    const id = roleId(this._ids, "boost");
     const options = id ? this.hass?.states[id]?.attributes.options : undefined;
     return Array.isArray(options) ? options.map(String) : PANEL_BOOST_OPTIONS;
   }
@@ -224,7 +258,7 @@ class AirfiPanelCard extends LitElement {
   }
 
   private _call(service: string, role: Role, data: Record<string, unknown> = {}): void {
-    const entityId = this._ids[role];
+    const entityId = roleId(this._ids, role);
     if (!this.hass || !entityId) return;
     void this.hass.callService(ROLES[role][0], service, { entity_id: entityId, ...data });
   }
@@ -239,9 +273,14 @@ class AirfiPanelCard extends LitElement {
    * The target is clamped here rather than left to `decrease_speed`, which turns the fan off below the lowest speed.
    */
   private _step(delta: 1 | -1): void {
-    const speed = this._speed;
+    const speed = this._speedSetting;
     if (speed === null) this._call("turn_on", "fan");
     else this._setSpeed(Math.min(this._speedCount, Math.max(1, speed + delta)));
+  }
+
+  /** Follows the fan's own state, as the key is not lit while the fans are stopped. */
+  private _toggleAway(): void {
+    this._call(this._state("fan")?.state === "off" ? "turn_on" : "turn_off", "fan");
   }
 
   private _setBoost(option: string): void {
@@ -255,8 +294,9 @@ class AirfiPanelCard extends LitElement {
     this._setBoost(options[(index + 1) % options.length]);
   }
 
-  private _statusText(): string {
+  private _status(): TemplateResult | string {
     const t = this._t;
+    if (this._stopped) return html`<ha-icon .icon=${"mdi:fan-alert"}></ha-icon>${t.stopped}`;
     const speed = this._speed;
     const parts = [this._away ? t.away : speed !== null ? t.speed(speed) : ""];
     if (this._isOn("fireplace")) parts.push(t.fireplace);
@@ -317,9 +357,61 @@ class AirfiPanelCard extends LitElement {
 
   /** The device's name, as shown in the middle unless the card settings give another. */
   private get _deviceName(): string {
-    const id = this._ids.fan;
+    const id = roleId(this._ids, "fan");
     const fan = id ? this.hass?.states[id] : undefined;
     return (fan && this.hass?.formatEntityName(fan, { type: "device" })) || "Airfi";
+  }
+
+  private _openMoreInfo(entityId: string): void {
+    this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }));
+  }
+
+  private get _notices(): Notice[] {
+    if (!this.hass || this._config?.show_notices === false) return [];
+    return activeNotices(this.hass.states, this._ids);
+  }
+
+  private _noticeRow({ entityId, stateObj, level }: Notice, more = 0): TemplateResult {
+    const text = level === "update" ? this._t.updateAvailable : this.hass && entityLabel(this.hass, stateObj, undefined);
+    return html`<button type="button" class="notice ${level}" title=${text} @click=${() => this._openMoreInfo(entityId)}>
+      <ha-state-icon .hass=${this.hass} .stateObj=${stateObj}></ha-state-icon>
+      <span class="text">${text}</span>
+      ${more ? html`<span class="more" aria-hidden="true">+${more}</span>` : nothing}
+    </button>`;
+  }
+
+  /** The most serious notice in a row; with several, a key that opens them all in a list over the lowest keys. */
+  private _noticeArea(notices: Notice[]): TemplateResult | typeof nothing {
+    if (!notices.length) return nothing;
+    const several = notices.length > 1;
+    const open = several && this._noticesOpen;
+    const label = open ? this._t.closeNotices : this._t.allNotices(notices.length);
+    return html`<div class="notices">
+      <div
+        class="sheet ${notices[0].level} ${several ? "several" : ""} ${open ? "open" : ""}"
+        @keydown=${(event: KeyboardEvent) => {
+          if (event.key !== "Escape" || !open) return;
+          this._noticesOpen = false;
+          (event.currentTarget as HTMLElement).querySelector<HTMLElement>(".toggle")?.focus();
+        }}
+      >
+        <div class="rows">
+          ${open ? notices.map((notice) => this._noticeRow(notice)) : this._noticeRow(notices[0], notices.length - 1)}
+        </div>
+        ${several
+          ? html`<button
+              type="button"
+              class="toggle"
+              aria-expanded=${String(open)}
+              aria-label=${label}
+              title=${label}
+              @click=${() => (this._noticesOpen = !open)}
+            >
+              <ha-icon .icon=${open ? "mdi:chevron-down" : "mdi:chevron-up"}></ha-icon>
+            </button>`
+          : nothing}
+      </div>
+    </div>`;
   }
 
   /**
@@ -341,9 +433,7 @@ class AirfiPanelCard extends LitElement {
     const icon = html`<ha-state-icon .hass=${hass} .stateObj=${stateObj}></ha-state-icon>`;
     const [domain] = entityId.split(".");
     if (domain === "sensor") {
-      const openMoreInfo = () =>
-        this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }));
-      return this._key(openMoreInfo, icon, label, {
+      return this._key(() => this._openMoreInfo(entityId), icon, label, {
         disabled: !stateObj,
         value: stateObj ? hass.formatEntityState(stateObj) : undefined,
       });
@@ -382,7 +472,9 @@ class AirfiPanelCard extends LitElement {
       ${this._config?.show_name !== false
         ? html`<span class="name">${this._config?.name || this._deviceName}</span>`
         : nothing}
-      ${this._config?.show_status !== false ? html`<span class="status">${this._statusText()}</span>` : nothing}
+      ${this._config?.show_status !== false
+        ? html`<span class="status ${this._stopped ? "stopped" : ""}">${this._status()}</span>`
+        : nothing}
       ${readouts.length
         ? html`<dl class="readouts">
             ${readouts.map(
@@ -397,11 +489,12 @@ class AirfiPanelCard extends LitElement {
 
   protected render(): TemplateResult {
     const t = this._t;
-    if (!this.hass || !this._config?.device || !this._ids.fan) {
+    if (!this.hass || !this._config?.device || !roleId(this._ids, "fan")) {
       return html`<ha-card><div class="card note">${t.noDevice}</div></ha-card>`;
     }
     const fan = this._state("fan");
     const speed = this._speed;
+    const speedSetting = this._speedSetting;
     const speedCount = this._speedCount;
     const away = this._away;
     const boostSupported = this._state("boost") !== undefined;
@@ -409,19 +502,26 @@ class AirfiPanelCard extends LitElement {
     const boostTimes = this._boostOptions.filter((option) => option !== BOOST_OFF).reverse();
     const speeds = Array.from({ length: speedCount }, (_, i) => speedCount - i);
     const middle = this._hasMiddle;
+    const notices = this._notices;
+    const panelClasses = [
+      "panel",
+      middle ? "" : "no-middle",
+      this._config.style === "minimal" ? "minimal" : "",
+      notices.length ? "has-notice" : "",
+    ];
 
     return html`<ha-card>
       <div class="card">
-        <div class="panel ${middle ? "" : "no-middle"} ${this._config.style === "minimal" ? "minimal" : ""}">
+        <div class=${panelClasses.filter(Boolean).join(" ")}>
           <div class="cell">
             ${this._key(() => this._step(1), "mdi:fan-chevron-up", t.faster, {
               spoken: t.fasterSpoken,
-              disabled: !fan || speed === speedCount,
+              disabled: !fan || speedSetting === speedCount,
             })}
           </div>
           ${middle ? html`<div class="cell">${this._slotKey("top")}</div>` : nothing}
           <div class="cell">
-            ${this._key(() => this._call(away ? "turn_on" : "turn_off", "fan"), "mdi:home-export-outline", t.away, {
+            ${this._key(() => this._toggleAway(), "mdi:home-export-outline", t.away, {
               on: away,
               pressed: away,
               disabled: !fan,
@@ -455,7 +555,7 @@ class AirfiPanelCard extends LitElement {
           <div class="cell">
             ${this._key(() => this._step(-1), "mdi:fan-chevron-down", t.slower, {
               spoken: t.slowerSpoken,
-              disabled: !fan || speed === 1,
+              disabled: !fan || speedSetting === 1,
             })}
           </div>
           ${middle ? html`<div class="cell">${this._slotKey("bottom")}</div>` : nothing}
@@ -466,6 +566,7 @@ class AirfiPanelCard extends LitElement {
             })}
           </div>
           ${boostSupported ? nothing : html`<div class="note">${t.noBoost}</div>`}
+          ${this._noticeArea(notices)}
         </div>
       </div>
     </ha-card>`;
