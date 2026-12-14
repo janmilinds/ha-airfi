@@ -179,6 +179,12 @@ def modbus_unit() -> Generator[SimpleNamespace]:
 
 
 @pytest.fixture
+def immediate_retry(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Retry a lost connection without the delay, which a frozen clock would never end."""
+    monkeypatch.setattr("custom_components.airfi_home.api.client.RETRY_DELAY_SECONDS", 0)
+
+
+@pytest.fixture
 async def init_integration(
     hass: HomeAssistant,
     mock_api: SimpleNamespace,

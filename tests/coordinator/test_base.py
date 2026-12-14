@@ -902,6 +902,7 @@ async def test_firmware_issue_updated_when_version_changes(hass, config_entry, m
 
 
 @pytest.mark.integration
+@pytest.mark.usefixtures("immediate_retry")
 async def test_unit_that_stops_answering_its_modbus_id_raises_the_unreachable_issue(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
