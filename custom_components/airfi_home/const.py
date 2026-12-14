@@ -17,7 +17,7 @@ SECTION_ADVANCED = "advanced"
 
 DEFAULT_MODBUS_PORT = 502
 DEFAULT_MODBUS_ID = 1
-# Zero is the broadcast address, which every unit answers, so it would accept any unit.
+# Zero is the broadcast address, which every unit responds to, so it would accept any unit.
 MODBUS_ID_MIN = 1
 MODBUS_ID_MAX = 247
 UPDATE_INTERVAL = timedelta(seconds=10)

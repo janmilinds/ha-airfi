@@ -10,7 +10,7 @@ if TYPE_CHECKING:
 
 
 class RegisterType(StrEnum):
-    """The two Modbus register tables the unit answers: read-only input registers and writable holding registers."""
+    """The two Modbus register tables of the unit: read-only input registers and writable holding registers."""
 
     INPUT = "input"
     HOLDING = "holding"

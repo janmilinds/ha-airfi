@@ -39,7 +39,7 @@ The unit reports its software and map version as three digits, one per version p
 | 3.4 | 4.0.0            | 1–50  | 1–68    | status output valve, bypass state, CO2 reading, Modbus sensors   |
 | 3.6 | 4.1.0            | 1–52  | 1–68    | `3x00051`–`52`                                                   |
 
-The integration refuses software 3.2.0.
+The integration does not support software 3.2.0.
 
 ## Input registers (`3x`, read only)
 
@@ -183,7 +183,7 @@ and readings from a unit.
 
 [^academy]: [Airfi Academy: Modbus RTU or Modbus TCP in air handling units](https://airfi.fi/en/airfi-academy/modbus-rtu-or-modbus-tcp-in-air-handling-units-key-differences-and-connection-methods/).
 
-[^reported]: Software 3.0.0, 3.0.2 and 3.2.0 report the previous map version, 2.4.5, 2.5 and 2.6. Software 3.0.2 and 3.2.0 still answer the registers of the map in this row.
+[^reported]: Software 3.0.0, 3.0.2 and 3.2.0 report the previous map version, 2.4.5, 2.5 and 2.6. Software 3.0.2 and 3.2.0 still have the registers of the map in this row.
 
 [^no-sensor]: About −60 to −63 °C (64906–64936) when no sensor is fitted; `3x00009` reads 0 instead on some software.
 

@@ -4,7 +4,7 @@ Config flow for Airfi.
 This module implements the main configuration flow including:
 - Initial user setup, searching the network first
 - Units found by the discovery listener or by Home Assistant's DHCP watcher
-- The Modbus ID of a unit that takes the connection but does not answer to the default one
+- The Modbus ID of a unit that takes the connection but does not respond to the default one
 - Reconfiguration of existing entries
 
 For more information:
@@ -73,7 +73,7 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
     Supported flows:
     - user: Initial setup via UI, searching the network first
-    - integration_discovery: A unit the discovery listener heard
+    - integration_discovery: A unit the discovery listener found
     - dhcp: A unit Home Assistant saw on the network by its MAC address
     - reconfigure: Update existing configuration
 
@@ -274,7 +274,7 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         self,
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
-        """Ask the user to confirm an address no unit was heard announcing itself from."""
+        """Ask the user to confirm an address no unit has announced itself from."""
         if TYPE_CHECKING:
             assert self._unverified_host is not None
         if user_input is not None:
@@ -298,7 +298,7 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         self,
         discovery_info: DiscoveryInfoType,
     ) -> config_entries.ConfigFlowResult:
-        """Offer a unit the discovery listener heard, given as the fields of an `AirfiDiscoveredDevice`."""
+        """Offer a unit the discovery listener found, given as the fields of an `AirfiDiscoveredDevice`."""
         return await self._async_offer_unit(AirfiDiscoveredDevice(**discovery_info))
 
     async def _async_offer_unit(self, device: AirfiDiscoveredDevice) -> config_entries.ConfigFlowResult:
@@ -444,7 +444,7 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         self,
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
-        """Ask for the Modbus ID of a unit being added that took the connection but did not answer."""
+        """Ask for the Modbus ID of a unit being added that took the connection but did not respond."""
         if TYPE_CHECKING:
             assert self._new_unit is not None
         errors: dict[str, str] = {}
@@ -462,7 +462,7 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def _async_add_unit(self, unit: _NewUnit, errors: dict[str, str]) -> config_entries.ConfigFlowResult | None:
         """
-        Add a unit that answers to the default Modbus ID, or ask for its ID when it does not answer at all.
+        Add a unit that responds to the default Modbus ID, or ask for its ID when it does not respond at all.
 
         Returns:
             The next flow result, or None after putting the form error for any other failure into errors.

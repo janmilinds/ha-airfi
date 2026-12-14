@@ -13,15 +13,15 @@ if TYPE_CHECKING:
 
 async def validate_connection(hass: HomeAssistant, host: str, unit_id: int) -> None:
     """
-    Check that a unit this integration supports answers at the address, to this Modbus ID.
+    Check that a unit this integration supports responds at the address, to this Modbus ID.
 
-    The request is sent once, so a unit that does not answer is reported within the client's timeout, once no other
+    The request is sent once, so a unit that does not respond is reported within the client's timeout, once no other
     connection to the address holds it up.
 
     Raises:
         AirfiApiClientConnectionError: If no connection opens at the address.
-        AirfiApiClientNoResponseError: If the connection opens but the unit does not answer this Modbus ID.
-        AirfiApiClientError: If the unit's answer cannot be read.
+        AirfiApiClientNoResponseError: If the connection opens but the unit does not respond to this Modbus ID.
+        AirfiApiClientError: If the unit's response cannot be read.
         AirfiDeviceError: If the unit's software is not supported, or its version registers are incomplete.
 
     """
@@ -40,7 +40,7 @@ async def connection_error(hass: HomeAssistant, host: str, unit_id: int) -> str 
     Check the unit at the address and Modbus ID, for a form.
 
     Returns:
-        The form error key for a unit that cannot be used, or None when it answers and is supported.
+        The form error key for a unit that cannot be used, or None when it responds and is supported.
 
     """
     try:

@@ -9,7 +9,7 @@ Architecture:
 Exception hierarchy:
     AirfiApiClientError (base)
     ├── AirfiApiClientConnectionError (TCP unreachable / timeout)
-    │   └── AirfiApiClientNoResponseError (connected, no answer: e.g. a wrong Modbus ID)
+    │   └── AirfiApiClientNoResponseError (connected, no response: e.g. a wrong Modbus ID)
     ├── AirfiApiClientModbusError (Modbus protocol failure)
     └── AirfiFirmwareIndexError (the newest firmware version cannot be read from Airfi's server)
 

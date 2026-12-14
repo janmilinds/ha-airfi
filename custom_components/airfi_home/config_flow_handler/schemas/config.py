@@ -4,7 +4,7 @@ Config flow schemas.
 Schemas for the main configuration flow steps:
 - User setup
 - Reconfiguration, and the address a repair asks for
-- The Modbus ID of a unit that does not answer
+- The Modbus ID of a unit that does not respond
 - Discovery
 - Discovery confirm (select device + override name)
 
@@ -125,7 +125,7 @@ def get_reconfigure_schema(host: str, modbus_id: int, *, show_advanced: bool = F
     Args:
         host: Address to pre-fill in the form.
         modbus_id: Modbus ID to pre-fill in the form.
-        show_advanced: Open the section, such as when the unit did not answer to the ID in it.
+        show_advanced: Open the section, such as when the unit did not respond to the ID in it.
 
     Returns:
         Schema for reconfiguration.
@@ -144,7 +144,7 @@ def get_reconfigure_schema(host: str, modbus_id: int, *, show_advanced: bool = F
 
 def get_modbus_id_schema(modbus_id: int) -> probatio.Schema:
     """
-    Get schema for the step that asks for the Modbus ID of a unit that did not answer.
+    Get schema for the step that asks for the Modbus ID of a unit that did not respond.
 
     Args:
         modbus_id: Modbus ID to pre-fill in the form, normally the one just tried.
