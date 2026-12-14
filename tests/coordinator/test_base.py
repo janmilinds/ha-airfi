@@ -57,6 +57,7 @@ async def test_async_setup_uses_serial_number_and_caches_profile(hass, config_en
     config_entry.runtime_data = AirfiData(
         client=client,
         coordinator=coordinator,
+        firmware_coordinator=MagicMock(),
         integration=mock_integration,
     )
 
@@ -91,6 +92,7 @@ def _build_coordinator(hass, config_entry, mock_integration) -> tuple[AirfiDataU
     config_entry.runtime_data = AirfiData(
         client=client,
         coordinator=coordinator,
+        firmware_coordinator=MagicMock(),
         integration=mock_integration,
     )
     return coordinator, client
@@ -387,6 +389,7 @@ def _make_coordinator(
     config_entry.runtime_data = AirfiData(
         client=client,
         coordinator=coordinator,
+        firmware_coordinator=MagicMock(),
         integration=mock_integration,
     )
     return coordinator, client

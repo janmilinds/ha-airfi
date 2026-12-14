@@ -5,7 +5,7 @@ rules:
     comment: The integration provides no service actions.
   appropriate-polling:
     status: done
-    comment: Fixed 10-second coordinator interval (UPDATE_INTERVAL), no option for it.
+    comment: The unit every 10 seconds (UPDATE_INTERVAL), the newest firmware version once a day; no option for either.
   brands:
     status: done
     comment: Icons in brand/, light and dark at both sizes.
@@ -42,8 +42,10 @@ rules:
     status: exempt
     comment: The integration provides no triggers.
   entity-event-setup:
-    status: exempt
-    comment: Entities subscribe to nothing but the coordinator, which CoordinatorEntity handles.
+    status: done
+    comment: >-
+      CoordinatorEntity subscribes to the unit's coordinator; the firmware update entity subscribes to the firmware
+      coordinator in `async_added_to_hass` through `async_on_remove` (`update/firmware.py`).
   entity-unique-id:
     status: done
     comment: The unit's serial number and the description key.
@@ -76,7 +78,7 @@ rules:
     comment: docs/user/CONFIGURATION.md "Connection Settings" and "Modbus ID".
   entity-unavailable:
     status: done
-    comment: A failed read makes every entity unavailable; a register missing from a good read is unknown.
+    comment: A failed read makes every entity unavailable; a register missing from a good read is unknown, as is the newest firmware before a check succeeds.
   integration-owner:
     status: done
   log-when-unavailable:
@@ -84,7 +86,7 @@ rules:
     comment: The coordinator logs the failure once and the recovery once.
   parallel-updates:
     status: done
-    comment: 0 on the read-only sensor and binary sensor platforms, 1 on the fan, number, select and switch platforms that write.
+    comment: 0 on the read-only sensor, binary sensor and update platforms, 1 on the fan, number, select and switch platforms that write.
   reauthentication-flow:
     status: exempt
     comment: Modbus TCP has no credentials; decision record 20260407-reauthentication-not-applicable.
@@ -159,8 +161,8 @@ rules:
     status: done
     comment: The client uses pymodbus's asyncio client (AsyncModbusTcpClient) on the event loop.
   inject-websession:
-    status: exempt
-    comment: Modbus TCP, no HTTP session.
+    status: done
+    comment: The firmware check, the one HTTP request, uses Home Assistant's shared session; the unit uses Modbus TCP.
   strict-typing:
     status: done
     comment: >-

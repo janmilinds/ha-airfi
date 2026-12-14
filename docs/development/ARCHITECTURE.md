@@ -14,9 +14,10 @@ custom_components/airfi_home/
 ├── icons.json               # Entity icon definitions and translations
 ├── manifest.json            # Integration metadata
 ├── repairs.py               # Repair flows (device_unreachable)
-├── api/                     # Modbus TCP communication
+├── api/                     # Modbus TCP communication, and the firmware index request
 │   ├── __init__.py          # Exports AirfiApiClient, exceptions
 │   ├── client.py            # Modbus TCP client (pymodbus)
+│   ├── firmware_index.py    # Newest firmware version from Airfi's server (HTTPS)
 │   └── register_map.py      # Register counts per map version, registers filled only from a later map
 ├── config_flow_handler/     # Config flow implementation
 │   ├── __init__.py          # Package exports
@@ -28,11 +29,12 @@ custom_components/airfi_home/
 │       ├── __init__.py      # Validator exports
 │       └── connection.py    # Connection validation (Modbus TCP)
 ├── coordinator/             # Data update coordinator package
-│   ├── __init__.py          # Exports AirfiDataUpdateCoordinator
+│   ├── __init__.py          # Exports AirfiDataUpdateCoordinator, AirfiFirmwareCoordinator
 │   ├── base.py              # Main coordinator class
 │   ├── data_processing.py   # Data validation and transformation
 │   ├── error_handling.py    # Logging of connection and Modbus failures
-│   └── feature_manager.py   # Feature flags based on firmware version
+│   ├── feature_manager.py   # Feature flags based on firmware version
+│   └── firmware.py          # Daily check of the newest firmware version
 ├── entity/                  # Base entity package
 │   ├── __init__.py          # Exports AirfiEntity
 │   └── base.py              # Base entity class (device info, unique ID)
@@ -64,6 +66,9 @@ custom_components/airfi_home/
 │   ├── fi.json              # Finnish
 │   ├── pl.json              # Polish
 │   └── sv.json              # Swedish
+├── update/                  # Update platform
+│   ├── __init__.py          # Platform setup
+│   └── firmware.py          # Firmware update entity (shows, does not install)
 └── utils/                   # Integration-wide utilities
     ├── __init__.py
     ├── boost.py             # Boost register constants and remaining time
@@ -101,6 +106,7 @@ and distributes updates to all entities. It is organized as a package with separ
 - `data_processing.py` - Data validation, transformation, and caching utilities
 - `error_handling.py` - Logging of connection and Modbus failures
 - `feature_manager.py` - Feature flags based on firmware version and Modbus map version
+- `firmware.py` - `AirfiFirmwareCoordinator`, the daily check of the newest firmware version
 
 **Core functionality:**
 
@@ -114,6 +120,10 @@ and distributes updates to all entities. It is organized as a package with separ
 - Feature flag system gating entity availability by Modbus map version
 
 **Key class:** `AirfiDataUpdateCoordinator` (exported from `coordinator/__init__.py`)
+
+`AirfiFirmwareCoordinator` is separate so that a failed check of Airfi's server touches none of the unit's entities. It
+is the integration's only connection beyond the unit, and runs only while the firmware update entity is enabled:
+[decision record 20261214](decisions/20261214-firmware-check-on-by-default.md).
 
 ### API Client
 

@@ -25,13 +25,14 @@ from homeassistant.const import CONF_HOST, EVENT_HOMEASSISTANT_STOP, Platform
 from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import discovery_flow, entity_registry as er
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.loader import async_get_loaded_integration
 
 from .api import AirfiApiClient
 from .const import CONF_MODBUS_ID, DEFAULT_MODBUS_PORT, DOMAIN, LOGGER, UPDATE_INTERVAL
-from .coordinator import AirfiDataUpdateCoordinator
+from .coordinator import AirfiDataUpdateCoordinator, AirfiFirmwareCoordinator
 from .data import AirfiData
 from .utils.discovery import DATA_DISCOVERY_LISTENER, AirfiDiscoveredDevice, AirfiDiscoveryListener
 from .utils.frontend import async_register_panel_card
@@ -49,6 +50,7 @@ PLATFORMS: list[Platform] = [
     Platform.SELECT,
     Platform.SENSOR,
     Platform.SWITCH,
+    Platform.UPDATE,
 ]
 
 # This integration is configured via config entries only
@@ -158,6 +160,7 @@ async def async_setup_entry(
         client=client,
         integration=async_get_loaded_integration(hass, entry.domain),
         coordinator=coordinator,
+        firmware_coordinator=AirfiFirmwareCoordinator(hass, entry, async_get_clientsession(hass)),
     )
 
     # https://developers.home-assistant.io/docs/integration_fetching_data#coordinated-single-api-poll-for-data-for-all-entities

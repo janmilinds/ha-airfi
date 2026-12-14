@@ -23,7 +23,7 @@ entities that are ready for Apple Home and voice assistants.
 
 - **Real Home Assistant entities.** The unit appears as a fan with on/off and speed control, where off switches the unit to away mode so the ventilation never stops completely, together with temperature and humidity sensors that carry the right device classes. They work in Apple Home through HomeKit Bridge, and are designed to work with Google Assistant, Alexa and Assist in the same way.
 - **Automatic discovery and address updates.** Home Assistant lists Airfi units on your network under **Discovered** automatically, and setup can also search the network, so you do not need to look up an IP address. If a unit later gets a new IP address, the integration picks it up from the unit's next network announcement and keeps working.
-- **Local only.** Home Assistant connects to the unit over your local network using Modbus TCP. No cloud account and no internet connection are needed.
+- **Local control.** Home Assistant reads and controls the unit over your local network using Modbus TCP. No cloud account and no internet connection are needed. The only thing read from the internet is the number of the newest firmware version, once a day, and you can [turn that off](docs/user/CONFIGURATION.md#firmware-updates).
 
 Also included: a guided repair when the unit stays unreachable, a warning for unsupported firmware, switches only for the functions your unit's firmware offers, diagnostics with the host and serial number removed, and translations in English, Finnish, Swedish and Polish.
 
@@ -39,6 +39,7 @@ Also included: a guided repair when the unit stays unreachable, a warning for un
 - Fault and alarm sensors: fan fault, emergency stop, fire risk alarm and, on water coil models, freezing risk alarm; each error code E0–E8 and E10
 - Timed boost of 30 to 120 minutes, with the time it ends (register map 2.9 or newer)
 - A dashboard card laid out like the unit's control panel, installed with the integration ([Control panel card](docs/user/CONFIGURATION.md#control-panel-card))
+- Shows when a new firmware version is available for the unit
 - Diagnostic sensors: firmware version, Modbus register version (disabled by default)
 - Change the unit's IP address without removing it
 - Values are read from the unit every 10 seconds, and all entities are updated at the same time
@@ -218,6 +219,10 @@ These switches must be manually enabled. See [Configuration Reference](docs/user
 
 - Firmware version
 - Modbus register version
+
+### Firmware update (diagnostic)
+
+- Firmware: whether Airfi has released a newer firmware than the one in the unit; the update is installed with a USB flash drive, not from Home Assistant
 
 ## Actions
 

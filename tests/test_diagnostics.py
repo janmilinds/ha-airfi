@@ -2,6 +2,7 @@
 
 import json
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
@@ -10,7 +11,7 @@ from pytest_homeassistant.typing import ClientSessionGenerator
 from syrupy.assertion import SnapshotAssertion
 from syrupy.filters import paths
 
-from custom_components.airfi_home.api import AirfiApiClientModbusError
+from custom_components.airfi_home.api import AirfiApiClientModbusError, AirfiFirmwareIndexError
 from custom_components.airfi_home.const import DOMAIN
 from homeassistant.components.homeassistant import DOMAIN as HOMEASSISTANT_DOMAIN, SERVICE_UPDATE_ENTITY
 from homeassistant.config_entries import ConfigEntryState
@@ -88,6 +89,85 @@ async def test_diagnostics_report_the_last_failed_poll(
     assert result["coordinator"]["last_update_success"] is False
     assert result["error"]["last_exception_type"] == "UpdateFailed"
     assert result["error"]["last_exception"] == "Could not read the device. Home Assistant tries again shortly"
+
+
+@pytest.mark.integration
+async def test_diagnostics_name_the_cause_of_a_failed_firmware_check(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    mock_api: SimpleNamespace,
+    latest_firmware: AsyncMock,
+    config_entry: MockConfigEntry,
+) -> None:
+    """An unreachable server and a changed index are told apart, not both reported as a failed check."""
+    latest_firmware.side_effect = AirfiFirmwareIndexError("The response is not a firmware index")
+    assert await async_setup_component(hass, "diagnostics", {})
+    config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    result = await get_diagnostics_for_config_entry(hass, hass_client, config_entry)
+
+    assert result["firmware_check"] == {
+        "latest_version": None,
+        "last_check_success": False,
+        "last_exception": "The response is not a firmware index",
+    }
+
+
+@pytest.mark.integration
+async def test_diagnostics_drop_the_error_of_an_earlier_firmware_check(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    mock_api: SimpleNamespace,
+    latest_firmware: AsyncMock,
+    config_entry: MockConfigEntry,
+) -> None:
+    """After a check that succeeds, the failure before it is no longer reported beside the success."""
+    latest_firmware.side_effect = AirfiFirmwareIndexError("unreachable")
+    assert await async_setup_component(hass, "diagnostics", {})
+    config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert config_entry.runtime_data.firmware_coordinator.last_update_success is False
+
+    latest_firmware.side_effect = None
+    latest_firmware.return_value = "4.3.3"
+    await config_entry.runtime_data.firmware_coordinator.async_refresh()
+
+    result = await get_diagnostics_for_config_entry(hass, hass_client, config_entry)
+
+    assert result["firmware_check"] == {
+        "latest_version": "4.3.3",
+        "last_check_success": True,
+        "last_exception": None,
+    }
+
+
+@pytest.mark.integration
+async def test_diagnostics_claim_no_firmware_check_that_never_ran(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    entity_registry: er.EntityRegistry,
+    mock_api: SimpleNamespace,
+    config_entry: MockConfigEntry,
+) -> None:
+    """With the firmware entity disabled nothing is checked, so the download reports neither success nor failure."""
+    assert await async_setup_component(hass, "diagnostics", {})
+    config_entry.add_to_hass(hass)
+    entity_registry.async_get_or_create(
+        "update",
+        DOMAIN,
+        "12345678_firmware",
+        config_entry=config_entry,
+        disabled_by=er.RegistryEntryDisabler.USER,
+    )
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    result = await get_diagnostics_for_config_entry(hass, hass_client, config_entry)
+
+    assert result["firmware_check"] == {"latest_version": None, "last_check_success": None, "last_exception": None}
 
 
 @pytest.mark.integration
