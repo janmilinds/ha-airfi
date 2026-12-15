@@ -54,6 +54,29 @@ function findEntities(hass: HomeAssistant, device: string | undefined): EntityId
   return ids;
 }
 
+/** A new card for the device puts the fireplace and sauna switches in the middle column when those are enabled. */
+function newCardConfig(hass: HomeAssistant, device: string | undefined): AirfiPanelCardConfig {
+  const ids = findEntities(hass, device);
+  const enabled = (role: Role) => {
+    const id = roleId(ids, role);
+    return id && hass.states[id] ? id : undefined;
+  };
+  const top = enabled("fireplace");
+  const bottom = enabled("sauna");
+  return {
+    type: `custom:${CARD_TYPE}`,
+    device,
+    ...(top ? { top } : {}),
+    ...(bottom ? { bottom } : {}),
+  };
+}
+
+/** The card for the device of the integration's entity, offered when the card picker searches by entity. */
+function entitySuggestion(hass: HomeAssistant, entityId: string): { config: AirfiPanelCardConfig } | null {
+  const entry = hass.entities[entityId];
+  return entry?.platform === DOMAIN && entry.device_id ? { config: newCardConfig(hass, entry.device_id) } : null;
+}
+
 class AirfiPanelCard extends LitElement {
   static styles = cardStyles;
 
@@ -75,22 +98,9 @@ class AirfiPanelCard extends LitElement {
     return document.createElement(EDITOR_TYPE);
   }
 
-  /** A new card puts the fireplace and sauna switches in the middle column when those entities are enabled. */
   static getStubConfig(hass: HomeAssistant): AirfiPanelCardConfig {
     const device = Object.values(hass.entities).find((e) => e?.platform === DOMAIN && e.device_id)?.device_id;
-    const ids = findEntities(hass, device);
-    const enabled = (role: Role) => {
-      const id = roleId(ids, role);
-      return id && hass.states[id] ? id : undefined;
-    };
-    const top = enabled("fireplace");
-    const bottom = enabled("sauna");
-    return {
-      type: `custom:${CARD_TYPE}`,
-      device,
-      ...(top ? { top } : {}),
-      ...(bottom ? { bottom } : {}),
-    };
+    return newCardConfig(hass, device);
   }
 
   setConfig(config: AirfiPanelCardConfig): void {
@@ -577,7 +587,13 @@ customElements.define(CARD_TYPE, AirfiPanelCard);
 
 declare global {
   interface Window {
-    customCards?: { type: string; name: string; description: string; preview?: boolean }[];
+    customCards?: {
+      type: string;
+      name: string;
+      description: string;
+      preview?: boolean;
+      getEntitySuggestion?: typeof entitySuggestion;
+    }[];
   }
 }
 
@@ -587,4 +603,5 @@ window.customCards.push({
   name: "Airfi",
   description: strings(document.documentElement.lang).cardDescription,
   preview: true,
+  getEntitySuggestion: entitySuggestion,
 });
