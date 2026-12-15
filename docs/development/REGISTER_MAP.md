@@ -191,7 +191,7 @@ and readings from a unit.
 
 [^fan-speed]: The speed step the unit runs at: 1 in away mode, when `4x00001` also reads 1 and `4x00002` and `3x00025` read 2; a running boost leaves it at the selected step. Seen on software 4.3.3.
 
-[^rpm]: Reads 0 on software 3.4.0 and older. About 600 rpm at the lowest speed setting, about 2 700 rpm at 100 %, 0 when stopped.
+[^rpm]: Reads 0 on software 3.4.0 and older. About 600 rpm at the lowest speed setting, about 2 700 rpm at 100 %, 0 or a few dozen rpm when stopped (29 and 59 rpm seen on software 4.3.3).
 
 [^emergency-stop]: Set by `4x00002` = 1, the fire risk alarm or the hardwired stop input, and shown as E1. Speed 0 in `4x00001` does not set it. Software 4.3.3.
 

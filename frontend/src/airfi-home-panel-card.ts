@@ -24,6 +24,9 @@ const PANEL_BOOST_OPTIONS = [BOOST_OFF, "30", "60", "90", "120"];
 
 const NO_STATE = new Set(["unavailable", "unknown"]);
 
+/** The icon the fan entity shows only while the fans are stopped by speed 0 (`AirfiFan.icon`). */
+const FAN_STOPPED_ICON = "mdi:fan-off";
+
 /** Entities the card drives or reads, found on the device by their platform and translation key. */
 type Role = keyof typeof ROLES;
 const CARD_ENTITY_KEYS = new Set([...Object.values(ROLES).map((entity) => entity.join(".")), ...NOTICE_ENTITY_KEYS]);
@@ -207,18 +210,19 @@ class AirfiPanelCard extends LitElement {
   }
 
   /**
-   * Whether the fans stand, which the fan entity's state does not show.
+   * Whether the fans stand, which the fan entity's state does not show: it is off both in away mode and at speed 0.
    *
    * The running sensor is off for every stop, but also while the unit reports a fault in one fan and runs the other at
    * the set speed. The emergency stop and speed 0 are read too: they stop both fans whatever the fault, and a user can
-   * disable the running sensor.
+   * disable the running sensor. Speed 0 also shows in the fan's own icon, for a user who disabled the speed sensor.
    */
   private get _stopped(): boolean {
     const oneFanFault = this._isOn("supplyFanFault") !== this._isOn("extractFanFault");
     return (
       (this._state("ventilationRunning")?.state === "off" && !oneFanFault) ||
       this._isOn("emergencyStop") ||
-      this._state("ventilationSpeed")?.state === "0"
+      this._state("ventilationSpeed")?.state === "0" ||
+      this._state("fan")?.attributes.icon === FAN_STOPPED_ICON
     );
   }
 
