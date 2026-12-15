@@ -9,12 +9,20 @@ SUPPLY_RPM = 21
 RUNNING_RPM = 1500
 
 
-def _data(supply_rpm: int, *, map_version: int = 300, fan_fault: int = 0) -> AirfiDeviceData:
+def _data(
+    supply_rpm: int,
+    *,
+    extract_rpm: int = RUNNING_RPM,
+    map_version: int = 300,
+    fan_fault: int = 0,
+    fireplace: int = 0,
+) -> AirfiDeviceData:
     inputs = [0] * 47
     inputs[3 - 1] = map_version
+    inputs[15 - 1] = fireplace
     inputs[19 - 1] = fan_fault
     inputs[SUPPLY_RPM - 1] = supply_rpm
-    inputs[22 - 1] = RUNNING_RPM
+    inputs[22 - 1] = extract_rpm
     holdings = [0] * 65
     holdings[1 - 1] = 3
     return AirfiDeviceData("3.8.1", "3.0.0", holdings, inputs)
@@ -101,4 +109,23 @@ def test_gap_in_polls_does_not_shorten_the_two_minutes() -> None:
     results = _run([*before, *after])
 
     assert all(results[:-1])
+    assert results[-1] is False
+
+
+@pytest.mark.unit
+def test_extract_fan_set_to_0_percent_by_the_fireplace_function_does_not_stand() -> None:
+    """The fireplace function may stop the extract fan on purpose, and its low readings do not count once it ends."""
+    monitor = VentilationMonitor()
+    for now in range(0, 4 * FAN_STANDS_SECONDS, 10):
+        assert monitor.update(_data(RUNNING_RPM, extract_rpm=0, fireplace=1), now) is True
+
+    assert monitor.update(_data(RUNNING_RPM), 4 * FAN_STANDS_SECONDS) is True
+
+
+@pytest.mark.unit
+def test_supply_fan_still_stands_while_the_fireplace_function_is_on() -> None:
+    """The fireplace function raises the pressure indoors, so a standing supply fan is no part of it."""
+    monitor = VentilationMonitor()
+    results = [monitor.update(_data(0, fireplace=1), now) for now in range(0, FAN_STANDS_SECONDS + 10, 10)]
+
     assert results[-1] is False

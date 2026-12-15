@@ -9,8 +9,11 @@ INPUT_REGISTER_EMERGENCY_STOP = 17
 INPUT_REGISTER_FREEZING_RISK = 18
 INPUT_REGISTER_FAN_FAULT = 19
 STOP_FLAGS = (INPUT_REGISTER_EMERGENCY_STOP, INPUT_REGISTER_FREEZING_RISK, INPUT_REGISTER_FAN_FAULT)
-# The rotation speed of the supply fan and of the extract fan.
-FAN_ROTATION_SPEEDS = (21, 22)
+# The fireplace function, which can set the extract fan to 0 % on purpose.
+INPUT_REGISTER_OVERPRESSURE = 15
+INPUT_REGISTER_SUPPLY_FAN_ROTATION = 21
+INPUT_REGISTER_EXTRACT_FAN_ROTATION = 22
+FAN_ROTATION_SPEEDS = (INPUT_REGISTER_SUPPLY_FAN_ROTATION, INPUT_REGISTER_EXTRACT_FAN_ROTATION)
 
 # A fan stands when more than half of its readings over FAN_WINDOW_SECONDS are below FAN_STANDS_BELOW_RPM, and it first
 # read low at least FAN_STANDS_SECONDS ago: neither a spike nor a passing 0 rpm, as after a firmware update, decides it.
@@ -40,7 +43,11 @@ class VentilationMonitor:
         if any(data.input_register(flag) for flag in STOP_FLAGS):
             self._forget_readings()
             return False
-        standing = [self._stands(register, data.input_register(register), now) for register in FAN_ROTATION_SPEEDS]
+        excused = INPUT_REGISTER_EXTRACT_FAN_ROTATION if data.input_register(INPUT_REGISTER_OVERPRESSURE) else None
+        standing = [
+            self._stands(register, None if register == excused else data.input_register(register), now)
+            for register in FAN_ROTATION_SPEEDS
+        ]
         return not any(standing)
 
     def _forget_readings(self) -> None:
@@ -49,7 +56,7 @@ class VentilationMonitor:
         self._low_since.clear()
 
     def _stands(self, register: int, rotation_speed: int | None, now: float) -> bool:
-        """Take in a fan's reading and return whether most of its recent readings are low, and have been for long."""
+        """Take in a fan's reading, None when it has none to judge, and return whether it has read low for long."""
         if rotation_speed is None:
             self._readings.pop(register, None)
             self._low_since.pop(register, None)
