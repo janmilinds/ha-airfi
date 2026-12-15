@@ -214,15 +214,18 @@ class AirfiPanelCard extends LitElement {
    *
    * The running sensor is off for every stop, but also while the unit reports a fault in one fan and runs the other at
    * the set speed. The emergency stop and speed 0 are read too: they stop both fans whatever the fault, and a user can
-   * disable the running sensor. Speed 0 also shows in the fan's own icon, for a user who disabled the speed sensor.
+   * disable the running sensor. Speed 0 also shows in the fan's own icon, for a user who disabled the speed sensor, as
+   * long as the user has not chosen an icon for the fan, which Home Assistant puts in the state instead.
    */
   private get _stopped(): boolean {
     const oneFanFault = this._isOn("supplyFanFault") !== this._isOn("extractFanFault");
+    const fanId = roleId(this._ids, "fan");
+    const fanIconChosen = Boolean(fanId && this.hass?.entities[fanId]?.icon);
     return (
       (this._state("ventilationRunning")?.state === "off" && !oneFanFault) ||
       this._isOn("emergencyStop") ||
       this._state("ventilationSpeed")?.state === "0" ||
-      this._state("fan")?.attributes.icon === FAN_STOPPED_ICON
+      (!fanIconChosen && this._state("fan")?.attributes.icon === FAN_STOPPED_ICON)
     );
   }
 
