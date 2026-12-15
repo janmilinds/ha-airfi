@@ -31,8 +31,8 @@ class AirfiFan(FanEntity, AirfiEntity):
     at-home mode (register 12 = 0) restores previous speed. Speed is independently controlled
     via register 1 (device values 1-5 map to HA percentages 20-100).
 
-    Speed 0, which only the stop button writes, also shows as off; turning on then restarts the fans at
-    DEFAULT_SPEED. Turning off always means away mode and never stops the fans.
+    Speed 0, written by the stop button or another Modbus client, also shows as off; turning on then restarts the fans
+    at DEFAULT_SPEED. Turning off always means away mode and never stops the fans.
 
     Uses optimistic state updates: writes the expected value to HA immediately
     after the Modbus write succeeds, then requests a coordinator refresh to
