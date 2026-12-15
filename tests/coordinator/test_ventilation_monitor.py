@@ -9,9 +9,10 @@ SUPPLY_RPM = 21
 RUNNING_RPM = 1500
 
 
-def _data(supply_rpm: int, *, map_version: int = 300) -> AirfiDeviceData:
+def _data(supply_rpm: int, *, map_version: int = 300, fan_fault: int = 0) -> AirfiDeviceData:
     inputs = [0] * 47
     inputs[3 - 1] = map_version
+    inputs[19 - 1] = fan_fault
     inputs[SUPPLY_RPM - 1] = supply_rpm
     inputs[22 - 1] = RUNNING_RPM
     holdings = [0] * 65
@@ -79,3 +80,25 @@ def test_map_without_rotation_speeds_forgets_the_readings() -> None:
     monitor.update(_data(0, map_version=290), 100)
 
     assert monitor.update(_data(0), FAN_STANDS_SECONDS + 10) is True
+
+
+@pytest.mark.unit
+def test_readings_during_a_reported_stop_do_not_count_once_it_ends() -> None:
+    """A fan that stood while the unit reported a fault counts as turning as soon as the fault ends and it turns."""
+    monitor = VentilationMonitor()
+    for now in range(0, 4 * FAN_STANDS_SECONDS, 10):
+        assert monitor.update(_data(0, fan_fault=1), now) is False
+
+    assert monitor.update(_data(RUNNING_RPM), 4 * FAN_STANDS_SECONDS) is True
+
+
+@pytest.mark.unit
+def test_gap_in_polls_does_not_shorten_the_two_minutes() -> None:
+    """After polls that failed, as while a unit restarts, a fan must read low for two minutes by the clock again."""
+    before = [(-10.0 * index, RUNNING_RPM) for index in range(24, 0, -1)]
+    after = [(300.0 + 10 * index, 0) for index in range(13)]
+
+    results = _run([*before, *after])
+
+    assert all(results[:-1])
+    assert results[-1] is False

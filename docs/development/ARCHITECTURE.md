@@ -134,9 +134,9 @@ and distributes updates to all entities. It is organized as a package with separ
 - Data validation and transformation before distribution
 - A moved unit's new address comes from the discovery listener, which stores it in the entry and so reloads it; the
   coordinator never changes the address
-- `AirfiDeviceData.ventilation_running` is the one value that no single poll holds: `VentilationMonitor` times a fan
-  that stands, and a stop by a command, by the clock rather than by polls, because another Modbus client can make a poll
-  fail and the user can poll at any interval
+- `AirfiDeviceData.ventilation_running` is the one value that no single poll holds: `VentilationMonitor` judges a fan
+  by most of its readings within a window of the clock and by how long ago it first read low, and times a stop by a
+  command by the clock too, rather than by polls, because another Modbus client can make a poll fail and the user can poll at any interval
 - Feature flag system gating entity availability by Modbus map version
 
 **Key class:** `AirfiDataUpdateCoordinator` (exported from `coordinator/__init__.py`)

@@ -189,7 +189,7 @@ The integration reads the unit's values every 10 seconds. The interval cannot be
 
 ### Ventilation running
 
-- **Ventilation running** (binary sensor) — on while both fans turn; off as soon as they are stopped or the unit reports a fan fault, and when a fan has turned slower than 100 rpm for more than two of the last four minutes (register map 3.0 or newer)
+- **Ventilation running** (binary sensor) — on while both fans turn; off as soon as they are stopped or the unit reports a fan fault, and when a fan has read below 100 rpm for two minutes, judged by most of its readings over the last four minutes (register map 3.0 or newer)
 
 See [Ventilation running](docs/user/CONFIGURATION.md#ventilation-running) for alerts, also in Apple Home.
 

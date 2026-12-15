@@ -116,7 +116,7 @@ async def test_reported_stop_shows_at_once_on_every_map(
 @pytest.mark.parametrize("rotation_speed_register", [21, 22])
 async def test_fan_that_stands_shows_after_two_minutes(poll: Poll, rotation_speed_register: int) -> None:
     """Either fan standing counts, but only once it has stood for two minutes."""
-    polls = int(FAN_STANDS_SECONDS / UPDATE_INTERVAL.total_seconds())
+    polls = int(FAN_STANDS_SECONDS / UPDATE_INTERVAL.total_seconds()) + 1
     states = [await poll({rotation_speed_register: 99}) for _ in range(polls)]
 
     assert set(states[:-1]) == {STATE_ON}

@@ -12,8 +12,8 @@ STOP_FLAGS = (INPUT_REGISTER_EMERGENCY_STOP, INPUT_REGISTER_FREEZING_RISK, INPUT
 # The rotation speed of the supply fan and of the extract fan.
 FAN_ROTATION_SPEEDS = (21, 22)
 
-# A fan stands when more than half of its readings over FAN_WINDOW_SECONDS are below FAN_STANDS_BELOW_RPM: it has
-# stood for over FAN_STANDS_SECONDS, so neither a passing 0 rpm, as after a firmware update, nor a spike decides it.
+# A fan stands when more than half of its readings over FAN_WINDOW_SECONDS are below FAN_STANDS_BELOW_RPM, and it first
+# read low at least FAN_STANDS_SECONDS ago: neither a spike nor a passing 0 rpm, as after a firmware update, decides it.
 FAN_STANDS_BELOW_RPM = 100
 FAN_STANDS_SECONDS = 120
 FAN_WINDOW_SECONDS = 2 * FAN_STANDS_SECONDS
@@ -27,29 +27,43 @@ class VentilationMonitor:
         self.stopped_since: float | None = None
         """When the fans were first seen stopped by a command, or None while no command stops them."""
         self._readings: dict[int, deque[tuple[float, int]]] = {}
+        self._low_since: dict[int, float] = {}
 
     def update(self, data: AirfiDeviceData, now: float) -> bool:
         """Take in a poll and return whether both fans turn, as far as the unit's register map shows it."""
         if data.stopped_by_command:
             if self.stopped_since is None:
                 self.stopped_since = now
-            self._readings.clear()
+            self._forget_readings()
             return False
         self.stopped_since = None
+        if any(data.input_register(flag) for flag in STOP_FLAGS):
+            self._forget_readings()
+            return False
         standing = [self._stands(register, data.input_register(register), now) for register in FAN_ROTATION_SPEEDS]
-        return not any(standing) and not any(data.input_register(flag) for flag in STOP_FLAGS)
+        return not any(standing)
+
+    def _forget_readings(self) -> None:
+        """Start the count again, as a stopped fan is meant to read low."""
+        self._readings.clear()
+        self._low_since.clear()
 
     def _stands(self, register: int, rotation_speed: int | None, now: float) -> bool:
-        """Take in a fan's reading and return whether most of its recent readings are low, once there are enough."""
+        """Take in a fan's reading and return whether most of its recent readings are low, and have been for long."""
         if rotation_speed is None:
             self._readings.pop(register, None)
+            self._low_since.pop(register, None)
             return False
+        low_reading = rotation_speed < FAN_STANDS_BELOW_RPM
+        if low_reading:
+            self._low_since.setdefault(register, now)
         readings = self._readings.setdefault(register, deque())
         readings.append((now, rotation_speed))
         # The newest reading from before the window stays, so that sparse polls still give two readings to judge by.
         while len(readings) > 1 and readings[1][0] <= now - FAN_WINDOW_SECONDS:
             readings.popleft()
-        if now - readings[0][0] < FAN_STANDS_SECONDS:
-            return False
         low = sum(reading < FAN_STANDS_BELOW_RPM for _, reading in readings)
-        return 2 * low > len(readings)
+        if 2 * low <= len(readings) and not low_reading:
+            self._low_since.pop(register, None)
+        low_since = self._low_since.get(register)
+        return 2 * low > len(readings) and low_since is not None and now - low_since >= FAN_STANDS_SECONDS
