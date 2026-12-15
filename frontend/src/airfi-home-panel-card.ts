@@ -294,7 +294,7 @@ class AirfiPanelCard extends LitElement {
     else this._setSpeed(Math.min(this._speedCount, Math.max(1, speed + delta)));
   }
 
-  /** Follows the fan's own state; the key is disabled while the fans are stopped, when off does not mean away. */
+  /** Follows the fan's own state; the key is disabled while the card shows the fans stopped, for any cause. */
   private _toggleAway(): void {
     this._call(this._state("fan")?.state === "off" ? "turn_on" : "turn_off", "fan");
   }

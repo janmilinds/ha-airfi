@@ -98,7 +98,7 @@ class AirfiFan(FanEntity, AirfiEntity):
         **kwargs: Any,
     ) -> None:
         """Turn on (set at-home mode, device value 0 to register 12), and restart stopped fans at DEFAULT_SPEED."""
-        if percentage is None and self.coordinator.data.stopped_by_speed:
+        if not percentage and self.coordinator.data.stopped_by_speed:
             percentage = ranged_value_to_percentage(SPEED_RANGE, DEFAULT_SPEED)
         if percentage is not None and percentage > 0:
             await self.async_set_percentage(percentage)

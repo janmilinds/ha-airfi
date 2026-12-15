@@ -266,10 +266,6 @@ async def test_fan_turned_on_keeps_a_speed_set_before_a_refresh() -> None:
     assert (entity.is_on, entity.percentage) == (True, 100)
 
 
-# ---------------------------------------------------------------------------
-# Fans stopped by speed 0
-# ---------------------------------------------------------------------------
-
 type ReportHoldingRegister = Callable[[int, int], Coroutine[None, None, None]]
 
 
@@ -314,16 +310,18 @@ async def test_fan_shows_stopped_fans_as_off_with_their_own_icon(
 
 
 @pytest.mark.integration
+@pytest.mark.parametrize("data", [pytest.param({}, id="no speed"), pytest.param({ATTR_PERCENTAGE: 0}, id="0 %")])
 async def test_fan_turned_on_restarts_stopped_fans_at_the_default_speed(
     hass: HomeAssistant,
     map_2_9_api: SimpleNamespace,
     report_holding_register: ReportHoldingRegister,
     fan_entity_id: str,
+    data: dict[str, int],
 ) -> None:
     """Turning on from anywhere, HomeKit and voice included, ends a stop by speed 0 at speed 3."""
     await report_holding_register(HOLDING_REGISTER_FAN_SPEED, 0)
 
-    await hass.services.async_call(FAN_DOMAIN, SERVICE_TURN_ON, {ATTR_ENTITY_ID: fan_entity_id}, blocking=True)
+    await hass.services.async_call(FAN_DOMAIN, SERVICE_TURN_ON, {ATTR_ENTITY_ID: fan_entity_id, **data}, blocking=True)
 
     assert map_2_9_api.write_holding_register.await_args_list == [
         call(HOLDING_REGISTER_FAN_ACTIVE, 0),

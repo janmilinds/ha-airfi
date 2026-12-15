@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import AsyncGenerator, Awaitable, Callable
+import contextlib
 import socket
 import struct
 from types import SimpleNamespace
@@ -372,6 +373,8 @@ async def test_writes_to_different_addresses_do_not_wait_for_each_other(
 
     unit.connection.write_register.assert_awaited_once_with(1, 0, device_id=1)
     waiting.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await waiting
 
 
 @pytest.mark.unit
@@ -474,18 +477,44 @@ async def test_request_held_up_too_long_by_another_connection_is_never_sent(
 ) -> None:
     """A write that cannot get its turn in time fails as unreachable, not as a wrong Modbus ID, and is not sent later."""
     monkeypatch.setattr("custom_components.airfi_home.api.client.DEVICE_LOCK_TIMEOUT_SECONDS", 0.01)
-    release = _blocking_unit(unit, [])
-    write = asyncio.create_task(_client().async_write_holding_register(address=12, value=1))
+    release = asyncio.Event()
+    read = unit.connection.read_input_registers.side_effect
+
+    async def _blocking_read(*args: object, **kwargs: object) -> MagicMock:
+        await release.wait()
+        return await read(*args, **kwargs)
+
+    unit.connection.read_input_registers = AsyncMock(side_effect=_blocking_read)
+    check = asyncio.create_task(_client().async_get_lookup_registers())
     await asyncio.sleep(0)
 
     with pytest.raises(AirfiApiClientConnectionError, match="held the device") as exc_info:
         async with asyncio.timeout(0.5):
             await _client().async_write_holding_register(address=12, value=2)
     release.set()
-    await write
+    await check
 
     assert not isinstance(exc_info.value, AirfiApiClientNoResponseError)
-    unit.connection.write_register.assert_awaited_once_with(12, 1, device_id=1)
+    unit.connection.write_register.assert_not_awaited()
+
+
+@pytest.mark.unit
+async def test_write_waits_for_an_earlier_write_longer_than_for_the_connection(
+    unit: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A stop queued behind a slow write is sent after it, however long that takes, instead of failing as unreachable."""
+    monkeypatch.setattr("custom_components.airfi_home.api.client.DEVICE_LOCK_TIMEOUT_SECONDS", 0.01)
+    calls: list[str] = []
+    release = _blocking_unit(unit, calls)
+    speed = asyncio.create_task(_client().async_write_holding_register(address=1, value=3))
+    await asyncio.sleep(0)
+    stop = asyncio.create_task(_client().async_write_holding_register(address=1, value=0))
+    await asyncio.sleep(0.05)
+
+    release.set()
+    await asyncio.gather(speed, stop)
+
+    assert unit.connection.write_register.await_args_list == [call(1, 3, device_id=1), call(1, 0, device_id=1)]
 
 
 # ---------------------------------------------------------------------------
