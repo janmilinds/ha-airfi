@@ -122,9 +122,9 @@ All sensors report `measurement` state class, making them suitable for long-term
 The sensor is off when either fan stands:
 
 - **At once**, when the speed is 0, or when the unit reports an emergency stop, a freezing risk alarm or a fan fault.
-- **After two minutes**, when a fan turns slower than 100 rpm although the unit drives it, even if the unit reports no fault. This needs the fan rotation speeds, which a unit reports from register map 3.0.
+- **After two minutes**, when a fan turns slower than 100 rpm, even if the unit reports no fault and whatever stopped it, such as another system that sets the fan's output to 0 %. The sensor counts the readings of the last four minutes and turns off when more than half are below 100 rpm, so a single reading in either direction does not decide it. When the fan turns again, the sensor turns back on once most of the readings are above the limit again, which takes up to about two minutes. This needs the fan rotation speeds, which a unit reports from register map 3.0.
 
-Away mode runs the fans at the lowest speed, so the sensor stays on. It also stays on when another system sets a fan's output to 0 % while the speed is 1–5, for example with the unit's direct control.
+Away mode runs the fans at the lowest speed, so the sensor stays on.
 
 To get a notification when the ventilation stops:
 

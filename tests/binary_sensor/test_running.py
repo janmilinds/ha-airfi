@@ -115,20 +115,12 @@ async def test_reported_stop_shows_at_once_on_every_map(
 @pytest.mark.integration
 @pytest.mark.parametrize("rotation_speed_register", [21, 22])
 async def test_fan_that_stands_shows_after_two_minutes(poll: Poll, rotation_speed_register: int) -> None:
-    """Either fan standing counts, but only once it has stood for two minutes; it shows as running at once again."""
-    assert await poll({rotation_speed_register: 99}) == STATE_ON
-    assert await poll(after=FAN_STANDS_SECONDS - 1) == STATE_ON
-    assert await poll(after=UPDATE_INTERVAL.total_seconds()) == STATE_OFF
-    assert await poll({rotation_speed_register: 100}) == STATE_ON
+    """Either fan standing counts, but only once it has stood for two minutes."""
+    polls = int(FAN_STANDS_SECONDS / UPDATE_INTERVAL.total_seconds())
+    states = [await poll({rotation_speed_register: 99}) for _ in range(polls)]
 
-
-@pytest.mark.integration
-async def test_turning_fan_starts_the_two_minutes_again(poll: Poll) -> None:
-    """A passing reading of 0 rpm never adds up with a later one."""
-    assert await poll({21: 0}) == STATE_ON
-    assert await poll({21: 1500}, after=60) == STATE_ON
-    assert await poll({21: 0}, after=60) == STATE_ON
-    assert await poll(after=60) == STATE_ON
+    assert set(states[:-1]) == {STATE_ON}
+    assert states[-1] == STATE_OFF
 
 
 @pytest.mark.integration
@@ -142,11 +134,11 @@ async def test_missed_poll_does_not_start_the_two_minutes_again(poll: Poll, map_
 
 
 @pytest.mark.integration
-async def test_fan_the_unit_does_not_drive_is_not_standing(poll: Poll) -> None:
-    """A fan with no output is not meant to turn."""
-    await poll({12: 0, 21: 0})
+async def test_fan_the_unit_does_not_drive_still_stands(poll: Poll) -> None:
+    """A fan stands however it was stopped, also when another system sets its output to 0 %."""
+    assert await poll({12: 0, 21: 0}) == STATE_ON
 
-    assert await poll(after=2 * FAN_STANDS_SECONDS) == STATE_ON
+    assert await poll(after=FAN_STANDS_SECONDS) == STATE_OFF
 
 
 @pytest.mark.integration

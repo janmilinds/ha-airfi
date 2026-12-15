@@ -17,7 +17,7 @@ ENTITY_DESCRIPTIONS: tuple[BinarySensorEntityDescription, ...] = (
 
 
 class AirfiRunningBinarySensor(BinarySensorEntity, AirfiEntity):
-    """Binary sensor that is off when a stop, a fault or a fan that stands although the unit drives it is found."""
+    """Binary sensor that is off while either fan stands: stopped, reported faulty or measured at a standstill."""
 
     @property
     def is_on(self) -> bool:
