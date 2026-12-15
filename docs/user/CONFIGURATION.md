@@ -407,7 +407,7 @@ When the **Fireplace function** and **Sauna function** switches are enabled, a n
 | **Boost**                   | Moves to the next longer time: 30, 60, 90, 120 minutes, then off. The lit time is the remaining time, rounded up to the next step.                       |
 | Middle slots                | A switch is turned on or off; a sensor shows its value, and selecting it opens its details.                                                              |
 
-The boost keys are dimmed on a unit whose register map has no boost (older than 2.9). By default, the middle column shows the unit's name and status: the speed or away mode, the fireplace and sauna functions when on, and the remaining boost time. When the fans are stopped, the status is **Stopped**, neither a speed nor **Away** is lit, and **Away** is dimmed. While only one fan has a fault, the card still shows the speed or away mode the unit runs in.
+The boost keys are dimmed on a unit whose register map has no boost (older than 2.9). By default, the middle column shows the unit's name and status: the speed or away mode, the fireplace and sauna functions when on, and the remaining boost time. When the fans are stopped, the status is **Stopped**, neither a speed nor **Away** is lit, and **Away** is dimmed. The card tells a stop from away mode by **Ventilation running** or **Ventilation speed**: with both disabled, a stop by speed 0 shows as away mode. While only one fan has a fault, the card still shows the speed or away mode the unit runs in.
 
 ### Notices
 
