@@ -115,6 +115,24 @@ export const cardStyles = css`
     vertical-align: text-bottom;
     margin-inline-end: 3px;
   }
+  .unavailable {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    vertical-align: text-bottom;
+    margin-inline-end: 4px;
+    color: var(--white-color, #fff);
+    background: var(--orange-color, #ff9800);
+  }
+  .status .unavailable ha-icon,
+  .note .unavailable ha-icon {
+    --mdc-icon-size: 12px;
+    margin: 0;
+    vertical-align: baseline;
+  }
   .readouts {
     display: grid;
     grid-template-columns: auto auto;
@@ -383,26 +401,26 @@ export const cardStyles = css`
     }
   }
 
-  .has-notice {
+  .compact {
     row-gap: 8px;
   }
-  .has-notice .key {
+  .compact .key {
     gap: 1px;
     min-height: 44px;
     padding: 3px 4px;
   }
-  .has-notice .key .label {
+  .compact .key .label {
     line-height: 1.2;
   }
-  .has-notice .vseg button {
+  .compact .vseg button {
     min-height: 20px;
     padding-block: 0;
     line-height: 1.2;
   }
-  .has-notice.minimal .key {
+  .compact.minimal .key {
     padding: 1px 2px;
   }
-  .has-notice.minimal .key .icon {
+  .compact.minimal .key .icon {
     width: 34px;
     height: 34px;
   }
