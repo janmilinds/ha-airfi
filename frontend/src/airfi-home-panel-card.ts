@@ -22,6 +22,8 @@ const BOOST_OFF = "0";
 const PANEL_SPEED_COUNT = 5;
 const PANEL_BOOST_OPTIONS = [BOOST_OFF, "30", "60", "90", "120"];
 
+const NO_STATE = new Set(["unavailable", "unknown"]);
+
 /** Entities the card drives or reads, found on the device by their platform and translation key. */
 type Role = keyof typeof ROLES;
 const CARD_ENTITY_KEYS = new Set([...Object.values(ROLES).map((entity) => entity.join(".")), ...NOTICE_ENTITY_KEYS]);
@@ -304,8 +306,28 @@ class AirfiPanelCard extends LitElement {
     this._setBoost(options[(index + 1) % options.length]);
   }
 
+  /**
+   * The fan while it is unavailable or unknown, as then the card cannot tell what the unit does or supports.
+   *
+   * The unit is then usually out of reach, and every other entity of it is unavailable as well.
+   */
+  private get _fanWithoutState(): HassEntity | undefined {
+    const id = roleId(this._ids, "fan");
+    const fan = id ? this.hass?.states[id] : undefined;
+    return fan && NO_STATE.has(fan.state) ? fan : undefined;
+  }
+
+  /** The fan's state in Home Assistant's words, with the badge its tile card puts on an unavailable entity. */
+  private _noState(fan: HassEntity): TemplateResult {
+    return html`${fan.state === "unavailable"
+      ? html`<span class="unavailable"><ha-icon .icon=${"mdi:exclamation-thick"}></ha-icon></span>`
+      : nothing}${this.hass?.formatEntityState(fan)}`;
+  }
+
   private _status(): TemplateResult | string {
     const t = this._t;
+    const fanWithoutState = this._fanWithoutState;
+    if (fanWithoutState) return this._noState(fanWithoutState);
     if (this._stopped) return html`<ha-icon .icon=${"mdi:fan-alert"}></ha-icon>${t.stopped}`;
     const speed = this._speed;
     const parts = [this._away ? t.away : speed !== null ? t.speed(speed) : ""];
@@ -513,11 +535,19 @@ class AirfiPanelCard extends LitElement {
     const speeds = Array.from({ length: speedCount }, (_, i) => speedCount - i);
     const middle = this._hasMiddle;
     const notices = this._notices;
+    const fanWithoutState = this._fanWithoutState;
+    const note = fanWithoutState
+      ? this._config.show_status === false
+        ? this._noState(fanWithoutState)
+        : undefined
+      : boostSupported
+        ? undefined
+        : t.noBoost;
     const panelClasses = [
       "panel",
       middle ? "" : "no-middle",
       this._config.style === "minimal" ? "minimal" : "",
-      notices.length ? "has-notice" : "",
+      notices.length || note ? "compact" : "",
     ];
 
     return html`<ha-card>
@@ -575,7 +605,7 @@ class AirfiPanelCard extends LitElement {
               disabled: !boostSupported,
             })}
           </div>
-          ${boostSupported ? nothing : html`<div class="note">${t.noBoost}</div>`}
+          ${note ? html`<div class="note">${note}</div>` : nothing}
           ${this._noticeArea(notices)}
         </div>
       </div>
