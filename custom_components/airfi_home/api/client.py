@@ -17,6 +17,7 @@ _LOGGER = logging.getLogger(__name__)
 _MODBUS_DUMP_LOGGER = LOGGER.getChild("modbus")
 
 _DEVICE_LOCKS: weakref.WeakValueDictionary[tuple[str, int], asyncio.Lock] = weakref.WeakValueDictionary()
+_WRITE_LOCKS: weakref.WeakValueDictionary[tuple[str, int], asyncio.Lock] = weakref.WeakValueDictionary()
 
 DEVICE_LOCK_TIMEOUT_SECONDS = 10
 MODBUS_READ_LIMIT = 30
@@ -56,13 +57,13 @@ class AirfiApiClientModbusError(AirfiApiClientError):
     """
 
 
-def _device_lock_for(host: str, port: int) -> asyncio.Lock:
-    """Return the lock shared by every client that connects to the unit at this address."""
+def _lock_for(locks: weakref.WeakValueDictionary[tuple[str, int], asyncio.Lock], host: str, port: int) -> asyncio.Lock:
+    """Return the lock from the table shared by every client of the unit at this address."""
     key = (host.strip().lower().rstrip("."), port)
-    lock = _DEVICE_LOCKS.get(key)
+    lock = locks.get(key)
     if lock is None:
         lock = asyncio.Lock()
-        _DEVICE_LOCKS[key] = lock
+        locks[key] = lock
     return lock
 
 
@@ -141,7 +142,8 @@ class AirfiApiClient:
         """Write a single Airfi holding register over Modbus TCP, and once more if the unit could not be reached.
 
         Nothing else repeats a lost write, while a lost poll is followed by the next one. The address is free between
-        the two attempts. A write that never got its turn is not tried again.
+        the two attempts. Writes to the unit go in the order they were made, second attempts included, so a late attempt
+        never undoes a newer write such as a stop of the fans. A write that never got its turn is not tried again.
 
         Args:
             address: 1-based Modbus holding register address (e.g. 1 for 4x00001).
@@ -152,16 +154,17 @@ class AirfiApiClient:
             AirfiApiClientNoResponseError: If the device takes the connection but does not respond the second time.
             AirfiApiClientModbusError: If the Modbus write fails.
         """
-        try:
+        async with self._async_turn(_WRITE_LOCKS):
+            try:
+                await self._async_write(address, value)
+            except _DeviceBusyError:
+                raise
+            except AirfiApiClientConnectionError as exception:
+                _LOGGER.debug("Writing again in %s s: %s", WRITE_RETRY_DELAY_SECONDS, exception)
+            else:
+                return
+            await asyncio.sleep(WRITE_RETRY_DELAY_SECONDS)
             await self._async_write(address, value)
-        except _DeviceBusyError:
-            raise
-        except AirfiApiClientConnectionError as exception:
-            _LOGGER.debug("Writing again in %s s: %s", WRITE_RETRY_DELAY_SECONDS, exception)
-        else:
-            return
-        await asyncio.sleep(WRITE_RETRY_DELAY_SECONDS)
-        await self._async_write(address, value)
 
     @contextlib.asynccontextmanager
     async def _async_connection(self) -> AsyncGenerator[AsyncModbusTcpClient]:
@@ -171,7 +174,39 @@ class AirfiApiClient:
             AirfiApiClientConnectionError: If another connection holds the address too long, or this one cannot open.
             AirfiApiClientNoResponseError: If the connection is lost before the exchange ends.
         """
-        lock = _device_lock_for(self._host, self._port)
+        async with self._async_turn(_DEVICE_LOCKS):
+            try:
+                async with asyncio.timeout(None) as exchange:
+                    client = AsyncModbusTcpClient(
+                        self._host,
+                        port=self._port,
+                        timeout=self._timeout_seconds,
+                        retries=self._retries,
+                        reconnect_delay=0,
+                        # pymodbus goes on waiting through every timeout and retry for a response on a lost connection.
+                        trace_connect=lambda connected: None if connected else exchange.reschedule(0),
+                    )
+                    try:
+                        if not await client.connect():
+                            msg = f"Unable to connect to device at {self._host}:{self._port}"
+                            raise AirfiApiClientConnectionError(msg)
+                        yield client
+                    finally:
+                        client.close()
+            except TimeoutError as exception:
+                msg = f"Device at {self._host}:{self._port} closed the connection before responding"
+                raise AirfiApiClientNoResponseError(msg) from exception
+
+    @contextlib.asynccontextmanager
+    async def _async_turn(
+        self, locks: weakref.WeakValueDictionary[tuple[str, int], asyncio.Lock]
+    ) -> AsyncGenerator[None]:
+        """Hold the unit's lock from the table, after waiting for it at most DEVICE_LOCK_TIMEOUT_SECONDS.
+
+        Raises:
+            _DeviceBusyError: If the lock stays taken too long.
+        """
+        lock = _lock_for(locks, self._host, self._port)
         try:
             async with asyncio.timeout(DEVICE_LOCK_TIMEOUT_SECONDS):
                 await lock.acquire()
@@ -179,26 +214,7 @@ class AirfiApiClient:
             msg = f"Timeout while another connection to {self._host}:{self._port} held the device"
             raise _DeviceBusyError(msg) from exception
         try:
-            async with asyncio.timeout(None) as exchange:
-                client = AsyncModbusTcpClient(
-                    self._host,
-                    port=self._port,
-                    timeout=self._timeout_seconds,
-                    retries=self._retries,
-                    reconnect_delay=0,
-                    # pymodbus goes on waiting through every timeout and retry for a response on a lost connection.
-                    trace_connect=lambda connected: None if connected else exchange.reschedule(0),
-                )
-                try:
-                    if not await client.connect():
-                        msg = f"Unable to connect to device at {self._host}:{self._port}"
-                        raise AirfiApiClientConnectionError(msg)
-                    yield client
-                finally:
-                    client.close()
-        except TimeoutError as exception:
-            msg = f"Device at {self._host}:{self._port} closed the connection before responding"
-            raise AirfiApiClientNoResponseError(msg) from exception
+            yield
         finally:
             lock.release()
 

@@ -260,6 +260,9 @@
     "button": {
       "reset_filter_reminder": {
         "name": "Nollaa suodatinmuistutus"
+      },
+      "stop_ventilation": {
+        "name": "Pysäytä ilmanvaihto"
       }
     },
     "fan": {

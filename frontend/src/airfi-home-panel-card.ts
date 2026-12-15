@@ -231,7 +231,10 @@ class AirfiPanelCard extends LitElement {
     return step ? Math.round(100 / step) : PANEL_SPEED_COUNT;
   }
 
-  /** The speed step the fan is set to, also while the fans are stopped, or null in away mode or without a speed. */
+  /**
+   * The speed step the fan is set to, also while a fault or the emergency stop holds the fans, or null in away mode,
+   * after a stop by speed 0 or without a speed.
+   */
   private get _speedSetting(): number | null {
     const fan = this._state("fan");
     const percentage = Number(fan?.attributes.percentage);
@@ -280,7 +283,8 @@ class AirfiPanelCard extends LitElement {
   }
 
   /**
-   * One step faster or slower; from away mode, either key returns to at-home mode.
+   * One step faster or slower; from away mode or a stop by speed 0, either key turns the fan on, at the speed the
+   * unit had before away mode or at the fan's default speed after a stop.
    *
    * The target is clamped here rather than left to `decrease_speed`, which turns the fan off below the lowest speed.
    */
@@ -290,7 +294,7 @@ class AirfiPanelCard extends LitElement {
     else this._setSpeed(Math.min(this._speedCount, Math.max(1, speed + delta)));
   }
 
-  /** Follows the fan's own state, as the key is not lit while the fans are stopped. */
+  /** Follows the fan's own state; the key is disabled while the fans are stopped, when off does not mean away. */
   private _toggleAway(): void {
     this._call(this._state("fan")?.state === "off" ? "turn_on" : "turn_off", "fan");
   }
@@ -564,7 +568,7 @@ class AirfiPanelCard extends LitElement {
             ${this._key(() => this._toggleAway(), "mdi:home-export-outline", t.away, {
               on: away,
               pressed: away,
-              disabled: !fan,
+              disabled: !fan || this._stopped,
             })}
           </div>
 

@@ -37,6 +37,7 @@ Also included: guided repairs when the unit stays unreachable or its fans stay s
 - Relative humidity sensor
 - Ventilation speed, and each fan's output (%) and rotation speed (rpm), depending on the register map
 - Shows whether the ventilation is running, and reminds you when the fans have been left stopped
+- A separate button that stops the fans, for public hazard warnings and servicing (disabled by default)
 - Fault and alarm sensors: fan fault, emergency stop, fire risk alarm and, on water coil models, freezing risk alarm; each error code E0–E8 and E10
 - Filter change reminder: shows when the filters are due, with a button to reset it and the interval to choose
 - Timed boost of 30 to 120 minutes, with the time it ends (register map 2.9 or newer)
@@ -174,7 +175,11 @@ The integration reads the unit's values every 10 seconds. The interval cannot be
 
 ### Fan
 
-- Ventilation: speeds 1–5, shown as 20–100 %. Off puts the unit in away mode, which runs the ventilation at the lowest speed and shows as **Away**; on returns it to at-home mode and its previous speed
+- Ventilation: speeds 1–5, shown as 20–100 %. Off puts the unit in away mode, which runs the ventilation at the lowest speed and shows as **Away**; on returns it to at-home mode and its previous speed. While the fans are stopped, it is off with a crossed-out fan icon, and on starts them at speed 3
+
+### Stop ventilation (disabled by default)
+
+- **Stop ventilation** (button, configuration) — stops both fans until a speed is set again, for public hazard warnings and servicing; it stays out of HomeKit Bridge and voice assistants. See [Stop ventilation](docs/user/CONFIGURATION.md#stop-ventilation)
 
 ### Sensors
 

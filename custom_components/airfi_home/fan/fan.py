@@ -4,7 +4,12 @@ import math
 from typing import TYPE_CHECKING, Any
 
 from custom_components.airfi_home.entity import AirfiEntity
-from custom_components.airfi_home.utils.fan import HOLDING_REGISTER_FAN_ACTIVE, HOLDING_REGISTER_FAN_SPEED, SPEED_RANGE
+from custom_components.airfi_home.utils.fan import (
+    DEFAULT_SPEED,
+    HOLDING_REGISTER_FAN_ACTIVE,
+    HOLDING_REGISTER_FAN_SPEED,
+    SPEED_RANGE,
+)
 from homeassistant.components.fan import FanEntity, FanEntityDescription, FanEntityFeature
 from homeassistant.util.percentage import percentage_to_ranged_value, ranged_value_to_percentage
 
@@ -26,6 +31,9 @@ class AirfiFan(FanEntity, AirfiEntity):
     at-home mode (register 12 = 0) restores previous speed. Speed is independently controlled
     via register 1 (device values 1-5 map to HA percentages 20-100).
 
+    Speed 0, which only the stop button writes, also shows as off; turning on then restarts the fans at
+    DEFAULT_SPEED. Turning off always means away mode and never stops the fans.
+
     Uses optimistic state updates: writes the expected value to HA immediately
     after the Modbus write succeeds, then requests a coordinator refresh to
     confirm. This prevents the UI from briefly bouncing back to the old state.
@@ -46,14 +54,23 @@ class AirfiFan(FanEntity, AirfiEntity):
 
     @property
     def is_on(self) -> bool | None:
-        """Return true if fan is in at-home mode (on).
+        """Return true if fan is in at-home mode (on) and not stopped by speed 0.
 
         Device value 0 (register 12) = at-home (on), device value 1 = away (off).
         """
         if self._optimistic_is_on is not None:
             return self._optimistic_is_on
+        if self.coordinator.data.stopped_by_speed:
+            return False
         active = self.coordinator.data.holding_register(HOLDING_REGISTER_FAN_ACTIVE)
         return None if active is None else active == 0
+
+    @property
+    def icon(self) -> str | None:
+        """Return the stopped fan icon while speed 0 holds, as off also means away mode; otherwise icons.json's."""
+        if self._optimistic_is_on is None and self.coordinator.data.stopped_by_speed:
+            return "mdi:fan-off"
+        return None
 
     @property
     def percentage(self) -> int | None:
@@ -80,7 +97,9 @@ class AirfiFan(FanEntity, AirfiEntity):
         preset_mode: str | None = None,
         **kwargs: Any,
     ) -> None:
-        """Turn on (set at-home mode, device value 0 to register 12)."""
+        """Turn on (set at-home mode, device value 0 to register 12), and restart stopped fans at DEFAULT_SPEED."""
+        if percentage is None and self.coordinator.data.stopped_by_speed:
+            percentage = ranged_value_to_percentage(SPEED_RANGE, DEFAULT_SPEED)
         if percentage is not None and percentage > 0:
             await self.async_set_percentage(percentage)
             return

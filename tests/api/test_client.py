@@ -31,6 +31,7 @@ type Request = Callable[[AirfiApiClient], Awaitable[object]]
 def isolated_device_locks(monkeypatch: pytest.MonkeyPatch) -> None:
     """Give each test its own lock table, so a lock bound to an earlier test's event loop is never reused."""
     monkeypatch.setattr("custom_components.airfi_home.api.client._DEVICE_LOCKS", weakref.WeakValueDictionary())
+    monkeypatch.setattr("custom_components.airfi_home.api.client._WRITE_LOCKS", weakref.WeakValueDictionary())
 
 
 @pytest.fixture
@@ -338,6 +339,39 @@ async def test_another_request_can_use_the_unit_before_the_second_attempt(
     unit.connection.write_register.assert_not_awaited()
     await write
     unit.connection.write_register.assert_awaited_once_with(12, 0, device_id=1)
+
+
+@pytest.mark.unit
+async def test_newer_write_waits_for_the_second_attempt_of_an_older_one(
+    unit: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A speed whose first attempt was lost cannot reach the unit after a stop made while it waited."""
+    monkeypatch.setattr("custom_components.airfi_home.api.client.WRITE_RETRY_DELAY_SECONDS", 0.05)
+    unit.connection.connect.side_effect = [False, True, True]
+    speed = asyncio.create_task(_client().async_write_holding_register(address=1, value=3))
+    await asyncio.sleep(0)
+
+    await _client().async_write_holding_register(address=1, value=0)
+    await speed
+
+    assert unit.connection.write_register.await_args_list == [call(1, 3, device_id=1), call(1, 0, device_id=1)]
+
+
+@pytest.mark.unit
+async def test_writes_to_different_addresses_do_not_wait_for_each_other(
+    unit: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A write waiting for its second attempt holds back writes to the same unit only."""
+    monkeypatch.setattr("custom_components.airfi_home.api.client.WRITE_RETRY_DELAY_SECONDS", 60)
+    unit.connection.connect.side_effect = [False, True]
+    waiting = asyncio.create_task(_client().async_write_holding_register(address=1, value=3))
+    await asyncio.sleep(0)
+
+    async with asyncio.timeout(1):
+        await _client("192.168.1.20").async_write_holding_register(address=1, value=0)
+
+    unit.connection.write_register.assert_awaited_once_with(1, 0, device_id=1)
+    waiting.cancel()
 
 
 @pytest.mark.unit

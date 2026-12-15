@@ -1,12 +1,24 @@
 """Test fan entity for airfi."""
 
-from unittest.mock import AsyncMock, MagicMock
+from collections.abc import Callable, Coroutine
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, call
 
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.airfi_home.const import DOMAIN
 from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
 from custom_components.airfi_home.fan.fan import ENTITY_DESCRIPTIONS, AirfiFan
+from custom_components.airfi_home.utils.fan import (
+    DEFAULT_SPEED,
+    HOLDING_REGISTER_FAN_ACTIVE,
+    HOLDING_REGISTER_FAN_SPEED,
+)
+from homeassistant.components.fan import ATTR_PERCENTAGE, DOMAIN as FAN_DOMAIN
+from homeassistant.const import ATTR_ENTITY_ID, ATTR_ICON, SERVICE_TURN_OFF, SERVICE_TURN_ON, STATE_OFF, STATE_ON
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
 
 def _build_coordinator(holding_registers: list[int]) -> MagicMock:
@@ -252,3 +264,85 @@ async def test_fan_turned_on_keeps_a_speed_set_before_a_refresh() -> None:
     await entity.async_turn_on()
 
     assert (entity.is_on, entity.percentage) == (True, 100)
+
+
+# ---------------------------------------------------------------------------
+# Fans stopped by speed 0
+# ---------------------------------------------------------------------------
+
+type ReportHoldingRegister = Callable[[int, int], Coroutine[None, None, None]]
+
+
+@pytest.fixture
+def fan_entity_id(entity_registry: er.EntityRegistry, init_map_2_9_integration: MockConfigEntry) -> str:
+    """Return the entity ID of the fan."""
+    entity_id = entity_registry.async_get_entity_id(FAN_DOMAIN, DOMAIN, f"{init_map_2_9_integration.unique_id}_fan")
+    assert entity_id is not None
+    return entity_id
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("speed", "fan_active", "state", "percentage", "icon"),
+    [
+        pytest.param(3, 0, STATE_ON, 60, None, id="at home"),
+        pytest.param(1, 1, STATE_OFF, 0, None, id="away"),
+        pytest.param(0, 0, STATE_OFF, 0, "mdi:fan-off", id="stopped"),
+        pytest.param(0, 1, STATE_OFF, 0, "mdi:fan-off", id="stopped while away"),
+    ],
+)
+async def test_fan_shows_stopped_fans_as_off_with_their_own_icon(
+    hass: HomeAssistant,
+    report_holding_register: ReportHoldingRegister,
+    fan_entity_id: str,
+    speed: int,
+    fan_active: int,
+    state: str,
+    percentage: int,
+    icon: str | None,
+) -> None:
+    """Off is away mode or speed 0; only the icon tells them apart, and in away mode icons.json chooses it."""
+    await report_holding_register(HOLDING_REGISTER_FAN_ACTIVE, fan_active)
+    await report_holding_register(HOLDING_REGISTER_FAN_SPEED, speed)
+
+    fan = hass.states.get(fan_entity_id)
+
+    assert fan is not None
+    assert fan.state == state
+    assert fan.attributes[ATTR_PERCENTAGE] == percentage
+    assert fan.attributes.get(ATTR_ICON) == icon
+
+
+@pytest.mark.integration
+async def test_fan_turned_on_restarts_stopped_fans_at_the_default_speed(
+    hass: HomeAssistant,
+    map_2_9_api: SimpleNamespace,
+    report_holding_register: ReportHoldingRegister,
+    fan_entity_id: str,
+) -> None:
+    """Turning on from anywhere, HomeKit and voice included, ends a stop by speed 0 at speed 3."""
+    await report_holding_register(HOLDING_REGISTER_FAN_SPEED, 0)
+
+    await hass.services.async_call(FAN_DOMAIN, SERVICE_TURN_ON, {ATTR_ENTITY_ID: fan_entity_id}, blocking=True)
+
+    assert map_2_9_api.write_holding_register.await_args_list == [
+        call(HOLDING_REGISTER_FAN_ACTIVE, 0),
+        call(HOLDING_REGISTER_FAN_SPEED, DEFAULT_SPEED),
+    ]
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("speed", [0, 3])
+async def test_fan_turned_off_writes_away_mode_and_never_a_stop(
+    hass: HomeAssistant,
+    map_2_9_api: SimpleNamespace,
+    report_holding_register: ReportHoldingRegister,
+    fan_entity_id: str,
+    speed: int,
+) -> None:
+    """The fan's off is away mode, also while the fans are stopped; the never-off decision forbids anything else."""
+    await report_holding_register(HOLDING_REGISTER_FAN_SPEED, speed)
+
+    await hass.services.async_call(FAN_DOMAIN, SERVICE_TURN_OFF, {ATTR_ENTITY_ID: fan_entity_id}, blocking=True)
+
+    assert map_2_9_api.write_holding_register.await_args_list == [call(HOLDING_REGISTER_FAN_ACTIVE, 1)]
