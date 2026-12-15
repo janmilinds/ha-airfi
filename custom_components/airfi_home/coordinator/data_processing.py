@@ -5,6 +5,11 @@ from typing import Any
 
 from custom_components.airfi_home.api.register_map import INPUT_REGISTERS_FILLED_FROM_MAP, MapVersion
 from custom_components.airfi_home.utils import version_tuple
+from custom_components.airfi_home.utils.fan import (
+    FORCED_CONTROL_STOP,
+    HOLDING_REGISTER_FAN_SPEED,
+    HOLDING_REGISTER_FORCED_CONTROL,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -15,6 +20,18 @@ class AirfiDeviceData:
     modbus_register_version: str
     holding_registers: list[int]
     input_registers: list[int]
+    ventilation_running: bool = True
+    """Whether both fans turn, which takes more than one poll to tell; the coordinator fills it in."""
+
+    @property
+    def forced_stop(self) -> bool:
+        """Return whether the unit's forced emergency stop is on, which a speed alone does not release."""
+        return self.holding_register(HOLDING_REGISTER_FORCED_CONTROL) == FORCED_CONTROL_STOP
+
+    @property
+    def stopped_by_command(self) -> bool:
+        """Return whether a Modbus write stopped the fans: speed 0 or the forced emergency stop."""
+        return self.forced_stop or self.holding_register(HOLDING_REGISTER_FAN_SPEED) == 0
 
     @property
     def map_version(self) -> MapVersion:

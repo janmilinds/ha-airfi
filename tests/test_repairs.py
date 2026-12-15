@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, call, patch
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
@@ -11,7 +11,13 @@ from pytest_homeassistant.typing import ClientSessionGenerator
 
 from custom_components.airfi_home.api import AirfiApiClient
 from custom_components.airfi_home.api.client import AirfiApiClientConnectionError, AirfiApiClientModbusError
-from custom_components.airfi_home.const import CONF_MODBUS_ID, DOMAIN, ISSUE_DEVICE_UNREACHABLE
+from custom_components.airfi_home.const import (
+    CONF_MODBUS_ID,
+    CONF_SPEED,
+    DOMAIN,
+    ISSUE_DEVICE_UNREACHABLE,
+    ISSUE_VENTILATION_STOPPED,
+)
 from custom_components.airfi_home.repairs import DeviceUnreachableRepairFlow, async_create_fix_flow
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_HOST
@@ -50,20 +56,25 @@ async def test_async_create_fix_flow_raises_for_unknown_issue_id(hass) -> None:
         await async_create_fix_flow(hass, "some_completely_unknown_issue", None)
 
 
-async def _raise_unreachable_issue(hass: HomeAssistant, entry: MockConfigEntry) -> str:
-    """Raise the unreachable-device issue for an entry and return its ID."""
+async def _raise_issue(hass: HomeAssistant, entry: MockConfigEntry, issue: str) -> str:
+    """Raise one of the entry's fixable issues and return its ID."""
     assert await async_setup_component(hass, "repairs", {})
-    issue_id = f"{ISSUE_DEVICE_UNREACHABLE}_{entry.entry_id}"
+    issue_id = f"{issue}_{entry.entry_id}"
     ir.async_create_issue(
         hass,
         DOMAIN,
         issue_id,
         is_fixable=True,
         severity=ir.IssueSeverity.WARNING,
-        translation_key=ISSUE_DEVICE_UNREACHABLE,
+        translation_key=issue,
         translation_placeholders={"name": entry.title},
     )
     return issue_id
+
+
+async def _raise_unreachable_issue(hass: HomeAssistant, entry: MockConfigEntry) -> str:
+    """Raise the unreachable-device issue for an entry and return its ID."""
+    return await _raise_issue(hass, entry, ISSUE_DEVICE_UNREACHABLE)
 
 
 @pytest.fixture
@@ -240,3 +251,87 @@ async def test_repair_asks_for_the_modbus_id_when_the_unit_stops_answering_to_it
     assert config_entry.data[CONF_MODBUS_ID] == 5
     assert config_entry.state is ConfigEntryState.LOADED
     assert modbus_unit.connection.read_holding_registers.call_args.kwargs["device_id"] == 5
+
+
+@pytest.fixture
+async def stopped_issue(hass: HomeAssistant, mock_api: SimpleNamespace, init_integration: MockConfigEntry) -> str:
+    """Raise the stopped-ventilation issue for the loaded entry, whose unit is at speed 0, and return its ID."""
+    return await _raise_issue(hass, init_integration, ISSUE_VENTILATION_STOPPED)
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("forced_control", "release"),
+    [
+        pytest.param(0, [], id="speed 0"),
+        pytest.param(1, [call(2, 0)], id="forced emergency stop"),
+        pytest.param(2, [], id="away mode"),
+    ],
+)
+async def test_stopped_repair_starts_the_fans_at_the_chosen_speed(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    issue_registry: ir.IssueRegistry,
+    mock_api: SimpleNamespace,
+    init_integration: MockConfigEntry,
+    stopped_issue: str,
+    forced_control: int,
+    release: list[object],
+) -> None:
+    """The repair offers speed 3, releases a forced stop only when there is one, and closes the issue."""
+    mock_api.get_data.return_value["holding_registers"][2 - 1] = forced_control
+    await init_integration.runtime_data.coordinator.async_refresh()
+    polls_before = mock_api.get_data.await_count
+    client = await hass_client()
+
+    flow = await start_repair_fix_flow(client, DOMAIN, stopped_issue)
+    assert flow["step_id"] == "init"
+    assert flow["errors"] == {}
+    assert flow["data_schema"][0]["default"] == 3
+
+    result = await process_repair_fix_flow(client, flow["flow_id"], {CONF_SPEED: 2})
+    await hass.async_block_till_done()
+
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert mock_api.write_holding_register.await_args_list == [*release, call(12, 0), call(1, 2)]
+    assert mock_api.get_data.await_count > polls_before
+    assert issue_registry.async_get_issue(DOMAIN, stopped_issue) is None
+
+
+@pytest.mark.integration
+async def test_stopped_repair_stays_open_when_the_unit_does_not_take_the_speed(
+    hass_client: ClientSessionGenerator,
+    issue_registry: ir.IssueRegistry,
+    mock_api: SimpleNamespace,
+    stopped_issue: str,
+) -> None:
+    """A failed write shows an error, keeps the chosen speed in the form and leaves the issue open."""
+    client = await hass_client()
+    flow = await start_repair_fix_flow(client, DOMAIN, stopped_issue)
+    mock_api.write_holding_register.side_effect = AirfiApiClientConnectionError("timeout")
+
+    result = await process_repair_fix_flow(client, flow["flow_id"], {CONF_SPEED: 5})
+
+    assert result["type"] == FlowResultType.FORM
+    assert result["errors"] == {"base": "start_failed"}
+    assert result["data_schema"][0]["default"] == 5
+    assert issue_registry.async_get_issue(DOMAIN, stopped_issue) is not None
+
+
+@pytest.mark.integration
+async def test_stopped_repair_writes_nothing_while_the_entry_is_not_loaded(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    mock_api: SimpleNamespace,
+    init_integration: MockConfigEntry,
+    stopped_issue: str,
+) -> None:
+    """An entry that waits for the unit to respond has nothing to write through."""
+    await hass.config_entries.async_unload(init_integration.entry_id)
+    client = await hass_client()
+    flow = await start_repair_fix_flow(client, DOMAIN, stopped_issue)
+
+    result = await process_repair_fix_flow(client, flow["flow_id"], {CONF_SPEED: 3})
+
+    assert result["errors"] == {"base": "start_failed"}
+    mock_api.write_holding_register.assert_not_awaited()

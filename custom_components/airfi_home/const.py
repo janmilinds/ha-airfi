@@ -13,6 +13,7 @@ ATTRIBUTION = "Data provided by Airfi ventilation unit"
 CONF_SERIAL_NUMBER = "serial_number"
 CONF_MODEL_NAME = "model_name"
 CONF_MODBUS_ID = "modbus_id"
+CONF_SPEED = "speed"
 SECTION_ADVANCED = "advanced"
 
 DEFAULT_MODBUS_PORT = 502
@@ -48,9 +49,13 @@ AIRFI_MAC_PREFIX = "bc97407"
 # How long the device must be unreachable before a repairs issue is raised (10 minutes)
 RECOVERY_ISSUE_SECONDS = 600
 
+# How long the fans must have been stopped by a command before a repairs issue is raised (30 minutes)
+STOPPED_ISSUE_SECONDS = 1800
+
 # Repairs issue identifiers
 ISSUE_DEVICE_UNREACHABLE = "device_unreachable"
 ISSUE_UNSUPPORTED_FIRMWARE = "unsupported_firmware"
+ISSUE_VENTILATION_STOPPED = "ventilation_stopped"
 
 # Device models (byte 11 parsing: index = (model_id - 1) // 2, variant = L if odd else R)
 # Variant placeholder {} is replaced with L/R based on model_id parity

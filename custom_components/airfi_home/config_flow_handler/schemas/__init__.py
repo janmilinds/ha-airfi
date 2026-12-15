@@ -22,6 +22,7 @@ from custom_components.airfi_home.config_flow_handler.schemas.config import (
     get_discovery_select_schema,
     get_modbus_id_schema,
     get_reconfigure_schema,
+    get_speed_schema,
     get_user_schema,
 )
 
@@ -33,5 +34,6 @@ __all__ = [
     "get_discovery_select_schema",
     "get_modbus_id_schema",
     "get_reconfigure_schema",
+    "get_speed_schema",
     "get_user_schema",
 ]

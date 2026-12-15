@@ -207,18 +207,18 @@ class AirfiPanelCard extends LitElement {
   }
 
   /**
-   * Whether the unit has stopped its fans, which the fan entity's state does not show.
+   * Whether the fans stand, which the fan entity's state does not show.
    *
-   * The emergency stop, which E1 repeats, leaves the speed setting as it was, and speed 0 does not set the emergency
-   * stop. Each is read from two entities, since a user can disable either one.
+   * The running sensor is off for every stop, but also while the unit reports a fault in one fan and runs the other at
+   * the set speed. The emergency stop and speed 0 are read too: they stop both fans whatever the fault, and a user can
+   * disable the running sensor.
    */
   private get _stopped(): boolean {
-    const fan = this._state("fan");
+    const oneFanFault = this._isOn("supplyFanFault") !== this._isOn("extractFanFault");
     return (
+      (this._state("ventilationRunning")?.state === "off" && !oneFanFault) ||
       this._isOn("emergencyStop") ||
-      this._isOn("externalStop") ||
-      this._state("ventilationSpeed")?.state === "0" ||
-      (fan?.state === "on" && fan.attributes.percentage === 0)
+      this._state("ventilationSpeed")?.state === "0"
     );
   }
 
@@ -403,8 +403,8 @@ class AirfiPanelCard extends LitElement {
     return activeNotices(this.hass.states, this._ids);
   }
 
-  private _noticeRow({ entityId, stateObj, level }: Notice, more = 0): TemplateResult {
-    const text = level === "update" ? this._t.updateAvailable : this.hass && entityLabel(this.hass, stateObj, undefined);
+  private _noticeRow({ entityId, stateObj, level, text: ownText }: Notice, more = 0): TemplateResult {
+    const text = ownText ? this._t[ownText] : this.hass && entityLabel(this.hass, stateObj, undefined);
     return html`<button type="button" class="notice ${level}" title=${text} @click=${() => this._openMoreInfo(entityId)}>
       <ha-state-icon .hass=${this.hass} .stateObj=${stateObj}></ha-state-icon>
       <span class="text">${text}</span>

@@ -7,6 +7,7 @@
         'modbus_register_version',
         'holding_registers',
         'input_registers',
+        'ventilation_running',
       ]),
       'last_update_success': True,
       'update_interval': '0:00:10',
@@ -119,6 +120,7 @@
         '3x00042': 0,
       }),
       'modbus_register_version': '2.7.0',
+      'ventilation_running': False,
     }),
     'devices': list([
       dict({
@@ -212,6 +214,13 @@
             'disabled_by': None,
             'entity_id': 'binary_sensor.airfi_model_60_l_fire_risk_alarm',
             'original_name': 'Fire risk alarm',
+            'platform': 'airfi_home',
+          }),
+          dict({
+            'disabled': False,
+            'disabled_by': None,
+            'entity_id': 'binary_sensor.airfi_model_60_l_ventilation_running',
+            'original_name': 'Ventilation running',
             'platform': 'airfi_home',
           }),
           dict({
@@ -341,7 +350,7 @@
             'platform': 'airfi_home',
           }),
         ]),
-        'entity_count': 31,
+        'entity_count': 32,
         'manufacturer': 'Airfi',
         'model': 'Model 60 L',
         'name': 'Airfi Model 60 L',

@@ -9,6 +9,7 @@ from homeassistant.const import Platform
 from .alarms import ENTITY_DESCRIPTIONS as ALARM_DESCRIPTIONS
 from .filter import ENTITY_DESCRIPTIONS as FILTER_DESCRIPTIONS
 from .register import AirfiRegisterBinarySensor
+from .running import ENTITY_DESCRIPTIONS as RUNNING_DESCRIPTIONS, AirfiRunningBinarySensor
 
 PARALLEL_UPDATES = 0
 
@@ -30,6 +31,9 @@ async def async_setup_entry(
         AirfiRegisterBinarySensor(coordinator=coordinator, entity_description=desc)
         for desc in ALARM_DESCRIPTIONS
         if desc.is_read(coordinator.data) and (water_model or not desc.water_models_only)
+    )
+    async_add_entities(
+        AirfiRunningBinarySensor(coordinator=coordinator, entity_description=desc) for desc in RUNNING_DESCRIPTIONS
     )
     async_add_filter_reminder_entities(
         coordinator, async_add_entities, Platform.BINARY_SENSOR, AirfiRegisterBinarySensor, FILTER_DESCRIPTIONS

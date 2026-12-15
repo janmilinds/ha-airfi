@@ -19,6 +19,7 @@ from custom_components.airfi_home.config_flow_handler.schemas import (
     get_discovery_select_schema,
     get_modbus_id_schema,
     get_reconfigure_schema,
+    get_speed_schema,
     get_user_schema,
 )
 from custom_components.airfi_home.const import DOMAIN
@@ -187,6 +188,11 @@ FORMS: dict[tuple[str, str], tuple[str, Callable[..., probatio.Schema], tuple[An
         "issues.device_unreachable.fix_flow.step.modbus_id",
         get_modbus_id_schema,
         (1,),
+    ),
+    ("VentilationStoppedRepairFlow", "init"): (
+        "issues.ventilation_stopped.fix_flow.step.init",
+        get_speed_schema,
+        (3,),
     ),
 }
 

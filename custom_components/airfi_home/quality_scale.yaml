@@ -151,9 +151,9 @@ rules:
   repair-issues:
     status: done
     comment: >
-      An unreachable unit raises a fixable issue whose flow asks for the new address; unsupported software raises one
-      that says what to update. Both are linked to the entry and deleted once the unit responds or its software is
-      supported, a reload included.
+      An unreachable unit raises a fixable issue whose flow asks for the new address; fans a command has kept stopped
+      raise one whose flow starts them; unsupported software raises one that says what to update. All are linked to the
+      entry and deleted once the unit responds, the stop is released or the software is supported, a reload included.
   stale-devices:
     status: exempt
     comment: Each config entry is one unit; its device goes with the entry.

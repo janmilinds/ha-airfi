@@ -5,6 +5,8 @@
   "boost": ["select", "boost_timer"],
   "boostEnd": ["sensor", "boost_end"],
   "ventilationSpeed": ["sensor", "ventilation_speed"],
+  "ventilationRunning": ["binary_sensor", "ventilation_running"],
   "emergencyStop": ["binary_sensor", "emergency_stop"],
-  "externalStop": ["binary_sensor", "error_e1"]
+  "supplyFanFault": ["binary_sensor", "error_e3"],
+  "extractFanFault": ["binary_sensor", "error_e4"]
 }

@@ -124,6 +124,7 @@ async def async_get_config_entry_diagnostics(
         data_sample = {
             "firmware_version": coordinator.data.firmware_version,
             "modbus_register_version": coordinator.data.modbus_register_version,
+            "ventilation_running": coordinator.data.ventilation_running,
             "input_registers": _registers_by_address("3x", coordinator.data.input_registers),
             "holding_registers": _registers_by_address("4x", coordinator.data.holding_registers),
         }

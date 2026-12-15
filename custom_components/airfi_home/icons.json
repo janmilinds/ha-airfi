@@ -90,6 +90,12 @@
         "state": {
           "on": "mdi:snowflake-alert"
         }
+      },
+      "ventilation_running": {
+        "default": "mdi:fan-off",
+        "state": {
+          "on": "mdi:fan"
+        }
       }
     },
     "button": {

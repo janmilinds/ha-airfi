@@ -151,6 +151,7 @@ A device entry representing your Airfi ventilation unit with:
 | **Exhaust air**                                                 | `sensor`        | Temperature of air exhausted outdoors (°C)                                              |
 | **Supply air**                                                  | `sensor`        | Temperature of air supplied to the building (°C)                                        |
 | **Relative humidity**                                           | `sensor`        | Indoor relative humidity (%)                                                            |
+| **Ventilation running**                                         | `binary_sensor` | On while both fans turn                                                                 |
 | **Fan fault**, **Emergency stop**, **Fire risk alarm**          | `binary_sensor` | The unit's fault and alarm flags (diagnostic)                                           |
 | **Freezing risk alarm**                                         | `binary_sensor` | The water coil is at risk of freezing (diagnostic, water coil models only)              |
 | **E0** … **E8**, **E10**                                        | `binary_sensor` | One sensor per error code (diagnostic; E5 water coil models only)                       |
@@ -230,7 +231,7 @@ automation:
 - **Monitor indoor air quality** — track temperatures and humidity over time using Home Assistant's long-term statistics
 - **Away mode control** — turn the Ventilation fan off when everyone leaves home (with presence detection) to put the unit in away mode, and on again when someone returns
 - **Dashboard monitoring** — show the ventilation status, temperatures, and humidity on your dashboards
-- **Alert on problems** — get notified when the ventilation unit becomes unreachable or humidity rises above a threshold
+- **Alert on problems** — get notified when [the ventilation stops](./CONFIGURATION.md#ventilation-running), the ventilation unit becomes unreachable or humidity rises above a threshold
 
 ## Update interval
 
@@ -280,6 +281,10 @@ If the unit is unreachable for more than 10 minutes, a **repair issue** is creat
 - If the address belongs to another Airfi unit, it is rejected.
 - If Home Assistant cannot determine which unit is at the address, it asks you to confirm. This is normal on networks where the units' announcements do not reach Home Assistant.
 - If the unit can be reached but does not respond, for example because its Modbus ID was changed, the repair asks for the [Modbus ID](./CONFIGURATION.md#modbus-id) and saves it with the address.
+
+### Ventilation Stopped Repair
+
+If a command has kept the fans stopped for more than 30 minutes, a **repair issue** is created. Select **Fix**, choose a speed and select **Submit** to start the fans. See [Ventilation stopped](./CONFIGURATION.md#ventilation-stopped).
 
 ### A unit is not listed under Discovered
 

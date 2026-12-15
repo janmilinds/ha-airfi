@@ -25,7 +25,7 @@ entities that are ready for Apple Home and voice assistants.
 - **Automatic discovery and address updates.** Home Assistant lists Airfi units on your network under **Discovered** automatically, and setup can also search the network, so you do not need to look up an IP address. If a unit later gets a new IP address, the integration picks it up from the unit's next network announcement and keeps working.
 - **Local control.** Home Assistant reads and controls the unit over your local network using Modbus TCP. No cloud account and no internet connection are needed. The only thing read from the internet is the number of the newest firmware version, once a day, and you can [turn that off](docs/user/CONFIGURATION.md#firmware-updates).
 
-Also included: a guided repair when the unit stays unreachable, a warning for unsupported firmware, switches only for the functions your unit's firmware offers, diagnostics with the host and serial number removed, and translations in English, Finnish, Swedish and Polish.
+Also included: guided repairs when the unit stays unreachable or its fans stay stopped, a warning for unsupported firmware, switches only for the functions your unit's firmware offers, diagnostics with the host and serial number removed, and translations in English, Finnish, Swedish and Polish.
 
 ## Features
 
@@ -36,6 +36,7 @@ Also included: a guided repair when the unit stays unreachable, a warning for un
   - Supply air
 - Relative humidity sensor
 - Ventilation speed, and each fan's output (%) and rotation speed (rpm), depending on the register map
+- Shows whether the ventilation is running, and reminds you when the fans have been left stopped
 - Fault and alarm sensors: fan fault, emergency stop, fire risk alarm and, on water coil models, freezing risk alarm; each error code E0–E8 and E10
 - Filter change reminder: shows when the filters are due, with a button to reset it and the interval to choose
 - Timed boost of 30 to 120 minutes, with the time it ends (register map 2.9 or newer)
@@ -186,6 +187,12 @@ The integration reads the unit's values every 10 seconds. The interval cannot be
 - Supply fan output and extract fan output (register map 2.4 or newer): how hard the unit drives each fan, in %
 - Supply fan rotation speed and extract fan rotation speed (register map 3.0 or newer): how fast each fan turns, in rpm
 
+### Ventilation running
+
+- **Ventilation running** (binary sensor) — on while both fans turn; off as soon as they are stopped or the unit reports a fan fault, and when a fan has read below 100 rpm for two minutes, judged by most of its readings over the last four minutes (register map 3.0 or newer); the extract fan is exempt while the fireplace function is on
+
+See [Ventilation running](docs/user/CONFIGURATION.md#ventilation-running) for alerts, also in Apple Home.
+
 ### Faults and alarms (diagnostic)
 
 - Fan fault: a fan does not turn although the unit drives it
@@ -262,7 +269,7 @@ You therefore rarely need to reconfigure the unit when your router assigns it a 
 
 ## Repairs
 
-If the unit cannot be reached for more than 10 minutes, Home Assistant shows a repair issue for the integration.
+**The unit is unreachable:** if the unit cannot be reached for more than 10 minutes, Home Assistant shows a repair issue for the integration.
 The repair lets you:
 
 - Update the unit's IP address
@@ -271,6 +278,8 @@ The repair lets you:
 
 The connection is tested before the address is saved, and an address that belongs to another Airfi unit is rejected.
 After the fix, the integration is reloaded.
+
+**The ventilation is stopped:** if a command has kept the fans stopped for more than 30 minutes, the repair starts them again at the speed you choose. See [Ventilation stopped](docs/user/CONFIGURATION.md#ventilation-stopped).
 
 ## Troubleshooting
 

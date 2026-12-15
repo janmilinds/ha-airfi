@@ -6,13 +6,15 @@ and updates for all entities in the integration. It handles refresh cycles,
 and error handling.
 
 A unit that stays unreachable for RECOVERY_ISSUE_SECONDS raises a repairs issue,
-which the first successful poll resolves.
+which the first successful poll resolves. Fans stopped by a command for STOPPED_ISSUE_SECONDS
+raise another, which the first poll without the stop resolves.
 
 For more information on coordinators:
 https://developers.home-assistant.io/docs/integration_fetching_data#coordinated-single-api-poll-for-data-for-all-entities
 """
 
 import asyncio
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from custom_components.airfi_home.api import AirfiApiClientConnectionError, AirfiApiClientError
@@ -21,9 +23,11 @@ from custom_components.airfi_home.const import (
     DOMAIN,
     ISSUE_DEVICE_UNREACHABLE,
     ISSUE_UNSUPPORTED_FIRMWARE,
+    ISSUE_VENTILATION_STOPPED,
     LOGGER,
     POLL_RETRY_SECONDS,
     RECOVERY_ISSUE_SECONDS,
+    STOPPED_ISSUE_SECONDS,
 )
 from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData, parse_device_data
 from custom_components.airfi_home.coordinator.error_handling import log_connection_failure, log_modbus_failure
@@ -32,6 +36,7 @@ from custom_components.airfi_home.coordinator.feature_manager import (
     AirfiFeatureManager,
     UnsupportedFirmwareError,
 )
+from custom_components.airfi_home.coordinator.ventilation import VentilationMonitor
 from custom_components.airfi_home.utils import masked_serial, register_address, version_string
 from homeassistant.const import CONF_HOST
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady, HomeAssistantError
@@ -72,6 +77,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         self._connection_lost_at: float | None = None
         self._issue_raised: bool = False
         self._next_poll_moved: bool = False
+        self._ventilation = VentilationMonitor()
 
     @property
     def _device_unreachable_issue_id(self) -> str:
@@ -82,6 +88,11 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
     def _unsupported_firmware_issue_id(self) -> str:
         """Return the issue ID for unsupported-firmware repairs for this entry."""
         return f"{ISSUE_UNSUPPORTED_FIRMWARE}_{self.config_entry.entry_id}"
+
+    @property
+    def _ventilation_stopped_issue_id(self) -> str:
+        """Return the issue ID for the stopped-ventilation repairs for this entry."""
+        return f"{ISSUE_VENTILATION_STOPPED}_{self.config_entry.entry_id}"
 
     async def async_initial_setup(self) -> None:
         """
@@ -156,7 +167,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         try:
             raw_data = await self.config_entry.runtime_data.client.async_get_data()
             self._async_on_connection_restored()
-            payload = parse_device_data(raw_data)
+            payload = self._follow_ventilation(parse_device_data(raw_data))
             self._check_runtime_firmware(payload.firmware_version, payload.modbus_register_version)
         except AirfiApiClientError as exception:
             if isinstance(exception, AirfiApiClientConnectionError):
@@ -225,6 +236,28 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         if self._issue_raised:
             self._issue_raised = False
             ir.async_delete_issue(self.hass, DOMAIN, self._device_unreachable_issue_id)
+
+    def _follow_ventilation(self, data: AirfiDeviceData) -> AirfiDeviceData:
+        """Add whether the fans run to the poll's data, and raise or resolve the issue about a stop by a command."""
+        now = asyncio.get_running_loop().time()
+        running = self._ventilation.update(data, now)
+        stopped_since = self._ventilation.stopped_since
+        if stopped_since is None:
+            # Not only an issue this coordinator raised: the one from before a reload is open too.
+            ir.async_delete_issue(self.hass, DOMAIN, self._ventilation_stopped_issue_id)
+        elif now - stopped_since >= STOPPED_ISSUE_SECONDS:
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                self._ventilation_stopped_issue_id,
+                config_entry_id=self.config_entry.entry_id,
+                data={"entry_id": self.config_entry.entry_id},
+                is_fixable=True,
+                severity=ir.IssueSeverity.ERROR,
+                translation_key=ISSUE_VENTILATION_STOPPED,
+                translation_placeholders={"name": self.config_entry.title},
+            )
+        return replace(data, ventilation_running=running)
 
     def _raise_unsupported_firmware_issue(
         self, firmware_version: str | None = None, modbus_register_version: str | None = None

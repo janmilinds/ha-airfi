@@ -180,6 +180,26 @@
     "unsupported_firmware": {
       "title": "{name} behöver en programvaruuppdatering",
       "description": "Den här integrationen stöder inte enhetens programvara: firmware {firmware_version}, registerkarta {map_version}. Den kräver registerkarta 2.0 eller nyare, och firmware 3.2.0 fungerar inte med den.\n\n1. Uppdatera enhetens programvara enligt supportavsnittet på [Airfis webbplats]({airfi_url}) (**airfi.fi/sv** > **Stöd** > **Programuppdatering**).\n2. Ladda om integrationen: **Inställningar** > **Enheter och tjänster** > **Airfi** > ⋮ > **Ladda om**."
+    },
+    "ventilation_stopped": {
+      "title": "Ventilationen i {name} är stoppad",
+      "fix_flow": {
+        "error": {
+          "start_failed": "Ventilationen kunde inte startas, eftersom enheten inte svarade eller inte godtog kommandot. Kontrollera att den är påslagen och ansluten till ditt nätverk och försök sedan igen."
+        },
+        "step": {
+          "init": {
+            "title": "Starta ventilationen?",
+            "description": "Fläktarna i {name} har varit stoppade i mer än 30 minuter. De stoppades av ett kommando från Home Assistant eller ett annat system, inte av ett fel.\n\nVentilationen bör alltid vara igång. Välj vilken hastighet fläktarna ska starta på. Då avslutas också bortaläget.\n\nOm ventilationen har stoppats med avsikt, till exempel på grund av ett viktigt meddelande till allmänheten, stänger du det här fönstret och kommer tillbaka när det är säkert att ventilera.",
+            "data": {
+              "speed": "Hastighet"
+            },
+            "data_description": {
+              "speed": "1 är den lägsta hastigheten och 5 den högsta."
+            }
+          }
+        }
+      }
     }
   },
   "entity": {
@@ -232,6 +252,9 @@
       },
       "freezing_risk_alarm": {
         "name": "Frysrisklarm"
+      },
+      "ventilation_running": {
+        "name": "Ventilationen är igång"
       }
     },
     "button": {
