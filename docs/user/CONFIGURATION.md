@@ -288,6 +288,21 @@ A fan the unit sets to 0 % on purpose is not a fault: the 10 minutes count only 
 
 **Known limitation:** a unit on a register map older than 3.0 does not report how fast its fans turn. On such a unit, Home Assistant cannot see a fan that runs below its normal speed while the unit reports no fault.
 
+### Defrost and heat recovery bypass
+
+What the unit does with the air on its own. Both sensors are diagnostic: they show on the device page and work in automations and history, but stay off auto-generated dashboards and out of HomeKit Bridge.
+
+| Entity                   | Enabled | Description                                                                                                   |
+| ------------------------ | ------- | ------------------------------------------------------------------------------------------------------------- |
+| **Heat recovery bypass** | yes     | On while the unit leads all or part of the outdoor air past the heat recovery cell; register map 3.4 or newer |
+| **Defrost**              | yes     | On while the unit defrosts its heat recovery cell; register map 2.8 or newer                                  |
+
+**Heat recovery bypass:** in summer, the unit can lead the outdoor air past the heat recovery cell, so that the warm extract air does not heat it. It can also bypass the cell only partly, for example in spring when the outdoor air warms up during the day. The sensor is on in both cases. The unit decides this itself from its bypass settings on the control panel: the bypass temperature, the lowest outdoor temperature for the bypass and a delay. The sensor shows the position the unit has set for the bypass damper, not a measured one: a damper that does not move shows as error **E2**.
+
+**Defrost:** in freezing weather, moisture from the extract air freezes in the heat recovery cell. The unit's frost protection thaws the cell only when it needs to, with heat from the extract air. It can lead the outdoor air past the cell meanwhile, which makes the supply air cooler than usual; on register map 3.4 or newer, **Heat recovery bypass** then turns on too. A defrost started from the Airfi app shows here as well. During a defrost, the unit can raise a fan that runs slowly to a minimum speed.
+
+**Known limitation:** the unit's software has a part of the automatic defrost that the unit does not report: **Defrost** is then off while **Heat recovery bypass** is on (register map 3.4 or newer; on an older map, nothing shows this part). This has not been seen on a unit yet, and a bypass that stays on for about a minute after **Defrost** turns off is not it. The unit bypasses the cell for cooling only when the outdoor air is warmer than the bypass's lowest outdoor temperature setting (+9 °C by default), so a bypass in freezing weather is most likely a defrost.
+
 ### Faults and alarms
 
 The unit's own fault and alarm flags. They are diagnostic: they show on the device page and work in automations, but stay off auto-generated dashboards and out of HomeKit Bridge.
@@ -657,6 +672,7 @@ The newest firmware version is read separately, once a day: see [Firmware update
 - **Not every unit setting** — The integration controls the speed, away mode, the supply air temperature setting, the fireplace, sauna and boosted cooling functions, and the boost. Other settings are made on the unit's own panel or interface.
 - **Boost at high fan settings** — A boost multiplies the fan speeds of the current speed step by the boost increase. If either fan would go above 100 %, the unit does not boost at all and the fans keep their speed. Whether that happens depends on the fan settings of the unit's speed steps: with a boost increase of 50 %, any step whose fan setting is above about 66 % is affected. If a boost seems to do nothing, lower the **Boost increase** or use a lower speed.
 - **A stopped fan on older units** — Before register map 3.0 the unit does not report how fast its fans turn. **Ventilation running** then turns off only for a stop, an alarm or a fan fault the unit itself reports.
+- **Defrost may not show all of it** — During part of an automatic defrost, only **Heat recovery bypass** may show it, and only on register map 3.4 or newer. See [Defrost and heat recovery bypass](#defrost-and-heat-recovery-bypass).
 - **Firmware updates are shown, not installed** — The **Firmware** entity shows when a new version is available; installing it happens outside Home Assistant.
 - **Local network only** — Modbus TCP requires direct network access; remote access needs a VPN or similar solution.
 - **Static IP and discovery** — Home Assistant detects the first unit when it requests an IP address from your router, so a unit with a static IP address may not be listed under **Discovered**. Add it from **Add integration**; the search finds it without the IP address.

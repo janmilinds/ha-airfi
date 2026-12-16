@@ -33,7 +33,8 @@ startup, and browsers keep each URL for a month.
 - The card's notices — faults, a stopped ventilation, a due filter change, a new firmware — are listed in `frontend/src/notices.json`, most
   serious first. `causes` names the entities whose notice makes this one redundant, as one cause turns several of the
   unit's flags on; `state` is the state that needs attention when it is not `on`, and `text` the key in `strings.ts` of
-  a text shown instead of the entity's name. A new diagnostic binary sensor needs an entry there; `tests/test_frontend.py` fails without one.
+  a text shown instead of the entity's name. A new diagnostic binary sensor needs an entry there; `tests/test_frontend.py` fails without one. The exception is
+  `binary_sensor/status.py`: defrost and the heat recovery bypass show normal operation and get no notice.
 - While the fans are stopped, the card shows neither away mode nor a speed as active, whatever the fan entity says.
   It reads a commanded stop from the fan's `operating_mode` attribute, never from its icon or state, and the stops no
   command made from the emergency stop alarm and the running sensor. The away and boost keys are disabled during any

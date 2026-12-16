@@ -25,6 +25,12 @@ async def async_setup_entry(
     coordinator = entry.runtime_data.coordinator
     async_add_entities(
         AirfiRegisterSelect(coordinator=coordinator, entity_description=desc)
-        for desc in ENTITY_DESCRIPTIONS
+        for desc in FILTER_DESCRIPTIONS
         if desc.is_read(coordinator.data)
     )
+    if coordinator.feature_manager.has_feature("boost"):
+        async_add_entities(
+            AirfiRegisterSelect(coordinator=coordinator, entity_description=desc)
+            for desc in BOOST_DESCRIPTIONS
+            if desc.is_read(coordinator.data)
+        )

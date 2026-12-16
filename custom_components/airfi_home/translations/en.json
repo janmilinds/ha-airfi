@@ -224,6 +224,9 @@
   },
   "entity": {
     "binary_sensor": {
+      "defrost": {
+        "name": "Defrost"
+      },
       "emergency_stop": {
         "name": "Emergency stop"
       },
@@ -272,6 +275,9 @@
       },
       "freezing_risk_alarm": {
         "name": "Freezing risk alarm"
+      },
+      "heat_recovery_bypass": {
+        "name": "Heat recovery bypass"
       },
       "ventilation_running": {
         "name": "Ventilation running"
