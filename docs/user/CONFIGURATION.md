@@ -280,7 +280,7 @@ The unit's own fault and alarm flags. They are diagnostic: they show on the devi
 | E4   | Extract fan not turning                     | The extract fan, its wiring and its control                                                                        |
 | E5   | Water coil freeze protection                | The water coil's temperature and water circulation                                                                 |
 | E6   | Sensor fault                                | The unit's sensors and their wiring                                                                                |
-| E7   | Frost protection pressure transmitter fault | The pressure transmitter used for frost protection                                                                 |
+| E7   | Frost protection pressure transmitter fault | The pressure transmitter that detects frost in the heat recovery cell                                              |
 | E8   | Implausible supply and extract temperatures | Whether the unit is set up as the correct hand, L or R                                                             |
 | E10  | Memory test failed at startup               | Restart the unit; if it comes back, contact your installer                                                         |
 

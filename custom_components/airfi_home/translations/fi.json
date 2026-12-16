@@ -226,13 +226,13 @@
         "name": "E4 poistopuhallin"
       },
       "error_e5": {
-        "name": "E5 vesipatterin jäätymissuojaus"
+        "name": "E5 jäätymissuoja"
       },
       "error_e6": {
         "name": "E6 anturihälytys"
       },
       "error_e7": {
-        "name": "E7 jäätymissuojauksen paine-erolähetin"
+        "name": "E7 huurtumissuojan painelähetin"
       },
       "error_e8": {
         "name": "E8 tulo- ja poistoilman lämpötilojen ristiriita"
