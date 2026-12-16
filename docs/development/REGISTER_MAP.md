@@ -197,7 +197,7 @@ and readings from a unit.
 
 [^unit-fault]: On while error E3 or E4 is, that is while a fan does not turn; the unit derives it on every read. Software 4.3.3.
 
-[^defrost]: The defrost that starts when the frost protection pressure transmitter (E7) reads a pressure above the unit's defrost limit, and a forced defrost started from the Airfi app. The forced defrost read 1 for exactly 30 minutes; `3x00049` read 1 from 20 s after it started until 50 s after it ended, and `3x00011`/`12` kept the speed's settings (outdoor air 3 °C, seen on software 4.3.3). The software has a defrost phase with the bypass set to summer and the post-heater at full power in which `3x00044` reads 0, ending once the outdoor air is above −4 °C, or after 30 minutes; not yet seen on a unit. When the pressure-triggered defrost starts, the unit raises a fan running below a stored minimum to that minimum, which no register shows. Software 4.3.3.
+[^defrost]: The defrost that starts when the frost protection pressure transmitter (E7) reads a pressure above the unit's defrost limit, and a forced defrost started from the Airfi app. During a defrost, `3x00049` can read 1 and stay 1 for about a minute after `3x00044` returns to 0. The software has a defrost phase with the bypass set to summer and the post-heater at full power in which `3x00044` reads 0, ending once the outdoor air is above −4 °C, or after 30 minutes; not yet seen on a unit. When the pressure-triggered defrost starts, the unit raises a fan running below a stored minimum to that minimum, which no register shows. Software 4.3.3.
 
 [^bypass]: The damper position the unit has set, not a measured one; its three positions (winter, summer, dynamic) read 0 for winter and 1 for both others. Software 4.3.3.
 
