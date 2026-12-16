@@ -52,10 +52,18 @@ RECOVERY_ISSUE_SECONDS = 600
 # How long the fans must have been stopped by a command before a repairs issue is raised (30 minutes)
 STOPPED_ISSUE_SECONDS = 1800
 
+# How long a fan must have stood with no command stopping it before a repairs issue is raised (10 minutes)
+UNEXPLAINED_STOP_ISSUE_SECONDS = 600
+
 # Repairs issue identifiers
 ISSUE_DEVICE_UNREACHABLE = "device_unreachable"
 ISSUE_UNSUPPORTED_FIRMWARE = "unsupported_firmware"
+ISSUE_VENTILATION_FAULT = "ventilation_fault"
 ISSUE_VENTILATION_STOPPED = "ventilation_stopped"
+
+VENTILATION_FAULT_DOCS_URL = (
+    "https://github.com/janmilinds/ha-airfi/blob/main/docs/user/CONFIGURATION.md#ventilation-stopped-unexpectedly"
+)
 
 # Device models (byte 11 parsing: index = (model_id - 1) // 2, variant = L if odd else R)
 # Variant placeholder {} is replaced with L/R based on model_id parity
