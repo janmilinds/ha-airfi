@@ -1,10 +1,16 @@
 """Binary sensors whose state is one Modbus register, or one bit of it."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from custom_components.airfi_home.entity import AirfiEntity
-from custom_components.airfi_home.entity_utils.registers import AirfiRegisterDescription
-from homeassistant.components.binary_sensor import BinarySensorEntity, BinarySensorEntityDescription
+from custom_components.airfi_home.entity_utils.registers import AirfiRegisterDescription, RegisterType, is_on
+from homeassistant.components.binary_sensor import (
+    BinarySensorDeviceClass,
+    BinarySensorEntity,
+    BinarySensorEntityDescription,
+)
+from homeassistant.const import EntityCategory
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -12,6 +18,27 @@ class AirfiBinarySensorEntityDescription(BinarySensorEntityDescription, AirfiReg
     """Binary sensor description backed by one register."""
 
     water_models_only: bool = False
+
+
+def diagnostic_input_flag(
+    key: str,
+    address: int,
+    device_class: BinarySensorDeviceClass | None = None,
+    *,
+    value_fn: Callable[[int], bool] = is_on,
+    water_models_only: bool = False,
+) -> AirfiBinarySensorEntityDescription:
+    """Describe a diagnostic binary sensor read from an input register, named by its key."""
+    return AirfiBinarySensorEntityDescription(
+        key=key,
+        translation_key=key,
+        register_type=RegisterType.INPUT,
+        address=address,
+        value_fn=value_fn,
+        device_class=device_class,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        water_models_only=water_models_only,
+    )
 
 
 class AirfiRegisterBinarySensor(BinarySensorEntity, AirfiEntity):

@@ -1,45 +1,22 @@
 """The unit's fault and alarm flags, and each error code of its error register."""
 
-from collections.abc import Callable
-
-from custom_components.airfi_home.entity_utils.registers import RegisterType, bit, is_on
+from custom_components.airfi_home.entity_utils.registers import bit
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass
-from homeassistant.const import EntityCategory
 
-from .register import AirfiBinarySensorEntityDescription
+from .register import AirfiBinarySensorEntityDescription, diagnostic_input_flag
 
 ERROR_REGISTER = 32
 ERROR_CODES = (0, 1, 2, 3, 4, 5, 6, 7, 8, 10)
 WATER_COIL_ERROR_CODES = frozenset({5})
 
 
-def _alarm(
-    key: str,
-    address: int,
-    device_class: BinarySensorDeviceClass | None,
-    *,
-    value_fn: Callable[[int], bool] = is_on,
-    water_models_only: bool = False,
-) -> AirfiBinarySensorEntityDescription:
-    return AirfiBinarySensorEntityDescription(
-        key=key,
-        translation_key=key,
-        register_type=RegisterType.INPUT,
-        address=address,
-        value_fn=value_fn,
-        device_class=device_class,
-        entity_category=EntityCategory.DIAGNOSTIC,
-        water_models_only=water_models_only,
-    )
-
-
 ENTITY_DESCRIPTIONS: tuple[AirfiBinarySensorEntityDescription, ...] = (
-    _alarm("emergency_stop", 17, None),
-    _alarm("freezing_risk_alarm", 18, BinarySensorDeviceClass.COLD, water_models_only=True),
-    _alarm("fan_fault", 19, BinarySensorDeviceClass.PROBLEM),
-    _alarm("fire_risk_alarm", 39, BinarySensorDeviceClass.SAFETY),
+    diagnostic_input_flag("emergency_stop", 17),
+    diagnostic_input_flag("freezing_risk_alarm", 18, BinarySensorDeviceClass.COLD, water_models_only=True),
+    diagnostic_input_flag("fan_fault", 19, BinarySensorDeviceClass.PROBLEM),
+    diagnostic_input_flag("fire_risk_alarm", 39, BinarySensorDeviceClass.SAFETY),
     *(
-        _alarm(
+        diagnostic_input_flag(
             f"error_e{code}",
             ERROR_REGISTER,
             BinarySensorDeviceClass.PROBLEM,

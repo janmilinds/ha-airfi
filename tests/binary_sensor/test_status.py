@@ -5,24 +5,24 @@ from types import SimpleNamespace
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.airfi_home.api.register_map import MapVersion, register_lengths
 from custom_components.airfi_home.const import DOMAIN
 from homeassistant.const import STATE_OFF, STATE_ON, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-
-MAP_3_4_INPUT_COUNT = 50
 
 
 async def _set_up(
     hass: HomeAssistant,
     mock_api: SimpleNamespace,
     config_entry: MockConfigEntry,
-    input_count: int,
+    map_version: MapVersion,
     input_values: dict[int, int],
 ) -> None:
+    input_count, _ = register_lengths(map_version)
     data = mock_api.get_data.return_value
     registers = data["input_registers"][:input_count]
-    registers += [0] * (input_count - len(registers))
+    registers = [*registers, *[0] * (input_count - len(registers))]
     for address, value in input_values.items():
         registers[address - 1] = value
     data["input_registers"] = registers
@@ -49,7 +49,7 @@ async def test_status_follows_its_register(
     expected: str,
 ) -> None:
     """Defrost and the bypass are diagnostic, enabled by default and show their register's 0/1 state."""
-    await _set_up(hass, mock_api, config_entry, MAP_3_4_INPUT_COUNT, {address: raw})
+    await _set_up(hass, mock_api, config_entry, (3, 4, 0), {address: raw})
 
     entity_id = _entity_id(entity_registry, config_entry, key)
     assert entity_id is not None
@@ -64,12 +64,12 @@ async def test_status_follows_its_register(
 
 @pytest.mark.integration
 @pytest.mark.parametrize(
-    ("input_count", "defrost", "bypass"),
+    ("map_version", "defrost", "bypass"),
     [
-        pytest.param(42, False, False, id="map 2.7"),
-        pytest.param(44, True, False, id="map 2.8"),
-        pytest.param(47, True, False, id="map 2.9"),
-        pytest.param(MAP_3_4_INPUT_COUNT, True, True, id="map 3.4"),
+        pytest.param((2, 7, 0), False, False, id="map 2.7"),
+        pytest.param((2, 8, 0), True, False, id="map 2.8"),
+        pytest.param((2, 9, 0), True, False, id="map 2.9"),
+        pytest.param((3, 4, 0), True, True, id="map 3.4"),
     ],
 )
 async def test_status_created_only_when_the_unit_reports_its_register(
@@ -77,12 +77,12 @@ async def test_status_created_only_when_the_unit_reports_its_register(
     entity_registry: er.EntityRegistry,
     mock_api: SimpleNamespace,
     config_entry: MockConfigEntry,
-    input_count: int,
+    map_version: MapVersion,
     defrost: bool,
     bypass: bool,
 ) -> None:
     """Defrost (3x44) comes with map 2.8 and the bypass (3x49) with map 3.4."""
-    await _set_up(hass, mock_api, config_entry, input_count, {})
+    await _set_up(hass, mock_api, config_entry, map_version, {})
 
     assert (_entity_id(entity_registry, config_entry, "defrost") is not None) is defrost
     assert (_entity_id(entity_registry, config_entry, "heat_recovery_bypass") is not None) is bypass
