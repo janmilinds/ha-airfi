@@ -224,6 +224,9 @@
   },
   "entity": {
     "binary_sensor": {
+      "defrost": {
+        "name": "Odszranianie"
+      },
       "emergency_stop": {
         "name": "Awaryjne zatrzymanie"
       },
@@ -272,6 +275,9 @@
       },
       "freezing_risk_alarm": {
         "name": "Alarm zagrożenia zamarznięciem"
+      },
+      "heat_recovery_bypass": {
+        "name": "Bypass odzysku ciepła"
       },
       "ventilation_running": {
         "name": "Wentylacja działa"

@@ -170,7 +170,7 @@ def test_firmware_320_hides_input_register_10(address: int, count: int, *, fails
         pytest.param((3, 4, 0), (50, 68), id="3.4"),
         pytest.param((3, 0, 0), (47, 65), id="3.0 reads 2.9"),
         pytest.param((2, 9, 0), (47, 65), id="2.9"),
-        pytest.param((2, 8, 0), (42, 59), id="2.8 reads 2.7"),
+        pytest.param((2, 8, 0), (44, 63), id="2.8"),
         pytest.param((2, 7, 0), (42, 59), id="2.7"),
         pytest.param((2, 6, 0), (40, 58), id="2.6 reads 2.5"),
         pytest.param((2, 0, 0), (40, 34), id="2.0"),

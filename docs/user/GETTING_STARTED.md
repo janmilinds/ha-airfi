@@ -154,6 +154,7 @@ A device entry representing your Airfi ventilation unit with:
 | **Supply air**                                                  | `sensor`        | Temperature of air supplied to the building (°C)                                        |
 | **Relative humidity**                                           | `sensor`        | Indoor relative humidity (%)                                                            |
 | **Ventilation running**                                         | `binary_sensor` | On while both fans turn                                                                 |
+| **Heat recovery bypass**, **Defrost**                           | `binary_sensor` | The unit leads the air past the heat recovery cell, or defrosts it (diagnostic)         |
 | **Fan fault**, **Emergency stop**, **Fire risk alarm**          | `binary_sensor` | The unit's fault and alarm flags (diagnostic)                                           |
 | **Freezing risk alarm**                                         | `binary_sensor` | The water coil is at risk of freezing (diagnostic, water coil models only)              |
 | **E0** … **E8**, **E10**                                        | `binary_sensor` | One sensor per error code (diagnostic; E5 water coil models only)                       |

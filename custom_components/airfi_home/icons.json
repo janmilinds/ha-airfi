@@ -1,6 +1,12 @@
 {
   "entity": {
     "binary_sensor": {
+      "defrost": {
+        "default": "mdi:snowflake",
+        "state": {
+          "on": "mdi:snowflake-melt"
+        }
+      },
       "emergency_stop": {
         "default": "mdi:alert-octagon-outline",
         "state": {
@@ -89,6 +95,12 @@
         "default": "mdi:snowflake-check",
         "state": {
           "on": "mdi:snowflake-alert"
+        }
+      },
+      "heat_recovery_bypass": {
+        "default": "mdi:valve-closed",
+        "state": {
+          "on": "mdi:valve-open"
         }
       },
       "ventilation_running": {

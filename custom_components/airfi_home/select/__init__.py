@@ -23,8 +23,9 @@ async def async_setup_entry(
 ) -> None:
     """Set up the selects whose registers the unit reports."""
     coordinator = entry.runtime_data.coordinator
+    boost_descriptions = BOOST_DESCRIPTIONS if coordinator.feature_manager.has_feature("boost") else ()
     async_add_entities(
         AirfiRegisterSelect(coordinator=coordinator, entity_description=desc)
-        for desc in ENTITY_DESCRIPTIONS
+        for desc in (*boost_descriptions, *FILTER_DESCRIPTIONS)
         if desc.is_read(coordinator.data)
     )

@@ -11,6 +11,7 @@ from custom_components.airfi_home.api.register_map import MapVersion, register_l
     [
         ((3, 4, 0), (50, 68)),
         ((2, 9, 0), (47, 65)),
+        ((2, 8, 0), (44, 63)),
         ((2, 7, 0), (42, 59)),
         ((2, 5, 0), (40, 58)),
         ((2, 3, 0), (40, 55)),

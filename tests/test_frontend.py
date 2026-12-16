@@ -9,6 +9,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.typing import ClientSessionGenerator
 
+from custom_components.airfi_home.binary_sensor.status import ENTITY_DESCRIPTIONS as STATUS_DESCRIPTIONS
 from custom_components.airfi_home.const import CONF_MODEL_NAME, DOMAIN
 from custom_components.airfi_home.utils.frontend import CARD_PATH, CARD_URL
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass
@@ -85,7 +86,10 @@ async def test_every_problem_entity_has_a_notice_on_the_card(
     entity_registry: er.EntityRegistry,
     config_entry: MockConfigEntry,
 ) -> None:
-    """Each diagnostic binary sensor, the running sensor and the firmware update has a notice, so none is left off."""
+    """Each fault, alarm and error sensor, the running sensor and the firmware update has a notice, so none is left off.
+
+    Defrost and the heat recovery bypass are diagnostic too, but show what the unit does normally, so they have none.
+    """
     config_entry.add_to_hass(hass)
     hass.config_entries.async_update_entry(
         config_entry, data={**config_entry.data, CONF_MODEL_NAME: "Model 250 L Water"}
@@ -97,6 +101,7 @@ async def test_every_problem_entity_has_a_notice_on_the_card(
         (entry.domain, entry.translation_key)
         for entry in er.async_entries_for_config_entry(entity_registry, config_entry.entry_id)
         if entry.domain in {Platform.BINARY_SENSOR, Platform.UPDATE}
+        and entry.translation_key not in {desc.translation_key for desc in STATUS_DESCRIPTIONS}
         and (
             entry.entity_category is EntityCategory.DIAGNOSTIC
             or entry.original_device_class == BinarySensorDeviceClass.RUNNING

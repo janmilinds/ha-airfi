@@ -38,6 +38,7 @@ Also included: guided repairs when the unit stays unreachable or its fans stay s
 - Ventilation speed, and each fan's output (%) and rotation speed (rpm), depending on the register map
 - Shows whether the ventilation is running, and reminds you when the fans have been left stopped
 - A separate button that stops the fans, for public hazard warnings and servicing (disabled by default)
+- Shows when the unit defrosts its heat recovery cell or leads the air past it (diagnostic, depending on the register map)
 - Fault and alarm sensors: fan fault, emergency stop, fire risk alarm and, on water coil models, freezing risk alarm; each error code E0–E8 and E10
 - Filter change reminder: shows when the filters are due, with a button to reset it and the interval to choose
 - Timed boost of 30 to 120 minutes, with the time it ends (register map 2.9 or newer)
@@ -197,6 +198,11 @@ The integration reads the unit's values every 10 seconds. The interval cannot be
 - **Ventilation running** (binary sensor) — on while both fans turn; off as soon as they are stopped or the unit reports a fan fault, and when a fan has read below 100 rpm for two minutes, judged by most of its readings over the last four minutes (register map 3.0 or newer); the extract fan is exempt while the fireplace function is on
 
 See [Ventilation running](docs/user/CONFIGURATION.md#ventilation-running) for alerts, also in Apple Home.
+
+### Defrost and heat recovery bypass (diagnostic)
+
+- **Heat recovery bypass** (binary sensor, register map 3.4 or newer) — on while the unit leads the outdoor air past the heat recovery cell, as it does in summer
+- **Defrost** (binary sensor, register map 2.8 or newer) — on while the unit defrosts its heat recovery cell; the unit reports only part of a defrost, see [Defrost and heat recovery bypass](docs/user/CONFIGURATION.md#defrost-and-heat-recovery-bypass)
 
 ### Faults and alarms (diagnostic)
 

@@ -1,0 +1,88 @@
+"""Test the heat recovery bypass and defrost binary sensors."""
+
+from types import SimpleNamespace
+
+import pytest
+from pytest_homeassistant.common import MockConfigEntry
+
+from custom_components.airfi_home.const import DOMAIN
+from homeassistant.const import STATE_OFF, STATE_ON, EntityCategory
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+
+MAP_3_4_INPUT_COUNT = 50
+
+
+async def _set_up(
+    hass: HomeAssistant,
+    mock_api: SimpleNamespace,
+    config_entry: MockConfigEntry,
+    input_count: int,
+    input_values: dict[int, int],
+) -> None:
+    data = mock_api.get_data.return_value
+    registers = data["input_registers"][:input_count]
+    registers += [0] * (input_count - len(registers))
+    for address, value in input_values.items():
+        registers[address - 1] = value
+    data["input_registers"] = registers
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+
+def _entity_id(entity_registry: er.EntityRegistry, entry: MockConfigEntry, key: str) -> str | None:
+    return entity_registry.async_get_entity_id("binary_sensor", DOMAIN, f"{entry.unique_id}_{key}")
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(("address", "key"), [(44, "defrost"), (49, "heat_recovery_bypass")])
+@pytest.mark.parametrize(("raw", "expected"), [(0, STATE_OFF), (1, STATE_ON)])
+async def test_status_follows_its_register(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    mock_api: SimpleNamespace,
+    config_entry: MockConfigEntry,
+    address: int,
+    key: str,
+    raw: int,
+    expected: str,
+) -> None:
+    """Defrost and the bypass are diagnostic, enabled by default and show their register's 0/1 state."""
+    await _set_up(hass, mock_api, config_entry, MAP_3_4_INPUT_COUNT, {address: raw})
+
+    entity_id = _entity_id(entity_registry, config_entry, key)
+    assert entity_id is not None
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert state.state == expected
+    registry_entry = entity_registry.async_get(entity_id)
+    assert registry_entry is not None
+    assert registry_entry.entity_category is EntityCategory.DIAGNOSTIC
+    assert registry_entry.disabled_by is None
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("input_count", "defrost", "bypass"),
+    [
+        pytest.param(42, False, False, id="map 2.7"),
+        pytest.param(44, True, False, id="map 2.8"),
+        pytest.param(47, True, False, id="map 2.9"),
+        pytest.param(MAP_3_4_INPUT_COUNT, True, True, id="map 3.4"),
+    ],
+)
+async def test_status_created_only_when_the_unit_reports_its_register(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    mock_api: SimpleNamespace,
+    config_entry: MockConfigEntry,
+    input_count: int,
+    defrost: bool,
+    bypass: bool,
+) -> None:
+    """Defrost (3x44) comes with map 2.8 and the bypass (3x49) with map 3.4."""
+    await _set_up(hass, mock_api, config_entry, input_count, {})
+
+    assert (_entity_id(entity_registry, config_entry, "defrost") is not None) is defrost
+    assert (_entity_id(entity_registry, config_entry, "heat_recovery_bypass") is not None) is bypass

@@ -224,6 +224,9 @@
   },
   "entity": {
     "binary_sensor": {
+      "defrost": {
+        "name": "Sulatus"
+      },
       "emergency_stop": {
         "name": "Hätäpysäytys"
       },
@@ -272,6 +275,9 @@
       },
       "freezing_risk_alarm": {
         "name": "Jäätymisvaarahälytys"
+      },
+      "heat_recovery_bypass": {
+        "name": "Lämmöntalteenoton ohitus"
       },
       "ventilation_running": {
         "name": "Ilmanvaihto käynnissä"

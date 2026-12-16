@@ -10,6 +10,7 @@ from .alarms import ENTITY_DESCRIPTIONS as ALARM_DESCRIPTIONS
 from .filter import ENTITY_DESCRIPTIONS as FILTER_DESCRIPTIONS
 from .register import AirfiRegisterBinarySensor
 from .running import ENTITY_DESCRIPTIONS as RUNNING_DESCRIPTIONS, AirfiRunningBinarySensor
+from .status import ENTITY_DESCRIPTIONS as STATUS_DESCRIPTIONS
 
 PARALLEL_UPDATES = 0
 
@@ -29,7 +30,7 @@ async def async_setup_entry(
     water_model = "Water" in entry.data.get(CONF_MODEL_NAME, "")
     async_add_entities(
         AirfiRegisterBinarySensor(coordinator=coordinator, entity_description=desc)
-        for desc in ALARM_DESCRIPTIONS
+        for desc in (*ALARM_DESCRIPTIONS, *STATUS_DESCRIPTIONS)
         if desc.is_read(coordinator.data) and (water_model or not desc.water_models_only)
     )
     async_add_entities(

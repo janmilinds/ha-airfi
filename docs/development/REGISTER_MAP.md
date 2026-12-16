@@ -88,12 +88,12 @@ The integration does not support software 3.2.0.
 | `3x00041`      | S1 read value                            |         |                | humidity, CO2 or other, depending on the actuator                                                                                                           | 2.6   |
 | `3x00042`      | Room sensor                              |         | °C             | temperature of the selected measurement                                                                                                                     | 2.7   |
 | `3x00043`      | Post-heating control valve               | 0–100   | /10            | water models with an electric control valve                                                                                                                 | 2.8   |
-| `3x00044`      | Defrost active                           | 0–1     |                |                                                                                                                                                             | 2.8   |
+| `3x00044`      | Defrost active                           | 0–1     |                | [^defrost]                                                                                                                                                  | 2.8   |
 | `3x00045`      | Airflow, supply                          | 0–3000  | m³/h           | C series                                                                                                                                                    | 2.9   |
 | `3x00046`      | Airflow, extract                         | 0–3000  | m³/h           | C series                                                                                                                                                    | 2.9   |
 | `3x00047`      | AUX1 status                              | 0–1     |                |                                                                                                                                                             | 2.9   |
 | `3x00048`      | Status output valve control              | 0–100   | %              | 0 when the status output does not drive a valve                                                                                                             | 3.4   |
-| `3x00049`      | Bypass state                             | 0–1     |                | 0 winter, 1 summer or dynamic                                                                                                                               | 3.4   |
+| `3x00049`      | Bypass state                             | 0–1     |                | 0 winter, 1 summer or dynamic[^bypass]                                                                                                                      | 3.4   |
 | `3x00050`      | CO2                                      | 0–2000  | ppm            |                                                                                                                                                             | 3.4   |
 | `3x00051`–`52` | unknown                                  |         |                |                                                                                                                                                             | 3.6   |
 
@@ -196,6 +196,10 @@ and readings from a unit.
 [^emergency-stop]: Set by `4x00002` = 1, the fire risk alarm or the hardwired stop input, and shown as E1. Speed 0 in `4x00001` does not set it. `4x00002` = 1 also sets `4x00001` to 0, and a speed written while it holds does not stick. A power cut ended it on a unit wired to start at a fixed speed, which then ran at that speed (2); a unit wired to start at its set speed is unchecked. Software 4.3.3.
 
 [^unit-fault]: On while error E3 or E4 is, that is while a fan does not turn; the unit derives it on every read. Software 4.3.3.
+
+[^defrost]: The defrost that starts when the frost protection pressure transmitter (E7) reads a pressure above the unit's defrost limit, and a forced defrost started from the Airfi app (seen on software 4.3.3). Another phase of the defrost does not show: the unit sets the bypass to summer (`3x00049` = 1) and runs the post-heater at full power while `3x00044` reads 0; that phase ends once the outdoor air is above −4 °C, or after 30 minutes. When the pressure-triggered defrost starts, the unit raises a fan running below a stored minimum to that minimum, which no register shows. Software 4.3.3.
+
+[^bypass]: The damper position the unit has set, not a measured one; its three positions (winter, summer, dynamic) read 0 for winter and 1 for both others. Software 4.3.3.
 
 [^boost-time]: Writing a number of minutes starts a boost and the register counts down; 0 ends it. No input register shows a running boost.
 
