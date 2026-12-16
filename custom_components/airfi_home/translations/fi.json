@@ -208,7 +208,7 @@
         "name": "Hätäpysäytys"
       },
       "error_e0": {
-        "name": "E0 yleinen hälytys"
+        "name": "E0 yleishälytys"
       },
       "error_e1": {
         "name": "E1 ulkoinen pysäytys"
@@ -226,16 +226,16 @@
         "name": "E4 poistopuhallin"
       },
       "error_e5": {
-        "name": "E5 vesipatterin jäätymissuojaus"
+        "name": "E5 jäätymissuoja"
       },
       "error_e6": {
-        "name": "E6 anturihälytys"
+        "name": "E6 anturivirhe"
       },
       "error_e7": {
-        "name": "E7 jäätymissuojauksen paine-erolähetin"
+        "name": "E7 huurtumissuojan painelähetin"
       },
       "error_e8": {
-        "name": "E8 tulo- ja poistoilman lämpötilojen ristiriita"
+        "name": "E8 virheelliset lämpötilat"
       },
       "fan_fault": {
         "name": "Puhallinvika"

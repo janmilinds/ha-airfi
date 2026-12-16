@@ -170,8 +170,8 @@
           dict({
             'disabled': False,
             'disabled_by': None,
-            'entity_id': 'binary_sensor.airfi_model_60_l_e6_sensor_alarm',
-            'original_name': 'E6 sensor alarm',
+            'entity_id': 'binary_sensor.airfi_model_60_l_e6_sensor_error',
+            'original_name': 'E6 sensor error',
             'platform': 'airfi_home',
           }),
           dict({
@@ -184,8 +184,8 @@
           dict({
             'disabled': False,
             'disabled_by': None,
-            'entity_id': 'binary_sensor.airfi_model_60_l_e8_temperature_mismatch',
-            'original_name': 'E8 temperature mismatch',
+            'entity_id': 'binary_sensor.airfi_model_60_l_e8_incorrect_temperatures',
+            'original_name': 'E8 incorrect temperatures',
             'platform': 'airfi_home',
           }),
           dict({

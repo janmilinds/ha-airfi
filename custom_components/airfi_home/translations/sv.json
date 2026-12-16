@@ -226,16 +226,16 @@
         "name": "E4 frånluftsfläkt"
       },
       "error_e5": {
-        "name": "E5 frysskydd för vattenbatteri"
+        "name": "E5 frostvakt"
       },
       "error_e6": {
-        "name": "E6 givarlarm"
+        "name": "E6 givarfel"
       },
       "error_e7": {
-        "name": "E7 frysskyddets tryckgivare"
+        "name": "E7 frostskyddets tryckgivare"
       },
       "error_e8": {
-        "name": "E8 motstridiga temperaturer"
+        "name": "E8 felaktiga temperaturer"
       },
       "fan_fault": {
         "name": "Fläktfel"

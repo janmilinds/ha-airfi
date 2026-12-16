@@ -226,16 +226,16 @@
         "name": "E4 extract fan"
       },
       "error_e5": {
-        "name": "E5 water coil freeze protection"
+        "name": "E5 freeze protection"
       },
       "error_e6": {
-        "name": "E6 sensor alarm"
+        "name": "E6 sensor error"
       },
       "error_e7": {
         "name": "E7 frost protection pressure transmitter"
       },
       "error_e8": {
-        "name": "E8 temperature mismatch"
+        "name": "E8 incorrect temperatures"
       },
       "fan_fault": {
         "name": "Fan fault"
