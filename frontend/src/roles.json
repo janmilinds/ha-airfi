@@ -4,7 +4,6 @@
   "sauna": ["switch", "sauna_function"],
   "boost": ["select", "boost_timer"],
   "boostEnd": ["sensor", "boost_end"],
-  "ventilationSpeed": ["sensor", "ventilation_speed"],
   "ventilationRunning": ["binary_sensor", "ventilation_running"],
   "emergencyStop": ["binary_sensor", "emergency_stop"],
   "supplyFanFault": ["binary_sensor", "error_e3"],

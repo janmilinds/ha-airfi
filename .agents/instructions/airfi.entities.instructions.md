@@ -22,6 +22,11 @@ paths:
   4x01, never set the emergency stop 4x02, and never drive a fan below 25 %.
 - ✅ The fan's off is away mode (4x12 = 1); on is at-home mode (4x12 = 0); its speeds are 1–5. It also shows off
   while speed 0 holds, with the `mdi:fan-off` icon from its `icon` property, and its turn on then writes speed 3.
+- ❌ While speed 0 or the forced stop holds, the fan's turn off writes nothing. Away mode starts fans stopped by
+  speed 0 at speed 1 (seen on software 4.3.3) and sets 4x02 to 2, so HomeKit or a voice assistant would end a stop
+  made for a hazard warning.
+- ✅ The fan keeps `TURN_OFF`, and away mode stays its off rather than a preset: Apple Home always shows an on/off
+  control for a fan. Its `operating_mode` attribute (`home`, `away`, `stopped`) shows whether a stop or away mode holds.
 - ✅ An entity that can stop the fans is disabled by default and carries a `config` or `diagnostic` category, which
   also keeps it out of HomeKit Bridge.
 - ❌ A stop for emergencies is never folded into the fan's off, away mode or a speed step. The one control that stops

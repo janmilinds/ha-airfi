@@ -16,6 +16,11 @@ from homeassistant.util.percentage import percentage_to_ranged_value, ranged_val
 if TYPE_CHECKING:
     from custom_components.airfi_home.coordinator import AirfiDataUpdateCoordinator
 
+ATTR_OPERATING_MODE = "operating_mode"
+OPERATING_MODE_AWAY = "away"
+OPERATING_MODE_HOME = "home"
+OPERATING_MODE_STOPPED = "stopped"
+
 ENTITY_DESCRIPTIONS: tuple[FanEntityDescription, ...] = (
     FanEntityDescription(
         key="fan",
@@ -32,7 +37,10 @@ class AirfiFan(FanEntity, AirfiEntity):
     via register 1 (device values 1-5 map to HA percentages 20-100).
 
     Speed 0, written by the stop button or another Modbus client, also shows as off; turning on then restarts the fans
-    at DEFAULT_SPEED. Turning off always means away mode and never stops the fans.
+    at DEFAULT_SPEED. Turning off always means away mode and never stops the fans, and writes nothing while a command
+    keeps them stopped: away mode would start them at speed 1.
+
+    The operating_mode attribute shows whether away mode or a stop holds: speed 0 or the unit's forced emergency stop.
 
     Uses optimistic state updates: writes the expected value to HA immediately
     after the Modbus write succeeds, then requests a coordinator refresh to
@@ -73,6 +81,24 @@ class AirfiFan(FanEntity, AirfiEntity):
         return None
 
     @property
+    def _stopped(self) -> bool:
+        """Return whether a command keeps the fans stopped: speed 0, or the unit's forced emergency stop."""
+        data = self.coordinator.data
+        return data.forced_stop or (self.is_on is False and data.stopped_by_speed)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, str | None]:
+        """Return the operating mode: home, away, or stopped, which wins over both; None while is_on is."""
+        is_on = self.is_on
+        if self._stopped:
+            mode: str | None = OPERATING_MODE_STOPPED
+        elif is_on is None:
+            mode = None
+        else:
+            mode = OPERATING_MODE_HOME if is_on else OPERATING_MODE_AWAY
+        return {ATTR_OPERATING_MODE: mode}
+
+    @property
     def percentage(self) -> int | None:
         """Return the current fan speed as a percentage (20-100).
 
@@ -111,7 +137,9 @@ class AirfiFan(FanEntity, AirfiEntity):
         await self.coordinator.async_request_refresh()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        """Turn off (set away mode, device value 1 to register 12)."""
+        """Turn off (set away mode, device value 1 to register 12), unless a command keeps the fans stopped."""
+        if self._stopped:
+            return
         await self.coordinator.async_set_holding_register(HOLDING_REGISTER_FAN_ACTIVE, 1)
         self._optimistic_is_on = False
         self._optimistic_percentage = 0

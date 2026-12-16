@@ -51,9 +51,49 @@ The integration creates one device with the following entities:
 | --------------- | ------------------------------ | ---------------------------------------- |
 | **Ventilation** | Speed and at-home or away mode | 5 speeds (1–5); on = at home, off = away |
 
-The five speeds are the unit's own speed steps (1 = lowest, 5 = highest), shown as 20–100 %. Turning the fan off never stops the ventilation: it puts the unit in away mode, which runs it at the lowest speed. Turning it on returns the unit to at-home mode and the speed it had; setting a speed does the same.
+The five speeds are the unit's own speed steps (1 = lowest, 5 = highest), shown as 20–100 %. Turning the fan off never stops the ventilation: it puts the unit in away mode, which runs it at the lowest speed. Turning it on returns the unit to at-home mode and the speed it had; setting a speed does the same. On reads **Home** and off reads **Away**.
 
-While the fans are stopped by [Stop ventilation](#stop-ventilation), or by another system that sets the speed to 0, **Ventilation** is off. It still reads **Away**, but its icon is a crossed-out fan instead of the away icon. Turning it on then starts the fans at speed 3, and choosing a speed starts them at that speed. In automations, **Ventilation running** tells a stop from away mode.
+While the fans are stopped by [Stop ventilation](#stop-ventilation), or by another system that sets the speed to 0, **Ventilation** is off as well. It still reads **Away**, but its icon is a crossed-out fan instead of the away icon. Turning it on then starts the fans at speed 3, and choosing a speed starts them at that speed. Turning it off changes nothing while the fans are stopped by a command: the unit's away mode would start them at the lowest speed.
+
+**Ventilation** has an **Operating mode** attribute that shows whether the fans are stopped or in away mode:
+
+| Operating mode | Value     | When                                                                                      |
+| -------------- | --------- | ----------------------------------------------------------------------------------------- |
+| **Home**       | `home`    | At-home mode                                                                              |
+| **Away**       | `away`    | Away mode, which runs the fans at the lowest speed                                        |
+| **Stopped**    | `stopped` | A command has stopped the fans: the speed is 0, or the unit's forced emergency stop is on |
+
+A stop wins over away mode: when the fans are stopped in away mode, the operating mode is **Stopped**. The forced emergency stop is a setting of the unit that another system can turn on over Modbus. It also sets the speed to 0, so **Ventilation** is off with the crossed-out fan icon. Neither turning it on nor choosing a speed starts the fans while it is on: the unit keeps the speed at 0. The [Ventilation stopped](#ventilation-stopped) repair releases it, and so can a power cut, depending on how the unit was wired. The attribute shows only stops made by a command. A stop by the hardwired stop input, the fire risk alarm or a fault shows on **Emergency stop**, the error codes and **Ventilation running**, which turns off for every stop: to trigger on a stop, use **Ventilation running**.
+
+Use the attribute as a condition, so that an automation leaves the fans alone while they are stopped on purpose. For example, to return to at-home mode when someone comes home, without ending a stop made for a hazard warning:
+
+```yaml
+triggers:
+  - trigger: numeric_state
+    entity_id: zone.home
+    above: 0
+conditions:
+  - condition: not
+    conditions:
+      - condition: state
+        entity_id: fan.airfi_model_60_l_ventilation
+        attribute: operating_mode
+        state: stopped
+actions:
+  - action: fan.turn_on
+    target:
+      entity_id: fan.airfi_model_60_l_ventilation
+```
+
+An automation that turns **Ventilation** off when everyone leaves needs no such condition: turning it off leaves a stop as it is.
+
+A tile card shows the state, which reads **Away** during a stop. To show the operating mode instead, so that the card reads **Stopped**:
+
+```yaml
+type: tile
+entity: fan.airfi_model_60_l_ventilation
+state_content: operating_mode
+```
 
 ### Stop ventilation
 
@@ -61,9 +101,12 @@ While the fans are stopped by [Stop ventilation](#stop-ventilation), or by anoth
 | -------------------- | ------ | ------------- | ------------------------------------- |
 | **Stop ventilation** | button | configuration | Stops both fans (disabled by default) |
 
-The ventilation should run all the time, and no other control of the integration stops it. **Stop ventilation** is for the times when it has to stop: when a public hazard warning tells you to switch off ventilation, or while you service the unit. The button is disabled by default and is a configuration entity, so it stays off auto-generated dashboards and out of HomeKit Bridge and voice assistants. To use it, go to **Settings** > **Devices & services** > **Entities**, select **Stop ventilation**, select the settings icon (⚙) and turn on **Enable entity**.
+> [!WARNING]
+> Stop the ventilation only for a short, real need, and start it again as soon as the need is over. The unit's installation and user manual says the unit must always be on and is switched off only for maintenance. While the ventilation is stopped, the moisture from showers, cooking, laundry and breathing stays indoors. It can condense on cold surfaces, and over time the structures can get damp and grow mould ([Motiva](https://www.motiva.fi/tietopankki/ilmanvaihto-taloyhtiossa/)). Carbon dioxide and emissions from building materials build up, which can cause headaches and tiredness. Where the ground has radon, its level indoors rises while the ventilation is off ([STUK](https://stuk.fi/en/radon-concentration-during-working-hours)).
 
-Pressing it sets the speed to 0, which stops both fans. They stay stopped until a speed is set again: turning **Ventilation** on starts them at speed 3, and choosing a speed starts them at that speed, also on the unit's own control panel. After 30 minutes Home Assistant shows the [Ventilation stopped](#ventilation-stopped) repair, which starts them too. While the fans are stopped, **Ventilation running** is off and the control panel card shows **Stopped**. The unit reports no fault for this stop, so **Emergency stop** and **E1** stay off. After a power cut, the unit starts either at the speed it was set to, which keeps the fans stopped, or at a fixed speed, depending on how it was wired when it was installed. **Ventilation running** shows which one happened.
+The ventilation should run all the time, and no other control of the integration stops it. **Stop ventilation** is for the times when it has to stop: when a public hazard warning tells you to switch off ventilation, or while you service the unit. In an apartment building, servicing the unit may be the housing company's job, but stopping it for a public hazard warning is up to you: find out in advance how to stop the ventilation and start it again, and enable this button before you need it. The button is disabled by default and is a configuration entity, so it stays off auto-generated dashboards and out of HomeKit Bridge and voice assistants. To use it, go to **Settings** > **Devices & services** > **Entities**, select **Stop ventilation**, select the settings icon (⚙) and turn on **Enable entity**.
+
+Pressing it sets the speed to 0, which stops both fans. They stay stopped until a speed is set again, also when **Ventilation** is turned off: turning it on starts them at speed 3, and choosing a speed starts them at that speed, also on the unit's own control panel. After 30 minutes Home Assistant shows the [Ventilation stopped](#ventilation-stopped) repair, which starts them too. While the fans are stopped, the **Operating mode** of **Ventilation** is **Stopped**, **Ventilation running** is off and the control panel card shows **Stopped**. The unit reports no fault for this stop, so **Emergency stop** and **E1** stay off. After a power cut, the unit starts either at the speed it was set to, which keeps the fans stopped, or at a fixed speed, depending on how it was wired when it was installed. **Ventilation running** shows which one happened.
 
 Home Assistant does not ask for confirmation when the button is pressed. To be asked first, add it to a dashboard as a button card whose tap action asks:
 
@@ -208,7 +251,7 @@ Ventilation should run all the time. If a command has kept the fans stopped for 
 1. Go to **Settings** > **System** > **Repairs** and select the issue.
 2. Choose the speed, 1–5, and select **Submit**. This releases the stop and starts the fans. It also ends away mode.
 
-The issue closes by itself when the stop is released in another way. If the speed was set to 0, turning **Ventilation** on or choosing a speed for it does that; the forced emergency stop has to be released by this repair or by the system that turned it on. If you keep the ventilation stopped on purpose, for example because of a public hazard warning, you can ignore the issue; it is shown again the next time the fans are left stopped.
+The issue closes by itself when the stop is released in another way. If the speed was set to 0, turning **Ventilation** on or choosing a speed for it does that; the forced emergency stop is released by this repair, by the system that turned it on or, depending on how the unit was wired, by a power cut. If you keep the ventilation stopped on purpose, for example because of a public hazard warning, you can ignore the issue; it is shown again the next time the fans are left stopped.
 
 The repair is not for a stop caused by a fault, the fire risk alarm, the freezing risk alarm or the hardwired stop input, which Home Assistant cannot release. **Ventilation running** and the sensors below show those.
 
@@ -407,7 +450,7 @@ When the **Fireplace function** and **Sauna function** switches are enabled, a n
 | **Boost**                   | Moves to the next longer time: 30, 60, 90, 120 minutes, then off. The lit time is the remaining time, rounded up to the next step.                       |
 | Middle slots                | A switch is turned on or off; a sensor shows its value, and selecting it opens its details.                                                              |
 
-The boost keys are dimmed on a unit whose register map has no boost (older than 2.9). By default, the middle column shows the unit's name and status: the speed or away mode, the fireplace and sauna functions when on, and the remaining boost time. When the fans are stopped, the status is **Stopped**, neither a speed nor **Away** is lit, and **Away** is dimmed. The card tells a stop by speed 0 from away mode by **Ventilation speed**, or by **Ventilation running** unless only one fan has a fault. Without them, a stop by speed 0 shows as away mode, and selecting **Away** then starts the fans at speed 3. While only one fan has a fault, the card still shows the speed or away mode the unit runs in.
+The boost keys are dimmed on a unit whose register map has no boost (older than 2.9). By default, the middle column shows the unit's name and status: the speed or away mode, the fireplace and sauna functions when on, and the remaining boost time. When the fans are stopped, the status is **Stopped**, neither a speed nor **Away** is lit, and **Away** and the boost keys are dimmed. While **Emergency stop** is on, the speed keys are dimmed too: the unit keeps the fans stopped whatever the speed, until the stop is released, for a stop by a command with the [Ventilation stopped](#ventilation-stopped) repair. The card reads a stop by a command from the **Operating mode** of **Ventilation**, and other stops from **Emergency stop** and **Ventilation running**. While only one fan has a fault, the card still shows the speed or away mode the unit runs in.
 
 ### Notices
 

@@ -269,7 +269,18 @@
       "fan": {
         "name": "Ilmanvaihto",
         "state": {
+          "on": "Kotona",
           "off": "Poissa"
+        },
+        "state_attributes": {
+          "operating_mode": {
+            "name": "Toimintatila",
+            "state": {
+              "home": "Kotona",
+              "away": "Poissa",
+              "stopped": "Pysäytetty"
+            }
+          }
         }
       }
     },

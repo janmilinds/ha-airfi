@@ -189,11 +189,11 @@ and readings from a unit.
 
 [^fan-percent]: The control percentage the unit commands, equal to the fan's speed setting (`4x00035`–`44`), raised by a running boost; 0 at speed 0. Filled from map 2.4 on; reads 0 on 2.1.
 
-[^fan-speed]: The speed step the unit runs at: 1 in away mode, when `4x00001` also reads 1 and `4x00002` and `3x00025` read 2; a running boost leaves it at the selected step. Seen on software 4.3.3.
+[^fan-speed]: The speed step the unit runs at: 1 in away mode, when `4x00001` also reads 1 and `4x00002` and `3x00025` read 2; a running boost leaves it at the selected step. Away mode started during a stop by speed 0 starts the fans at 1. Seen on software 4.3.3.
 
 [^rpm]: Reads 0 on software 3.4.0 and older. About 600 rpm at the lowest speed setting, about 2 700 rpm at 100 %, 0 or a few dozen rpm when stopped (29 and 59 rpm seen on software 4.3.3).
 
-[^emergency-stop]: Set by `4x00002` = 1, the fire risk alarm or the hardwired stop input, and shown as E1. Speed 0 in `4x00001` does not set it. Software 4.3.3.
+[^emergency-stop]: Set by `4x00002` = 1, the fire risk alarm or the hardwired stop input, and shown as E1. Speed 0 in `4x00001` does not set it. `4x00002` = 1 also sets `4x00001` to 0, and a speed written while it holds does not stick. A power cut ended it on a unit wired to start at a fixed speed, which then ran at that speed (2); a unit wired to start at its set speed is unchecked. Software 4.3.3.
 
 [^unit-fault]: On while error E3 or E4 is, that is while a fan does not turn; the unit derives it on every read. Software 4.3.3.
 

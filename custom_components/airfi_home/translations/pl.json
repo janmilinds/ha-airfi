@@ -269,7 +269,18 @@
       "fan": {
         "name": "Wentylacja",
         "state": {
+          "on": "W domu",
           "off": "Poza domem"
+        },
+        "state_attributes": {
+          "operating_mode": {
+            "name": "Tryb pracy",
+            "state": {
+              "home": "W domu",
+              "away": "Poza domem",
+              "stopped": "Zatrzymana"
+            }
+          }
         }
       }
     },
