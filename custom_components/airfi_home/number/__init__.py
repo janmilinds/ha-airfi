@@ -2,7 +2,8 @@
 
 from typing import TYPE_CHECKING
 
-from custom_components.airfi_home.entity_utils.registers import descriptions_for_unit
+from custom_components.airfi_home.entity_utils.registers import async_add_register_entities
+from homeassistant.const import Platform
 
 from .boost import ENTITY_DESCRIPTIONS as BOOST_DESCRIPTIONS
 from .register import ENTITY_DESCRIPTIONS as REGISTER_DESCRIPTIONS, AirfiNumberEntityDescription, AirfiRegisterNumber
@@ -30,11 +31,13 @@ async def async_setup_entry(
     """Set up the number platform; the boost increase needs register map 2.9 or newer."""
     coordinator = entry.runtime_data.coordinator
     boost_descriptions = BOOST_DESCRIPTIONS if coordinator.feature_manager.has_feature("boost") else ()
-    async_add_entities(
-        AirfiTemperatureNumber(coordinator=coordinator, entity_description=desc)
-        for desc in descriptions_for_unit(TEMPERATURE_DESCRIPTIONS, coordinator.data)
+    async_add_register_entities(
+        coordinator, async_add_entities, Platform.NUMBER, AirfiTemperatureNumber, TEMPERATURE_DESCRIPTIONS
     )
-    async_add_entities(
-        AirfiRegisterNumber(coordinator=coordinator, entity_description=desc)
-        for desc in descriptions_for_unit((*boost_descriptions, *REGISTER_DESCRIPTIONS), coordinator.data)
+    async_add_register_entities(
+        coordinator,
+        async_add_entities,
+        Platform.NUMBER,
+        AirfiRegisterNumber,
+        (*boost_descriptions, *REGISTER_DESCRIPTIONS),
     )

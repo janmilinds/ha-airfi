@@ -302,6 +302,28 @@ def report_holding_register(
 
 
 @pytest.fixture
+def report_input_register(
+    hass: HomeAssistant,
+    map_3_4_api: SimpleNamespace,
+    init_map_3_4_integration: MockConfigEntry,
+) -> Callable[[int, int], Coroutine[None, None, None]]:
+    """
+    Let the register map 3.4 unit report a new input register value, and poll it.
+
+    Returns:
+        A coroutine function taking the register address and its new value.
+
+    """
+
+    async def _report(address: int, value: int) -> None:
+        map_3_4_api.get_data.return_value["input_registers"][address - 1] = value
+        await init_map_3_4_integration.runtime_data.coordinator.async_refresh()
+        await hass.async_block_till_done()
+
+    return _report
+
+
+@pytest.fixture
 def mock_integration() -> MagicMock:
     """Create a mock integration object for runtime data."""
     return MagicMock()

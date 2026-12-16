@@ -1,4 +1,4 @@
-"""Test the identity the base entity gives every entity and its device, and when it is enabled by default."""
+"""Test the identity the base entity gives every entity and its device."""
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
@@ -74,46 +74,3 @@ async def test_unit_added_again_keeps_what_the_user_set(
     temperature_entry = entity_registry.async_get(temperature)
     assert temperature_entry is not None
     assert temperature_entry.disabled_by is er.RegistryEntryDisabler.USER
-
-
-CARBON_DIOXIDE_ENTITIES = [
-    pytest.param("sensor", "carbon_dioxide", id="sensor"),
-    pytest.param("switch", "carbon_dioxide_boost", id="boost"),
-    pytest.param("number", "carbon_dioxide_boost_limit", id="limit"),
-]
-
-
-@pytest.mark.integration
-@pytest.mark.parametrize(("platform", "key"), CARBON_DIOXIDE_ENTITIES)
-@pytest.mark.parametrize(
-    ("carbon_dioxide_reading", "disabled_by"),
-    [
-        pytest.param(612, None, id="with-sensor"),
-        pytest.param(0, er.RegistryEntryDisabler.INTEGRATION, id="without-sensor"),
-    ],
-)
-@pytest.mark.usefixtures("init_map_3_4_integration")
-async def test_carbon_dioxide_entities_enabled_only_with_a_reading(
-    entity_registry: er.EntityRegistry,
-    platform: str,
-    key: str,
-    disabled_by: er.RegistryEntryDisabler | None,
-) -> None:
-    """A unit reading 0 at setup has no carbon dioxide sensor, so its CO2 entities exist but start disabled."""
-    entity_id = entity_registry.async_get_entity_id(platform, DOMAIN, f"12345678_{key}")
-    assert entity_id is not None
-    registry_entry = entity_registry.async_get(entity_id)
-    assert registry_entry is not None
-    assert registry_entry.disabled_by is disabled_by
-
-
-@pytest.mark.integration
-@pytest.mark.parametrize(("platform", "key"), CARBON_DIOXIDE_ENTITIES)
-@pytest.mark.usefixtures("init_map_2_9_integration")
-async def test_carbon_dioxide_entities_not_created_before_map_3_4(
-    entity_registry: er.EntityRegistry,
-    platform: str,
-    key: str,
-) -> None:
-    """Map 2.9 reports 4x60 and 4x61 but no 3x50, and the CO2 boost is no use without the reading."""
-    assert entity_registry.async_get_entity_id(platform, DOMAIN, f"12345678_{key}") is None

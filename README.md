@@ -190,7 +190,7 @@ The integration reads the unit's values every 10 seconds. The interval cannot be
 - Exhaust air
 - Supply air
 - Relative humidity
-- Carbon dioxide (register map 3.4 or newer): the reading of the unit's built-in sensor, in ppm; created disabled on a unit without the sensor
+- Carbon dioxide (register map 3.4 or newer): the reading of the unit's built-in sensor, in ppm; disabled on a unit without the sensor until the sensor reports a reading
 - Ventilation speed: the speed 0–5 the unit runs at, 1 in away mode
 - Supply fan output and extract fan output (register map 2.4 or newer): how hard the unit drives each fan, in %
 - Supply fan rotation speed and extract fan rotation speed (register map 3.0 or newer): how fast each fan turns, in rpm
