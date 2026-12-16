@@ -202,7 +202,7 @@ See [Ventilation running](docs/user/CONFIGURATION.md#ventilation-running) for al
 ### Defrost and heat recovery bypass (diagnostic)
 
 - **Heat recovery bypass** (binary sensor, register map 3.4 or newer) — on while the unit leads the outdoor air past the heat recovery cell, as it does in summer
-- **Defrost** (binary sensor, register map 2.8 or newer) — on while the unit defrosts its heat recovery cell; the unit reports only part of a defrost, see [Defrost and heat recovery bypass](docs/user/CONFIGURATION.md#defrost-and-heat-recovery-bypass)
+- **Defrost** (binary sensor, register map 2.8 or newer) — on while the unit defrosts its heat recovery cell; the bypass can turn on with it and the supply air is then cooler than usual, see [Defrost and heat recovery bypass](docs/user/CONFIGURATION.md#defrost-and-heat-recovery-bypass)
 
 ### Faults and alarms (diagnostic)
 
