@@ -269,7 +269,7 @@ The unit's own fault and alarm flags. They are diagnostic: they show on the devi
 
 **Emergency stop** and **E1** also come on when someone stops the fans on purpose. That is not a malfunction; the fans start again when the stop is released.
 
-**Error codes:** each sensor is named after its code and the part it concerns, such as **E2 bypass damper**; its state shows whether the error is on.
+**Error codes:** each sensor is named after its code and what it concerns, such as **E2 bypass damper** or **E6 sensor error**; its state shows whether the error is on.
 
 | Code | Meaning                                     | What to check                                                                                                      |
 | ---- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |

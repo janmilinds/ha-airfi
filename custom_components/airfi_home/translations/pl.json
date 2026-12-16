@@ -229,13 +229,13 @@
         "name": "E5 funkcja przeciwzamrożeniowa"
       },
       "error_e6": {
-        "name": "E6 alarm czujnika"
+        "name": "E6 błąd czujnika temperatury"
       },
       "error_e7": {
         "name": "E7 przetwornik ciśnienia ochrony przed szronem"
       },
       "error_e8": {
-        "name": "E8 niezgodność temperatur"
+        "name": "E8 nieprawidłowe temperatury"
       },
       "fan_fault": {
         "name": "Awaria wentylatora"
