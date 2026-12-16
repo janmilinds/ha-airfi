@@ -33,7 +33,7 @@ from homeassistant.components.homeassistant import SERVICE_UPDATE_ENTITY
 from homeassistant.components.number import ATTR_VALUE, DOMAIN as NUMBER_DOMAIN, SERVICE_SET_VALUE
 from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_OFF, SERVICE_TURN_ON, STATE_UNAVAILABLE
+from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_ON, STATE_UNAVAILABLE
 from homeassistant.core import DOMAIN as HOMEASSISTANT_DOMAIN, HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
@@ -164,7 +164,7 @@ async def test_rejected_write_logs_the_register(
 @pytest.mark.parametrize(
     ("domain", "service", "service_data", "error", "translation_key"),
     [
-        (FAN_DOMAIN, SERVICE_TURN_OFF, {}, AirfiApiClientModbusError("illegal data value"), "write_failed"),
+        (FAN_DOMAIN, SERVICE_TURN_ON, {}, AirfiApiClientModbusError("illegal data value"), "write_failed"),
         (SWITCH_DOMAIN, SERVICE_TURN_ON, {}, AirfiApiClientConnectionError("timeout"), "write_failed_unreachable"),
         (NUMBER_DOMAIN, SERVICE_SET_VALUE, {ATTR_VALUE: 20.0}, AirfiApiClientModbusError("illegal"), "write_failed"),
     ],
@@ -201,7 +201,7 @@ async def test_failed_write_reaches_service_caller_and_keeps_state(
 @pytest.mark.parametrize(
     ("domain", "service", "service_data", "write_results", "outcome"),
     [
-        pytest.param(FAN_DOMAIN, SERVICE_TURN_OFF, {}, [None], contextlib.nullcontext(), id="fan-written"),
+        pytest.param(FAN_DOMAIN, SERVICE_TURN_ON, {}, [None, None], contextlib.nullcontext(), id="fan-written"),
         pytest.param(SWITCH_DOMAIN, SERVICE_TURN_ON, {}, [None], contextlib.nullcontext(), id="switch-written"),
         pytest.param(
             NUMBER_DOMAIN,

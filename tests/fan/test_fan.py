@@ -9,13 +9,23 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.airfi_home.const import DOMAIN
 from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
-from custom_components.airfi_home.fan.fan import ENTITY_DESCRIPTIONS, AirfiFan
+from custom_components.airfi_home.fan.fan import (
+    ATTR_OPERATING_MODE,
+    ENTITY_DESCRIPTIONS,
+    OPERATING_MODE_AWAY,
+    OPERATING_MODE_HOME,
+    OPERATING_MODE_STOPPED,
+    AirfiFan,
+)
 from custom_components.airfi_home.utils.fan import (
     DEFAULT_SPEED,
+    FORCED_CONTROL_OFF,
+    FORCED_CONTROL_STOP,
     HOLDING_REGISTER_FAN_ACTIVE,
     HOLDING_REGISTER_FAN_SPEED,
+    HOLDING_REGISTER_FORCED_CONTROL,
 )
-from homeassistant.components.fan import ATTR_PERCENTAGE, DOMAIN as FAN_DOMAIN
+from homeassistant.components.fan import ATTR_PERCENTAGE, DOMAIN as FAN_DOMAIN, SERVICE_SET_PERCENTAGE
 from homeassistant.const import ATTR_ENTITY_ID, ATTR_ICON, SERVICE_TURN_OFF, SERVICE_TURN_ON, STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -70,11 +80,12 @@ def test_fan_is_off_when_device_value_1() -> None:
 
 @pytest.mark.unit
 def test_fan_is_none_when_register_missing() -> None:
-    """Test that fan is_on returns None when register 12 is missing."""
+    """Test that fan is_on and the operating mode are None when register 12 is missing."""
     coordinator = _build_coordinator([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
     entity = AirfiFan(coordinator, ENTITY_DESCRIPTIONS[0])
 
     assert entity.is_on is None
+    assert entity.extra_state_attributes == {ATTR_OPERATING_MODE: None}
 
 
 @pytest.mark.unit
@@ -266,6 +277,46 @@ async def test_fan_turned_on_keeps_a_speed_set_before_a_refresh() -> None:
     assert (entity.is_on, entity.percentage) == (True, 100)
 
 
+def _registers(speed: int, fan_active: int, forced_control: int = FORCED_CONTROL_OFF) -> list[int]:
+    """Return holding registers 4x01-4x12 with the speed, the forced control and at-home or away mode."""
+    return [speed, forced_control, 0, 0, 0, 0, 0, 0, 0, 0, 0, fan_active]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("registers", "action", "operating_mode"),
+    [
+        pytest.param(_registers(3, 0), AirfiFan.async_turn_off, OPERATING_MODE_AWAY, id="turned off"),
+        pytest.param(_registers(1, 1), AirfiFan.async_turn_on, OPERATING_MODE_HOME, id="turned on"),
+        pytest.param(
+            _registers(1, 1),
+            lambda fan: fan.async_set_percentage(40),
+            OPERATING_MODE_HOME,
+            id="speed set in away mode",
+        ),
+        pytest.param(_registers(0, 0), AirfiFan.async_turn_on, OPERATING_MODE_HOME, id="stop ended by turning on"),
+        pytest.param(_registers(0, 0), AirfiFan.async_turn_off, OPERATING_MODE_STOPPED, id="turned off while stopped"),
+        pytest.param(
+            _registers(0, 0, FORCED_CONTROL_STOP),
+            AirfiFan.async_turn_on,
+            OPERATING_MODE_STOPPED,
+            id="turned on during the forced stop",
+        ),
+    ],
+)
+async def test_fan_operating_mode_follows_the_optimistic_state(
+    registers: list[int],
+    action: Callable[[AirfiFan], Coroutine[None, None, None]],
+    operating_mode: str,
+) -> None:
+    """Before a refresh, the mode follows the write, and the registers it did not write keep their last values."""
+    entity = _build_fan(registers)
+
+    await action(entity)
+
+    assert entity.extra_state_attributes == {ATTR_OPERATING_MODE: operating_mode}
+
+
 type ReportHoldingRegister = Callable[[int, int], Coroutine[None, None, None]]
 
 
@@ -279,27 +330,36 @@ def fan_entity_id(entity_registry: er.EntityRegistry, init_map_2_9_integration: 
 
 @pytest.mark.integration
 @pytest.mark.parametrize(
-    ("speed", "fan_active", "state", "percentage", "icon"),
+    ("speed", "fan_active", "forced_control", "state", "percentage", "icon", "operating_mode"),
     [
-        pytest.param(3, 0, STATE_ON, 60, None, id="at home"),
-        pytest.param(1, 1, STATE_OFF, 0, None, id="away"),
-        pytest.param(0, 0, STATE_OFF, 0, "mdi:fan-off", id="stopped"),
-        pytest.param(0, 1, STATE_OFF, 0, "mdi:fan-off", id="stopped while away"),
+        pytest.param(3, 0, FORCED_CONTROL_OFF, STATE_ON, 60, None, OPERATING_MODE_HOME, id="at home"),
+        pytest.param(1, 1, FORCED_CONTROL_OFF, STATE_OFF, 0, None, OPERATING_MODE_AWAY, id="away"),
+        pytest.param(0, 0, FORCED_CONTROL_OFF, STATE_OFF, 0, "mdi:fan-off", OPERATING_MODE_STOPPED, id="stopped"),
+        pytest.param(
+            0, 1, FORCED_CONTROL_OFF, STATE_OFF, 0, "mdi:fan-off", OPERATING_MODE_STOPPED, id="stopped while away"
+        ),
+        pytest.param(0, 0, FORCED_CONTROL_STOP, STATE_OFF, 0, "mdi:fan-off", OPERATING_MODE_STOPPED, id="forced stop"),
     ],
 )
-async def test_fan_shows_stopped_fans_as_off_with_their_own_icon(
+async def test_fan_tells_away_mode_from_a_stop(
     hass: HomeAssistant,
     report_holding_register: ReportHoldingRegister,
     fan_entity_id: str,
     speed: int,
     fan_active: int,
+    forced_control: int,
     state: str,
     percentage: int,
     icon: str | None,
+    operating_mode: str,
 ) -> None:
-    """Off is away mode or speed 0; only the icon tells them apart, and in away mode icons.json chooses it."""
+    """Off is away mode or a stop, told apart by the icon and the operating mode; a stop wins over away mode.
+
+    The unit's forced stop also sets the speed to 0 (seen on software 4.3.3).
+    """
     await report_holding_register(HOLDING_REGISTER_FAN_ACTIVE, fan_active)
     await report_holding_register(HOLDING_REGISTER_FAN_SPEED, speed)
+    await report_holding_register(HOLDING_REGISTER_FORCED_CONTROL, forced_control)
 
     fan = hass.states.get(fan_entity_id)
 
@@ -307,6 +367,7 @@ async def test_fan_shows_stopped_fans_as_off_with_their_own_icon(
     assert fan.state == state
     assert fan.attributes[ATTR_PERCENTAGE] == percentage
     assert fan.attributes.get(ATTR_ICON) == icon
+    assert fan.attributes[ATTR_OPERATING_MODE] == operating_mode
 
 
 @pytest.mark.integration
@@ -330,17 +391,49 @@ async def test_fan_turned_on_restarts_stopped_fans_at_the_default_speed(
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("speed", [0, 3])
 async def test_fan_turned_off_writes_away_mode_and_never_a_stop(
     hass: HomeAssistant,
     map_2_9_api: SimpleNamespace,
     report_holding_register: ReportHoldingRegister,
     fan_entity_id: str,
-    speed: int,
 ) -> None:
-    """The fan's off is away mode, also while the fans are stopped; the never-off decision forbids anything else."""
-    await report_holding_register(HOLDING_REGISTER_FAN_SPEED, speed)
+    """The fan's off is away mode; the never-off decision forbids anything else."""
+    await report_holding_register(HOLDING_REGISTER_FAN_SPEED, 3)
 
     await hass.services.async_call(FAN_DOMAIN, SERVICE_TURN_OFF, {ATTR_ENTITY_ID: fan_entity_id}, blocking=True)
 
     assert map_2_9_api.write_holding_register.await_args_list == [call(HOLDING_REGISTER_FAN_ACTIVE, 1)]
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("service", "data"),
+    [
+        pytest.param(SERVICE_TURN_OFF, {}, id="turned off"),
+        pytest.param(SERVICE_SET_PERCENTAGE, {ATTR_PERCENTAGE: 0}, id="set to 0 %"),
+    ],
+)
+@pytest.mark.parametrize(
+    ("speed", "forced_control"),
+    [pytest.param(0, FORCED_CONTROL_OFF, id="speed 0"), pytest.param(0, FORCED_CONTROL_STOP, id="forced stop")],
+)
+async def test_fan_turned_off_keeps_a_stop(
+    hass: HomeAssistant,
+    map_2_9_api: SimpleNamespace,
+    report_holding_register: ReportHoldingRegister,
+    fan_entity_id: str,
+    service: str,
+    data: dict[str, int],
+    speed: int,
+    forced_control: int,
+) -> None:
+    """Away mode would start stopped fans at speed 1, so turning off during a stop writes nothing."""
+    await report_holding_register(HOLDING_REGISTER_FAN_SPEED, speed)
+    await report_holding_register(HOLDING_REGISTER_FORCED_CONTROL, forced_control)
+
+    await hass.services.async_call(FAN_DOMAIN, service, {ATTR_ENTITY_ID: fan_entity_id, **data}, blocking=True)
+
+    assert map_2_9_api.write_holding_register.await_args_list == []
+    fan = hass.states.get(fan_entity_id)
+    assert fan is not None
+    assert fan.attributes[ATTR_OPERATING_MODE] == OPERATING_MODE_STOPPED

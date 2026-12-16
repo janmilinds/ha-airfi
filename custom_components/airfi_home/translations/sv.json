@@ -269,7 +269,18 @@
       "fan": {
         "name": "Ventilation",
         "state": {
+          "on": "Hemma",
           "off": "Borta"
+        },
+        "state_attributes": {
+          "operating_mode": {
+            "name": "Driftläge",
+            "state": {
+              "home": "Hemma",
+              "away": "Borta",
+              "stopped": "Stoppad"
+            }
+          }
         }
       }
     },

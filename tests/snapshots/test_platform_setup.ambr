@@ -147,6 +147,7 @@
       dict({
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Ventilation',
+        'operating_mode': 'home',
         <FanEntityStateAttribute.PERCENTAGE: 'percentage'>: 60,
         <FanEntityStateAttribute.PERCENTAGE_STEP: 'percentage_step'>: 20.0,
         <FanEntityStateAttribute.PRESET_MODE: 'preset_mode'>: None,
@@ -436,6 +437,7 @@
       dict({
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Ventilation',
+        'operating_mode': 'home',
         <FanEntityStateAttribute.PERCENTAGE: 'percentage'>: 60,
         <FanEntityStateAttribute.PERCENTAGE_STEP: 'percentage_step'>: 20.0,
         <FanEntityStateAttribute.PRESET_MODE: 'preset_mode'>: None,
@@ -733,6 +735,7 @@
       dict({
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Ventilation',
+        'operating_mode': 'home',
         <FanEntityStateAttribute.PERCENTAGE: 'percentage'>: 60,
         <FanEntityStateAttribute.PERCENTAGE_STEP: 'percentage_step'>: 20.0,
         <FanEntityStateAttribute.PRESET_MODE: 'preset_mode'>: None,
@@ -1050,6 +1053,7 @@
       dict({
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Ventilation',
+        'operating_mode': 'home',
         <FanEntityStateAttribute.PERCENTAGE: 'percentage'>: 60,
         <FanEntityStateAttribute.PERCENTAGE_STEP: 'percentage_step'>: 20.0,
         <FanEntityStateAttribute.PRESET_MODE: 'preset_mode'>: None,
@@ -1383,6 +1387,7 @@
       dict({
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Ventilation',
+        'operating_mode': 'home',
         <FanEntityStateAttribute.PERCENTAGE: 'percentage'>: 60,
         <FanEntityStateAttribute.PERCENTAGE_STEP: 'percentage_step'>: 20.0,
         <FanEntityStateAttribute.PRESET_MODE: 'preset_mode'>: None,
@@ -1716,6 +1721,7 @@
       dict({
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Ventilation',
+        'operating_mode': 'home',
         <FanEntityStateAttribute.PERCENTAGE: 'percentage'>: 60,
         <FanEntityStateAttribute.PERCENTAGE_STEP: 'percentage_step'>: 20.0,
         <FanEntityStateAttribute.PRESET_MODE: 'preset_mode'>: None,
@@ -2049,6 +2055,7 @@
       dict({
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Ventilation',
+        'operating_mode': 'home',
         <FanEntityStateAttribute.PERCENTAGE: 'percentage'>: 60,
         <FanEntityStateAttribute.PERCENTAGE_STEP: 'percentage_step'>: 20.0,
         <FanEntityStateAttribute.PRESET_MODE: 'preset_mode'>: None,
@@ -2419,6 +2426,7 @@
       dict({
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Ventilation',
+        'operating_mode': 'home',
         <FanEntityStateAttribute.PERCENTAGE: 'percentage'>: 60,
         <FanEntityStateAttribute.PERCENTAGE_STEP: 'percentage_step'>: 20.0,
         <FanEntityStateAttribute.PRESET_MODE: 'preset_mode'>: None,

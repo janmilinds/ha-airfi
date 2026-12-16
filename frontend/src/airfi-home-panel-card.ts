@@ -209,21 +209,26 @@ class AirfiPanelCard extends LitElement {
   /**
    * Whether the fans stand, which the fan entity's state does not show.
    *
-   * The running sensor is off for every stop, but also while the unit reports a fault in one fan and runs the other at
-   * the set speed. The emergency stop and speed 0 are read too: they stop both fans whatever the fault, and a user can
-   * disable the running sensor.
+   * The fan's operating mode shows a stop by speed 0 or by the unit's forced stop. The emergency stop alarm and the
+   * running sensor show the stops no command made; the running sensor is also off while the unit reports a fault in
+   * one fan and runs the other at the set speed.
    */
   private get _stopped(): boolean {
     const oneFanFault = this._isOn("supplyFanFault") !== this._isOn("extractFanFault");
     return (
-      (this._state("ventilationRunning")?.state === "off" && !oneFanFault) ||
+      this._state("fan")?.attributes.operating_mode === "stopped" ||
       this._isOn("emergencyStop") ||
-      this._state("ventilationSpeed")?.state === "0"
+      (this._state("ventilationRunning")?.state === "off" && !oneFanFault)
     );
   }
 
+  /** Whether the unit holds the fans stopped, which no speed releases: its emergency stop, hardwired or by command. */
+  private get _held(): boolean {
+    return this._isOn("emergencyStop");
+  }
+
   private get _away(): boolean {
-    return !this._stopped && this._state("fan")?.state === "off";
+    return !this._stopped && this._state("fan")?.attributes.operating_mode === "away";
   }
 
   private get _speedCount(): number {
@@ -560,7 +565,7 @@ class AirfiPanelCard extends LitElement {
           <div class="cell">
             ${this._key(() => this._step(1), "mdi:fan-chevron-up", t.faster, {
               spoken: t.fasterSpoken,
-              disabled: !fan || speedSetting === speedCount,
+              disabled: !fan || this._held || speedSetting === speedCount,
             })}
           </div>
           ${middle ? html`<div class="cell">${this._slotKey("top")}</div>` : nothing}
@@ -580,7 +585,7 @@ class AirfiPanelCard extends LitElement {
               t.speed,
               String,
               (n) => this._setSpeed(n),
-              !fan,
+              !fan || this._held,
             )}
           </div>
           ${middle ? this._center() : nothing}
@@ -592,21 +597,21 @@ class AirfiPanelCard extends LitElement {
               (m) => t.boostMinutes(Number(m)),
               (m) => html`${m}<small>min</small>`,
               (m) => this._setBoost(boostOption === m ? BOOST_OFF : m),
-              !boostSupported,
+              !boostSupported || this._stopped,
             )}
           </div>
 
           <div class="cell">
             ${this._key(() => this._step(-1), "mdi:fan-chevron-down", t.slower, {
               spoken: t.slowerSpoken,
-              disabled: !fan || speedSetting === 1,
+              disabled: !fan || this._held || speedSetting === 1,
             })}
           </div>
           ${middle ? html`<div class="cell">${this._slotKey("bottom")}</div>` : nothing}
           <div class="cell ${boostSupported ? "" : "dim"}">
             ${this._key(() => this._cycleBoost(), "mdi:fan-plus", t.boost, {
               on: Number(boostOption) > 0,
-              disabled: !boostSupported,
+              disabled: !boostSupported || this._stopped,
             })}
           </div>
           ${note ? html`<div class="note">${note}</div>` : nothing}

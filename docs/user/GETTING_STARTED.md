@@ -145,7 +145,7 @@ A device entry representing your Airfi ventilation unit with:
 
 | Entity                                                          | Type            | Description                                                                             |
 | --------------------------------------------------------------- | --------------- | --------------------------------------------------------------------------------------- |
-| **Ventilation**                                                 | `fan`           | Ventilation speed 1–5; off is away mode, which runs at the lowest speed                 |
+| **Ventilation**                                                 | `fan`           | Speed 1–5; off is away mode, at the lowest speed; **Operating mode** shows a stop       |
 | **Outdoor air**                                                 | `sensor`        | Temperature of incoming outdoor air (°C)                                                |
 | **Extract air**                                                 | `sensor`        | Temperature of air extracted from the building (°C)                                     |
 | **Exhaust air**                                                 | `sensor`        | Temperature of air exhausted outdoors (°C)                                              |

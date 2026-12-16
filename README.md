@@ -175,11 +175,11 @@ The integration reads the unit's values every 10 seconds. The interval cannot be
 
 ### Fan
 
-- Ventilation: speeds 1–5, shown as 20–100 %. Off puts the unit in away mode, which runs the ventilation at the lowest speed and shows as **Away**; on returns it to at-home mode and its previous speed. While the fans are stopped, it is off with a crossed-out fan icon, and on starts them at speed 3
+- Ventilation: speeds 1–5, shown as 20–100 %. Off puts the unit in away mode, which runs the ventilation at the lowest speed and shows as **Away**; on returns it to at-home mode and its previous speed, and shows as **Home**. While the fans are stopped, it is off with a crossed-out fan icon; off then leaves the stop as it is, and on starts them at speed 3. Its **Operating mode** attribute reads **Home**, **Away** or **Stopped**, so an automation can distinguish a stop from away mode
 
 ### Stop ventilation (disabled by default)
 
-- **Stop ventilation** (button, configuration) — stops both fans until a speed is set again, for public hazard warnings and servicing; it stays out of HomeKit Bridge and voice assistants. See [Stop ventilation](docs/user/CONFIGURATION.md#stop-ventilation)
+- **Stop ventilation** (button, configuration) — stops both fans until a speed is set again, for public hazard warnings and servicing; it stays out of HomeKit Bridge and voice assistants. Stop the ventilation only for a short, real need and start it again soon: while it is stopped, moisture stays indoors. See [Stop ventilation](docs/user/CONFIGURATION.md#stop-ventilation)
 
 ### Sensors
 

@@ -269,7 +269,18 @@
       "fan": {
         "name": "Ventilation",
         "state": {
+          "on": "Home",
           "off": "Away"
+        },
+        "state_attributes": {
+          "operating_mode": {
+            "name": "Operating mode",
+            "state": {
+              "home": "Home",
+              "away": "Away",
+              "stopped": "Stopped"
+            }
+          }
         }
       }
     },
