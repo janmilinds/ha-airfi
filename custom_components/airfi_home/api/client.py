@@ -17,6 +17,7 @@ _LOGGER = logging.getLogger(__name__)
 _MODBUS_DUMP_LOGGER = LOGGER.getChild("modbus")
 
 _DEVICE_LOCKS: weakref.WeakValueDictionary[tuple[str, int], asyncio.Lock] = weakref.WeakValueDictionary()
+_WRITE_LOCKS: weakref.WeakValueDictionary[tuple[str, int], asyncio.Lock] = weakref.WeakValueDictionary()
 
 DEVICE_LOCK_TIMEOUT_SECONDS = 10
 MODBUS_READ_LIMIT = 30
@@ -56,13 +57,13 @@ class AirfiApiClientModbusError(AirfiApiClientError):
     """
 
 
-def _device_lock_for(host: str, port: int) -> asyncio.Lock:
-    """Return the lock shared by every client that connects to the unit at this address."""
+def _lock_for(locks: weakref.WeakValueDictionary[tuple[str, int], asyncio.Lock], host: str, port: int) -> asyncio.Lock:
+    """Return the lock from the table shared by every client of the unit at this address."""
     key = (host.strip().lower().rstrip("."), port)
-    lock = _DEVICE_LOCKS.get(key)
+    lock = locks.get(key)
     if lock is None:
         lock = asyncio.Lock()
-        _DEVICE_LOCKS[key] = lock
+        locks[key] = lock
     return lock
 
 
@@ -140,8 +141,10 @@ class AirfiApiClient:
     async def async_write_holding_register(self, address: int, value: int) -> None:
         """Write a single Airfi holding register over Modbus TCP, and once more if the unit could not be reached.
 
-        Nothing else repeats a lost write, while a lost poll is followed by the next one. The address is free between
-        the two attempts. A write that never got its turn is not tried again.
+        Nothing else repeats a lost write, while a lost poll is followed by the next one. Polls can use the unit between
+        the two attempts. Writes to the unit go in the order they were made, second attempts included, so a late attempt
+        never undoes a newer write such as a stop of the fans: a write waits for the ones before it however long they
+        take, as each attempt is bounded on its own. A write that never got its turn is not tried again.
 
         Args:
             address: 1-based Modbus holding register address (e.g. 1 for 4x00001).
@@ -152,16 +155,17 @@ class AirfiApiClient:
             AirfiApiClientNoResponseError: If the device takes the connection but does not respond the second time.
             AirfiApiClientModbusError: If the Modbus write fails.
         """
-        try:
+        async with _lock_for(_WRITE_LOCKS, self._host, self._port):
+            try:
+                await self._async_write(address, value)
+            except _DeviceBusyError:
+                raise
+            except AirfiApiClientConnectionError as exception:
+                _LOGGER.debug("Writing again in %s s: %s", WRITE_RETRY_DELAY_SECONDS, exception)
+            else:
+                return
+            await asyncio.sleep(WRITE_RETRY_DELAY_SECONDS)
             await self._async_write(address, value)
-        except _DeviceBusyError:
-            raise
-        except AirfiApiClientConnectionError as exception:
-            _LOGGER.debug("Writing again in %s s: %s", WRITE_RETRY_DELAY_SECONDS, exception)
-        else:
-            return
-        await asyncio.sleep(WRITE_RETRY_DELAY_SECONDS)
-        await self._async_write(address, value)
 
     @contextlib.asynccontextmanager
     async def _async_connection(self) -> AsyncGenerator[AsyncModbusTcpClient]:
@@ -171,7 +175,7 @@ class AirfiApiClient:
             AirfiApiClientConnectionError: If another connection holds the address too long, or this one cannot open.
             AirfiApiClientNoResponseError: If the connection is lost before the exchange ends.
         """
-        lock = _device_lock_for(self._host, self._port)
+        lock = _lock_for(_DEVICE_LOCKS, self._host, self._port)
         try:
             async with asyncio.timeout(DEVICE_LOCK_TIMEOUT_SECONDS):
                 await lock.acquire()

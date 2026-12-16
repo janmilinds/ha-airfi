@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import AsyncGenerator, Awaitable, Callable
+import contextlib
 import socket
 import struct
 from types import SimpleNamespace
@@ -31,6 +32,7 @@ type Request = Callable[[AirfiApiClient], Awaitable[object]]
 def isolated_device_locks(monkeypatch: pytest.MonkeyPatch) -> None:
     """Give each test its own lock table, so a lock bound to an earlier test's event loop is never reused."""
     monkeypatch.setattr("custom_components.airfi_home.api.client._DEVICE_LOCKS", weakref.WeakValueDictionary())
+    monkeypatch.setattr("custom_components.airfi_home.api.client._WRITE_LOCKS", weakref.WeakValueDictionary())
 
 
 @pytest.fixture
@@ -341,6 +343,41 @@ async def test_another_request_can_use_the_unit_before_the_second_attempt(
 
 
 @pytest.mark.unit
+async def test_newer_write_waits_for_the_second_attempt_of_an_older_one(
+    unit: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A speed whose first attempt was lost cannot reach the unit after a stop made while it waited."""
+    monkeypatch.setattr("custom_components.airfi_home.api.client.WRITE_RETRY_DELAY_SECONDS", 0.05)
+    unit.connection.connect.side_effect = [False, True, True]
+    speed = asyncio.create_task(_client().async_write_holding_register(address=1, value=3))
+    await asyncio.sleep(0)
+
+    await _client().async_write_holding_register(address=1, value=0)
+    await speed
+
+    assert unit.connection.write_register.await_args_list == [call(1, 3, device_id=1), call(1, 0, device_id=1)]
+
+
+@pytest.mark.unit
+async def test_writes_to_different_addresses_do_not_wait_for_each_other(
+    unit: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A write waiting for its second attempt holds back writes to the same unit only."""
+    monkeypatch.setattr("custom_components.airfi_home.api.client.WRITE_RETRY_DELAY_SECONDS", 60)
+    unit.connection.connect.side_effect = [False, True]
+    waiting = asyncio.create_task(_client().async_write_holding_register(address=1, value=3))
+    await asyncio.sleep(0)
+
+    async with asyncio.timeout(1):
+        await _client("192.168.1.20").async_write_holding_register(address=1, value=0)
+
+    unit.connection.write_register.assert_awaited_once_with(1, 0, device_id=1)
+    waiting.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await waiting
+
+
+@pytest.mark.unit
 async def test_write_cancelled_before_its_second_attempt_is_not_sent(unit: SimpleNamespace) -> None:
     """A write given up while it waits for its second attempt is dropped."""
     unit.connection.connect.side_effect = [False, True]
@@ -440,18 +477,44 @@ async def test_request_held_up_too_long_by_another_connection_is_never_sent(
 ) -> None:
     """A write that cannot get its turn in time fails as unreachable, not as a wrong Modbus ID, and is not sent later."""
     monkeypatch.setattr("custom_components.airfi_home.api.client.DEVICE_LOCK_TIMEOUT_SECONDS", 0.01)
-    release = _blocking_unit(unit, [])
-    write = asyncio.create_task(_client().async_write_holding_register(address=12, value=1))
+    release = asyncio.Event()
+    read = unit.connection.read_input_registers.side_effect
+
+    async def _blocking_read(*args: object, **kwargs: object) -> MagicMock:
+        await release.wait()
+        return await read(*args, **kwargs)
+
+    unit.connection.read_input_registers = AsyncMock(side_effect=_blocking_read)
+    check = asyncio.create_task(_client().async_get_lookup_registers())
     await asyncio.sleep(0)
 
     with pytest.raises(AirfiApiClientConnectionError, match="held the device") as exc_info:
         async with asyncio.timeout(0.5):
             await _client().async_write_holding_register(address=12, value=2)
     release.set()
-    await write
+    await check
 
     assert not isinstance(exc_info.value, AirfiApiClientNoResponseError)
-    unit.connection.write_register.assert_awaited_once_with(12, 1, device_id=1)
+    unit.connection.write_register.assert_not_awaited()
+
+
+@pytest.mark.unit
+async def test_write_waits_for_an_earlier_write_longer_than_for_the_connection(
+    unit: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A stop queued behind a slow write is sent after it, however long that takes, instead of failing as unreachable."""
+    monkeypatch.setattr("custom_components.airfi_home.api.client.DEVICE_LOCK_TIMEOUT_SECONDS", 0.01)
+    calls: list[str] = []
+    release = _blocking_unit(unit, calls)
+    speed = asyncio.create_task(_client().async_write_holding_register(address=1, value=3))
+    await asyncio.sleep(0)
+    stop = asyncio.create_task(_client().async_write_holding_register(address=1, value=0))
+    await asyncio.sleep(0.05)
+
+    release.set()
+    await asyncio.gather(speed, stop)
+
+    assert unit.connection.write_register.await_args_list == [call(1, 3, device_id=1), call(1, 0, device_id=1)]
 
 
 # ---------------------------------------------------------------------------

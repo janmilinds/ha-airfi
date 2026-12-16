@@ -29,9 +29,14 @@ class AirfiDeviceData:
         return self.holding_register(HOLDING_REGISTER_FORCED_CONTROL) == FORCED_CONTROL_STOP
 
     @property
+    def stopped_by_speed(self) -> bool:
+        """Return whether the fans are stopped by speed 0, which any other speed releases."""
+        return self.holding_register(HOLDING_REGISTER_FAN_SPEED) == 0
+
+    @property
     def stopped_by_command(self) -> bool:
         """Return whether a Modbus write stopped the fans: speed 0 or the forced emergency stop."""
-        return self.forced_stop or self.holding_register(HOLDING_REGISTER_FAN_SPEED) == 0
+        return self.forced_stop or self.stopped_by_speed
 
     @property
     def map_version(self) -> MapVersion:

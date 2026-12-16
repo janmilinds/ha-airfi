@@ -260,6 +260,9 @@
     "button": {
       "reset_filter_reminder": {
         "name": "Återställ filterpåminnelsen"
+      },
+      "stop_ventilation": {
+        "name": "Stoppa ventilationen"
       }
     },
     "fan": {

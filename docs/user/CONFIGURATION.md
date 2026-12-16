@@ -51,7 +51,65 @@ The integration creates one device with the following entities:
 | --------------- | ------------------------------ | ---------------------------------------- |
 | **Ventilation** | Speed and at-home or away mode | 5 speeds (1–5); on = at home, off = away |
 
-The five speeds are the unit's own speed steps (1 = lowest, 5 = highest), shown as 20–100 %. The ventilation never stops: turning the fan off puts the unit in away mode, which runs it at the lowest speed. Turning it on returns the unit to at-home mode and the speed it had; setting a speed does the same.
+The five speeds are the unit's own speed steps (1 = lowest, 5 = highest), shown as 20–100 %. Turning the fan off never stops the ventilation: it puts the unit in away mode, which runs it at the lowest speed. Turning it on returns the unit to at-home mode and the speed it had; setting a speed does the same.
+
+While the fans are stopped by [Stop ventilation](#stop-ventilation), or by another system that sets the speed to 0, **Ventilation** is off. It still reads **Away**, but its icon is a crossed-out fan instead of the away icon. Turning it on then starts the fans at speed 3, and choosing a speed starts them at that speed. In automations, **Ventilation running** tells a stop from away mode.
+
+### Stop ventilation
+
+| Entity               | Type   | Category      | Description                           |
+| -------------------- | ------ | ------------- | ------------------------------------- |
+| **Stop ventilation** | button | configuration | Stops both fans (disabled by default) |
+
+The ventilation should run all the time, and no other control of the integration stops it. **Stop ventilation** is for the times when it has to stop: when a public hazard warning tells you to switch off ventilation, or while you service the unit. The button is disabled by default and is a configuration entity, so it stays off auto-generated dashboards and out of HomeKit Bridge and voice assistants. To use it, go to **Settings** > **Devices & services** > **Entities**, select **Stop ventilation**, select the settings icon (⚙) and turn on **Enable entity**.
+
+Pressing it sets the speed to 0, which stops both fans. They stay stopped until a speed is set again: turning **Ventilation** on starts them at speed 3, and choosing a speed starts them at that speed, also on the unit's own control panel. After 30 minutes Home Assistant shows the [Ventilation stopped](#ventilation-stopped) repair, which starts them too. While the fans are stopped, **Ventilation running** is off and the control panel card shows **Stopped**. The unit reports no fault for this stop, so **Emergency stop** and **E1** stay off. After a power cut, the unit starts either at the speed it was set to, which keeps the fans stopped, or at a fixed speed, depending on how it was wired when it was installed. **Ventilation running** shows which one happened.
+
+Home Assistant does not ask for confirmation when the button is pressed. To be asked first, add it to a dashboard as a button card whose tap action asks:
+
+```yaml
+type: button
+entity: button.airfi_model_60_l_stop_ventilation
+tap_action:
+  action: perform-action
+  perform_action: button.press
+  target:
+    entity_id: button.airfi_model_60_l_stop_ventilation
+  confirmation:
+    text: Stop the ventilation?
+```
+
+To stop the ventilation during a hazard warning and start it again when the warning ends:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: input_boolean.hazard_warning
+    to: "on"
+    id: warning
+  - trigger: state
+    entity_id: input_boolean.hazard_warning
+    to: "off"
+    id: all_clear
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: warning
+        sequence:
+          - action: button.press
+            target:
+              entity_id: button.airfi_model_60_l_stop_ventilation
+      - conditions:
+          - condition: trigger
+            id: all_clear
+        sequence:
+          - action: fan.turn_on
+            target:
+              entity_id: fan.airfi_model_60_l_ventilation
+```
+
+Replace `input_boolean.hazard_warning` with whatever tells you about the warning: a toggle helper you turn on yourself, or an entity of an integration that reports public warnings in your area. `fan.turn_on` starts the fans at speed 3; to start them at another speed, use `fan.set_percentage` instead, at 20 % per speed step.
 
 ### Controls
 
@@ -109,7 +167,7 @@ All sensors report `measurement` state class, making them suitable for long-term
 
 **Ventilation speed:** in away mode it shows 1, the speed the unit runs at. A boost leaves it at the selected speed; the fan output and rotation speed show the boost.
 
-**Output and rotation speed:** the output is the percentage the unit drives the fan at, which follows the fan settings of the current speed. The rotation speed is what the fan actually does. A fan that does not turn while its output is above 0 % points to a fault. While the fans are stopped, both show 0.
+**Output and rotation speed:** the output is the percentage the unit drives the fan at, which follows the fan settings of the current speed. The rotation speed is what the fan actually does. A fan that does not turn while its output is above 0 % points to a fault. While the fans are stopped, the output shows 0 %, and the rotation speed 0 or a few dozen rpm.
 
 **Which unit shows which fan sensor:** before register map 2.4, the unit reports no fan output, and before map 3.0 it reports 0 rpm while the fans run. The integration creates these sensors only on a map that fills them, so an older unit does not show values that look like a stopped fan. The **Modbus register version** diagnostic sensor shows the map.
 
@@ -150,7 +208,7 @@ Ventilation should run all the time. If a command has kept the fans stopped for 
 1. Go to **Settings** > **System** > **Repairs** and select the issue.
 2. Choose the speed, 1–5, and select **Submit**. This releases the stop and starts the fans. It also ends away mode.
 
-The issue closes by itself when the stop is released in another way. If the speed was set to 0, choosing a speed for **Ventilation** does that; the forced emergency stop has to be released by this repair or by the system that turned it on. If you keep the ventilation stopped on purpose, for example because of a public hazard warning, you can ignore the issue; it is shown again the next time the fans are left stopped.
+The issue closes by itself when the stop is released in another way. If the speed was set to 0, turning **Ventilation** on or choosing a speed for it does that; the forced emergency stop has to be released by this repair or by the system that turned it on. If you keep the ventilation stopped on purpose, for example because of a public hazard warning, you can ignore the issue; it is shown again the next time the fans are left stopped.
 
 The repair is not for a stop caused by a fault, the fire risk alarm, the freezing risk alarm or the hardwired stop input, which Home Assistant cannot release. **Ventilation running** and the sensors below show those.
 
@@ -340,16 +398,16 @@ When the **Fireplace function** and **Sauna function** switches are enabled, a n
 
 ### What the keys do
 
-| Key                         | What it does                                                                                                                       |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| **Speed up**, **Slow down** | Change the speed by one step. In away mode, either key returns the unit to at-home mode.                                           |
-| Speed 1–5                   | Sets that speed. The lit speed is the current one; none is lit in away mode.                                                       |
-| **Away**                    | Turns away mode on and off. Away mode runs the ventilation at the lowest speed; the card never stops it.                           |
-| Boost 30–120 min            | Starts a boost of that time. Selecting the lit time stops the boost.                                                               |
-| **Boost**                   | Moves to the next longer time: 30, 60, 90, 120 minutes, then off. The lit time is the remaining time, rounded up to the next step. |
-| Middle slots                | A switch is turned on or off; a sensor shows its value, and selecting it opens its details.                                        |
+| Key                         | What it does                                                                                                                                             |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Speed up**, **Slow down** | Change the speed by one step. In away mode, either key returns the unit to at-home mode; after a stop by speed 0, either key starts the fans at speed 3. |
+| Speed 1–5                   | Sets that speed. The lit speed is the current one; none is lit in away mode or while the fans are stopped.                                               |
+| **Away**                    | Turns away mode on and off. Away mode runs the ventilation at the lowest speed; the card never stops it. Dimmed while the fans are stopped.              |
+| Boost 30–120 min            | Starts a boost of that time. Selecting the lit time stops the boost.                                                                                     |
+| **Boost**                   | Moves to the next longer time: 30, 60, 90, 120 minutes, then off. The lit time is the remaining time, rounded up to the next step.                       |
+| Middle slots                | A switch is turned on or off; a sensor shows its value, and selecting it opens its details.                                                              |
 
-The boost keys are dimmed on a unit whose register map has no boost (older than 2.9). By default, the middle column shows the unit's name and status: the speed or away mode, the fireplace and sauna functions when on, and the remaining boost time. When the fans are stopped, the status is **Stopped**, and neither a speed nor **Away** is lit. While only one fan has a fault, the card still shows the speed or away mode the unit runs in.
+The boost keys are dimmed on a unit whose register map has no boost (older than 2.9). By default, the middle column shows the unit's name and status: the speed or away mode, the fireplace and sauna functions when on, and the remaining boost time. When the fans are stopped, the status is **Stopped**, neither a speed nor **Away** is lit, and **Away** is dimmed. The card tells a stop by speed 0 from away mode by **Ventilation speed**, or by **Ventilation running** unless only one fan has a fault. Without them, a stop by speed 0 shows as away mode, and selecting **Away** then starts the fans at speed 3. While only one fan has a fault, the card still shows the speed or away mode the unit runs in.
 
 ### Notices
 

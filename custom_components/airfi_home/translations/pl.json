@@ -260,6 +260,9 @@
     "button": {
       "reset_filter_reminder": {
         "name": "Zresetuj przypomnienie o wymianie filtrów"
+      },
+      "stop_ventilation": {
+        "name": "Zatrzymaj wentylację"
       }
     },
     "fan": {

@@ -6,7 +6,7 @@ This guide covers installation, setup, and first steps for the Airfi custom inte
 
 Airfi is a Home Assistant integration for **Airfi ventilation units** (heat recovery ventilators). It connects to the unit over **Modbus TCP** on your local network and provides, among other things:
 
-- **Ventilation control** — 5 speeds and at-home or away mode; the ventilation never stops
+- **Ventilation control** — 5 speeds and at-home or away mode; the ventilation never stops, except by a separate button for emergencies and servicing that is disabled by default
 - **Temperature and humidity sensors** — outdoor, extract, exhaust, and supply air, and relative humidity
 - **Supply air temperature setting**
 - **Timed boost** — 30 to 120 minutes (register map 2.9 or newer)
@@ -158,6 +158,7 @@ A device entry representing your Airfi ventilation unit with:
 | **Filter change due**                                           | `binary_sensor` | It is time to change the filters (diagnostic, enabled when the reminder is in use)      |
 | **Reset filter reminder**                                       | `button`        | Restarts the unit's count to the next reminder (enabled when the reminder is in use)    |
 | **Filter change interval**                                      | `select`        | How many times a year the unit reminds you: off, or 1–6 times                           |
+| **Stop ventilation**                                            | `button`        | Stops both fans for emergencies and servicing (disabled by default)                     |
 | **Supply air temperature setting**                              | `number`        | Target temperature of the supply air (°C)                                               |
 | **Boost timer**                                                 | `select`        | Starts a boost of 30–120 minutes; 0 stops it (register map 2.9 or newer)                |
 | **Boost ends**                                                  | `sensor`        | When the running boost ends (register map 2.9 or newer)                                 |

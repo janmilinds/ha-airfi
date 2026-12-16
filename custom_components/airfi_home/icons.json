@@ -101,6 +101,9 @@
     "button": {
       "reset_filter_reminder": {
         "default": "mdi:air-filter"
+      },
+      "stop_ventilation": {
+        "default": "mdi:fan-off"
       }
     },
     "fan": {

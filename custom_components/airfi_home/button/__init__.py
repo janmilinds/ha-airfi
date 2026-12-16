@@ -5,7 +5,8 @@ from typing import TYPE_CHECKING
 from custom_components.airfi_home.entity_utils.filter_reminder import async_add_filter_reminder_entities
 from homeassistant.const import Platform
 
-from .filter import ENTITY_DESCRIPTIONS, AirfiResetFilterReminderButton
+from .filter import ENTITY_DESCRIPTIONS as FILTER_DESCRIPTIONS, AirfiResetFilterReminderButton
+from .stop import ENTITY_DESCRIPTIONS as STOP_DESCRIPTIONS, AirfiStopVentilationButton
 
 if TYPE_CHECKING:
     from custom_components.airfi_home.data import AirfiConfigEntry
@@ -20,11 +21,13 @@ async def async_setup_entry(
     entry: AirfiConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up the button platform; every supported register map has the filter registers."""
+    """Set up the button platform; every supported register map has the filter and speed registers."""
+    coordinator = entry.runtime_data.coordinator
+    async_add_entities(AirfiStopVentilationButton(coordinator, description) for description in STOP_DESCRIPTIONS)
     async_add_filter_reminder_entities(
-        entry.runtime_data.coordinator,
+        coordinator,
         async_add_entities,
         Platform.BUTTON,
         AirfiResetFilterReminderButton,
-        ENTITY_DESCRIPTIONS,
+        FILTER_DESCRIPTIONS,
     )

@@ -35,6 +35,8 @@ startup, and browsers keep each URL for a month.
   unit's flags on; `state` is the state that needs attention when it is not `on`, and `text` the key in `strings.ts` of
   a text shown instead of the entity's name. A new diagnostic binary sensor needs an entry there; `tests/test_frontend.py` fails without one.
 - While the fans are stopped, the card shows neither away mode nor a speed as active, whatever the fan entity says.
+  It reads the stop from sensors, never from the fan's icon: without the speed sensor, and without the running sensor
+  or with a fault in one fan, a stop by speed 0 shows as away mode, which the user docs state.
 - What an entity already publishes — the fan's `percentage_step`, the boost select's `options` — the card reads from
   its state rather than repeating it.
 - The card type `airfi-home-panel-card`, its option names (`device`, `name`, `style`, `top`, `top_name`, `bottom`,
