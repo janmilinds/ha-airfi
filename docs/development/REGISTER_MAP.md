@@ -94,7 +94,7 @@ The integration does not support software 3.2.0.
 | `3x00047`      | AUX1 status                              | 0–1     |                |                                                                                                                                                             | 2.9   |
 | `3x00048`      | Status output valve control              | 0–100   | %              | 0 when the status output does not drive a valve                                                                                                             | 3.4   |
 | `3x00049`      | Bypass state                             | 0–1     |                | 0 winter, 1 summer or dynamic[^bypass]                                                                                                                      | 3.4   |
-| `3x00050`      | CO2                                      | 0–2000  | ppm            |                                                                                                                                                             | 3.4   |
+| `3x00050`      | CO2                                      | 0–2000  | ppm            | 0 when there is none[^co2]                                                                                                                                  | 3.4   |
 | `3x00051`–`52` | unknown                                  |         |                |                                                                                                                                                             | 3.6   |
 
 ## Holding registers (`4x`, read and write)
@@ -144,8 +144,8 @@ The integration does not support software 3.2.0.
 | `4x00057`      | Sauna mode                                      | 0–1       |                | 0 off, 1 on                                                                                             | 2.5   |
 | `4x00058`      | Pressure equalization / fireplace               | 0–1       |                | on for at most 1 h per on command; also reads 1 while AUX1 is active, except in motion detection mode   | 2.5   |
 | `4x00059`      | Control knob menu lock                          | 0–1       |                | 0 menu usable, 1 locked                                                                                 | 2.7   |
-| `4x00060`      | CO2 boost setpoint                              | 200–3000  | ppm            |                                                                                                         | 2.8   |
-| `4x00061`      | CO2 mode                                        | 0–1       |                | 0 off, 1 transmitter                                                                                    | 2.8   |
+| `4x00060`      | CO2 boost setpoint                              | 200–3000  | ppm            | default 900[^co2-boost]                                                                                 | 2.8   |
+| `4x00061`      | CO2 boost                                       | 0–1       |                | 0 off, 1 on[^co2-boost]                                                                                 | 2.8   |
 | `4x00062`      | Boost time                                      | 0–120     | min            | [^boost-time]                                                                                           | 2.8   |
 | `4x00063`      | Boost speed                                     | 0–100     | %              | default 30[^boost-speed]                                                                                | 2.8   |
 | `4x00064`      | Boost blocking                                  | 0–4       |                | 0 all allowed, 1 humidity blocked, 2 CO2 blocked, 3 both blocked, 4 all blocked                         | 2.9   |
@@ -200,6 +200,10 @@ and readings from a unit.
 [^defrost]: The defrost that starts when the frost protection pressure transmitter (E7) reads a pressure above the unit's defrost limit, and a forced defrost started from the Airfi app. During a defrost, `3x00049` can read 1 and stay 1 for about a minute after `3x00044` returns to 0. The software has a defrost phase with the bypass set to summer and the post-heater at full power in which `3x00044` reads 0, ending once the outdoor air is above −4 °C, or after 30 minutes; not yet seen on a unit. When the pressure-triggered defrost starts, the unit raises a fan running below a stored minimum to that minimum, which no register shows. Software 4.3.3.
 
 [^bypass]: The damper position the unit has set, not a measured one; its three positions (winter, summer, dynamic) read 0 for winter and 1 for both others. Software 4.3.3.
+
+[^co2]: The reading the unit's CO2 boost follows: a value written to `4x00067`, else the built-in sensor or multisensor. A CO2 transmitter on AUX3 or AUX4 shows only in `3x00033` or `3x00034`. Software 4.0.0 and 4.3.3.
+
+[^co2-boost]: `4x00061` = 1 turns on the CO2 boost, which raises both fans gradually while `3x00050` is above `4x00060`; it does nothing on a unit with no reading there. Both are stored; a value outside 200–3000 or 0–1 is refused with exception 3. A transmitter on AUX3 or AUX4 has its own boost with the setpoint `4x00006` or `4x00007`. The unit's control panel sets `4x00060` in steps of 100 ppm. Software 4.0.0 and 4.3.3.
 
 [^boost-time]: Writing a number of minutes starts a boost and the register counts down; 0 ends it. No input register shows a running boost.
 

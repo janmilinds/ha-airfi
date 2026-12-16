@@ -1,4 +1,4 @@
-"""Switch entities for Airfi special functions (sauna, fireplace, boosted cooling)."""
+"""Switch entities for Airfi special functions (sauna, fireplace, boosted cooling) and the CO2 boost."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -6,7 +6,12 @@ from typing import TYPE_CHECKING, Any
 
 from custom_components.airfi_home.entity import AirfiEntity
 from custom_components.airfi_home.entity_utils.registers import AirfiRegisterDescription, RegisterType, is_on
+from custom_components.airfi_home.utils.carbon_dioxide import (
+    HOLDING_REGISTER_CARBON_DIOXIDE_BOOST,
+    INPUT_REGISTER_CARBON_DIOXIDE,
+)
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
+from homeassistant.const import EntityCategory
 
 if TYPE_CHECKING:
     from custom_components.airfi_home.coordinator import AirfiDataUpdateCoordinator
@@ -39,6 +44,13 @@ ENTITY_DESCRIPTIONS: tuple[AirfiSwitchEntityDescription, ...] = (
         address=51,
         entity_registry_enabled_default=False,
     ),
+    AirfiSwitchEntityDescription(
+        key="carbon_dioxide_boost",
+        translation_key="carbon_dioxide_boost",
+        address=HOLDING_REGISTER_CARBON_DIOXIDE_BOOST,
+        needs_reading_of=INPUT_REGISTER_CARBON_DIOXIDE,
+        entity_category=EntityCategory.CONFIG,
+    ),
 )
 
 
@@ -46,7 +58,7 @@ class AirfiFunctionSwitch(SwitchEntity, AirfiEntity):
     """On/off switch backed by a single holding register (0/1).
 
     Each switch controls a special ventilation function (sauna, fireplace,
-    boosted cooling) via a dedicated Modbus holding register.
+    boosted cooling) or the CO2 boost via a dedicated Modbus holding register.
 
     Uses optimistic state updates: writes the expected value to HA immediately
     after the Modbus write succeeds, then requests a coordinator refresh to

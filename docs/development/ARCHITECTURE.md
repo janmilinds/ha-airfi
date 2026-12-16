@@ -59,7 +59,8 @@ custom_components/airfi_home/
 │   └── airfi-home-panel-card.js
 ├── number/                  # Number platform
 │   ├── __init__.py          # Platform setup
-│   ├── boost.py             # Boost increase setting entity
+│   ├── boost.py             # Boost increase setting
+│   ├── register.py          # Register-backed number entity, CO2 boost limit
 │   └── temperature.py       # Supply air temperature setting entity
 ├── select/                  # Select platform
 │   ├── __init__.py          # Platform setup
@@ -85,6 +86,7 @@ custom_components/airfi_home/
 └── utils/                   # Integration-wide utilities
     ├── __init__.py
     ├── boost.py             # Boost register addresses and durations
+    ├── carbon_dioxide.py    # CO2 reading and CO2 boost register addresses
     ├── discovery.py         # UDP multicast scan and long-lived listener
     ├── error_mapping.py     # Modbus error code mapping
     ├── fan.py               # Fan speed and home/away register addresses

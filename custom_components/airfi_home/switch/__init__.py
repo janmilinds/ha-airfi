@@ -2,6 +2,8 @@
 
 from typing import TYPE_CHECKING
 
+from custom_components.airfi_home.entity_utils.registers import descriptions_for_unit
+
 from .functions import ENTITY_DESCRIPTIONS as FUNCTION_DESCRIPTIONS, AirfiFunctionSwitch
 
 if TYPE_CHECKING:
@@ -24,6 +26,5 @@ async def async_setup_entry(
             coordinator=coordinator,
             entity_description=desc,
         )
-        for desc in FUNCTION_DESCRIPTIONS
-        if desc.is_read(coordinator.data)
+        for desc in descriptions_for_unit(FUNCTION_DESCRIPTIONS, coordinator.data)
     )

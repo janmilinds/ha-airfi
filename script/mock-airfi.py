@@ -60,6 +60,9 @@ Behaviour
 - --input-register fixes any other input register at a value; fixed bits of 3x32 add to the derived ones.
 - The filter reminder (4x34) accepts only 0, which resets it, and a filter change interval (4x08) over 6 is stored as 6.
   The unit's count to the next reminder is not simulated.
+- The CO2 boost limit (4x60) starts at 900 and accepts 200 to 3000; the CO2 boost (4x61) accepts 0 or 1.
+  The CO2 reading (3x50) exists from map 3.4 and reads 0, as on a unit without the sensor; give it a
+  reading with --modbus=3.4.0 --input-register=50=650. The CO2 boost itself is not simulated.
 - Announcements keep retrying after a send error (no route, VPN).
 - Stop with Ctrl+C.
 """
@@ -104,6 +107,13 @@ from custom_components.airfi_home.number.temperature import ENTITY_DESCRIPTIONS 
 from custom_components.airfi_home.sensor.register import ENTITY_DESCRIPTIONS as SENSOR_DESCRIPTIONS
 from custom_components.airfi_home.utils import version_tuple
 from custom_components.airfi_home.utils.boost import HOLDING_REGISTER_BOOST_SPEED, HOLDING_REGISTER_BOOST_TIME
+from custom_components.airfi_home.utils.carbon_dioxide import (
+    CARBON_DIOXIDE_BOOST_LIMIT_DEFAULT,
+    CARBON_DIOXIDE_BOOST_LIMIT_MAX,
+    CARBON_DIOXIDE_BOOST_LIMIT_MIN,
+    HOLDING_REGISTER_CARBON_DIOXIDE_BOOST,
+    HOLDING_REGISTER_CARBON_DIOXIDE_BOOST_LIMIT,
+)
 from custom_components.airfi_home.utils.discovery import get_model_name
 from custom_components.airfi_home.utils.fan import (
     FORCED_CONTROL_STOP,
@@ -159,6 +169,14 @@ HOLDING_REGISTER_TARGET_TEMPERATURE = next(
 DRIFT_INTERVAL_SECONDS = 5.0
 BOOST_TICK_SECONDS = 60.0
 DEFAULT_BOOST_SPEED = 50
+WRITABLE_VALUES = {
+    HOLDING_REGISTER_FILTER_REMINDER: range(1),
+    HOLDING_REGISTER_CARBON_DIOXIDE_BOOST_LIMIT: range(
+        CARBON_DIOXIDE_BOOST_LIMIT_MIN, CARBON_DIOXIDE_BOOST_LIMIT_MAX + 1
+    ),
+    HOLDING_REGISTER_CARBON_DIOXIDE_BOOST: range(2),
+}
+"""Holding registers that refuse a write outside these values with exception 3."""
 INPUT_REGISTER_EXHAUST_FAN_CONTROL = SENSOR_ADDRESSES["extract_fan_output"]
 INPUT_REGISTER_SUPPLY_FAN_CONTROL = SENSOR_ADDRESSES["supply_fan_output"]
 INPUT_REGISTER_SUPPLY_FAN_RPM = SENSOR_ADDRESSES["supply_fan_rotation_speed"]
@@ -306,12 +324,16 @@ def build_input_registers(*, firmware: MapVersion, map_version: MapVersion) -> l
 
 
 def build_holding_registers(*, map_version: MapVersion) -> list[int]:
-    """Build holding registers: speed 3, at home, supply air setpoint 20 °C, minimum temperature 15 °C, boost 50 %."""
+    """Build holding registers: speed 3, at home, supply air setpoint 20 °C, minimum temperature 15 °C, boost 50 %.
+
+    The CO2 boost limit is the one a new unit comes with.
+    """
     values = [0] * register_counts(map_version)[1]
     _set(values, HOLDING_REGISTER_FAN_SPEED, 3)
     _set(values, HOLDING_REGISTER_TARGET_TEMPERATURE, 200)
     _set(values, HOLDING_REGISTER_MINIMUM_TEMPERATURE, 15)
     _set(values, HOLDING_REGISTER_BOOST_SPEED, DEFAULT_BOOST_SPEED)
+    _set(values, HOLDING_REGISTER_CARBON_DIOXIDE_BOOST_LIMIT, CARBON_DIOXIDE_BOOST_LIMIT_DEFAULT)
     return values
 
 
@@ -389,10 +411,11 @@ class MockAirfiUnit:
 
         if function == WRITE_SINGLE_REGISTER:
             address, value = struct.unpack_from(">HH", data)
-            if address == HOLDING_REGISTER_FILTER_REMINDER and value != 0:
-                return _exception(transaction, unit_id, function, ILLEGAL_DATA_VALUE)
-            if not self._write(address, value):
+            if not 1 <= address <= len(self.holding_registers):
                 return _exception(transaction, unit_id, function, ILLEGAL_DATA_ADDRESS)
+            if address in WRITABLE_VALUES and value not in WRITABLE_VALUES[address]:
+                return _exception(transaction, unit_id, function, ILLEGAL_DATA_VALUE)
+            self._write(address, value)
             return _frame(transaction, unit_id, struct.pack(">BHH", function, address, value))
 
         return _exception(transaction, unit_id, function, ILLEGAL_FUNCTION)
@@ -408,9 +431,7 @@ class MockAirfiUnit:
             return None
         return registers[address - 1 : last]
 
-    def _write(self, address: int, value: int) -> bool:
-        if not 1 <= address <= len(self.holding_registers):
-            return False
+    def _write(self, address: int, value: int) -> None:
         if address == HOLDING_REGISTER_BOOST_TIME and value > 0:
             # The unit counts a new boost down by one minute at once, then once a minute.
             value -= 1
@@ -421,7 +442,6 @@ class MockAirfiUnit:
             self._switch_away(away=value == 1)
         self.holding_registers[address - 1] = value
         self._refresh_input_registers()
-        return True
 
     def _switch_away(self, *, away: bool) -> None:
         """Run speed 1 in away mode and put the previous speed back at home, as the unit does."""

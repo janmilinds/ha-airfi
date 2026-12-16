@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 from custom_components.airfi_home.const import CONF_MODEL_NAME
 from custom_components.airfi_home.entity_utils.filter_reminder import async_add_filter_reminder_entities
+from custom_components.airfi_home.entity_utils.registers import descriptions_for_unit
 from homeassistant.const import Platform
 
 from .alarms import ENTITY_DESCRIPTIONS as ALARM_DESCRIPTIONS
@@ -30,8 +31,8 @@ async def async_setup_entry(
     water_model = "Water" in entry.data.get(CONF_MODEL_NAME, "")
     async_add_entities(
         AirfiRegisterBinarySensor(coordinator=coordinator, entity_description=desc)
-        for desc in (*ALARM_DESCRIPTIONS, *STATUS_DESCRIPTIONS)
-        if desc.is_read(coordinator.data) and (water_model or not desc.water_models_only)
+        for desc in descriptions_for_unit((*ALARM_DESCRIPTIONS, *STATUS_DESCRIPTIONS), coordinator.data)
+        if water_model or not desc.water_models_only
     )
     async_add_entities(
         AirfiRunningBinarySensor(coordinator=coordinator, entity_description=desc) for desc in RUNNING_DESCRIPTIONS

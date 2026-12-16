@@ -2,6 +2,7 @@
 
 from typing import TYPE_CHECKING
 
+from custom_components.airfi_home.entity_utils.registers import descriptions_for_unit
 from homeassistant.components.sensor import SensorEntityDescription
 
 from .boost import ENTITY_DESCRIPTIONS as BOOST_DESCRIPTIONS, AirfiBoostEndSensor
@@ -35,8 +36,7 @@ async def async_setup_entry(
     )
     async_add_entities(
         AirfiRegisterSensor(coordinator=coordinator, entity_description=desc)
-        for desc in REGISTER_DESCRIPTIONS
-        if desc.is_read(coordinator.data)
+        for desc in descriptions_for_unit(REGISTER_DESCRIPTIONS, coordinator.data)
     )
     if coordinator.feature_manager.has_feature("boost"):
         async_add_entities(

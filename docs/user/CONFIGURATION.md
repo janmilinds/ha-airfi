@@ -288,6 +288,22 @@ A fan the unit sets to 0 % on purpose is not a fault: the 10 minutes count only 
 
 **Known limitation:** a unit on a register map older than 3.0 does not report how fast its fans turn. On such a unit, Home Assistant cannot see a fan that runs below its normal speed while the unit reports no fault.
 
+### Carbon dioxide
+
+Newer units can have a built-in carbon dioxide sensor or multisensor, and boost the ventilation when the air in the rooms has too much carbon dioxide. These entities need register map 3.4 or newer.
+
+| Entity                         | Type                           | Enabled         | Description                                                                                                 |
+| ------------------------------ | ------------------------------ | --------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Carbon dioxide**             | sensor, ppm                    | with the sensor | The carbon dioxide reading the unit's CO2 boost follows                                                     |
+| **Carbon dioxide boost**       | switch (setting)               | with the sensor | When on, the unit raises both fans while the reading is above the limit                                     |
+| **Carbon dioxide boost limit** | number, 200–3000 ppm (setting) | with the sensor | The reading above which the CO2 boost raises the fans; the unit's control panel sets it in steps of 100 ppm |
+
+**Enabled with the sensor:** a unit without the sensor reads 0. When the integration finds 0 at setup, it creates the three entities disabled, so a unit without the sensor does not show them; enable them in the entity settings if you fit a sensor later. An enabled **Carbon dioxide** sensor shows unknown while the unit reads 0.
+
+**Carbon dioxide boost:** the further the reading stays above the limit, the more the unit raises the fans, a little at a time; it lowers them again once the reading falls. With the switch off, the sensor still shows the reading. When another boost also runs, such as the humidity boost, the fans follow the one that raises them most. Both settings are stored in the unit and kept after a power cut.
+
+The sensor works in HomeKit Bridge as a carbon dioxide sensor; the two settings stay off auto-generated dashboards and out of HomeKit Bridge.
+
 ### Defrost and heat recovery bypass
 
 What the unit does with the air on its own. Both sensors are diagnostic: they show on the device page and work in automations and history, but stay off auto-generated dashboards and out of HomeKit Bridge.
@@ -669,10 +685,11 @@ The newest firmware version is read separately, once a day: see [Firmware update
 ## Known Limitations
 
 - **One unit at a time** — Multiple units are supported, but each unit is added separately.
-- **Not every unit setting** — The integration controls the speed, away mode, the supply air temperature setting, the fireplace, sauna and boosted cooling functions, and the boost. Other settings are made on the unit's own panel or interface.
+- **Not every unit setting** — The integration controls the speed, away mode, the supply air temperature setting, the fireplace, sauna and boosted cooling functions, the boost, and the CO2 boost and its limit. Other settings are made on the unit's own panel or interface.
 - **Boost at high fan settings** — A boost multiplies the fan speeds of the current speed step by the boost increase. If either fan would go above 100 %, the unit does not boost at all and the fans keep their speed. Whether that happens depends on the fan settings of the unit's speed steps: with a boost increase of 50 %, any step whose fan setting is above about 66 % is affected. If a boost seems to do nothing, lower the **Boost increase** or use a lower speed.
 - **A stopped fan on older units** — Before register map 3.0 the unit does not report how fast its fans turn. **Ventilation running** then turns off only for a stop, an alarm or a fan fault the unit itself reports.
 - **Defrost may not show all of it** — During part of an automatic defrost, only **Heat recovery bypass** may show it, and only on register map 3.4 or newer. See [Defrost and heat recovery bypass](#defrost-and-heat-recovery-bypass).
+- **A CO2 transmitter on AUX3 or AUX4** — A carbon dioxide transmitter wired to the unit's AUX3 or AUX4 input does not show in **Carbon dioxide**, and its boost does not follow **Carbon dioxide boost** or its limit; the unit controls it with its own settings.
 - **Firmware updates are shown, not installed** — The **Firmware** entity shows when a new version is available; installing it happens outside Home Assistant.
 - **Local network only** — Modbus TCP requires direct network access; remote access needs a VPN or similar solution.
 - **Static IP and discovery** — Home Assistant detects the first unit when it requests an IP address from your router, so a unit with a static IP address may not be listed under **Discovered**. Add it from **Add integration**; the search finds it without the IP address.

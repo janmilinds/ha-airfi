@@ -314,6 +314,9 @@
       "boost_increase": {
         "name": "Boost increase"
       },
+      "carbon_dioxide_boost_limit": {
+        "name": "Carbon dioxide boost limit"
+      },
       "supply_air_temperature_setting": {
         "name": "Supply air temperature"
       }
@@ -392,6 +395,9 @@
       },
       "boosted_cooling": {
         "name": "Boosted cooling"
+      },
+      "carbon_dioxide_boost": {
+        "name": "Carbon dioxide boost"
       }
     }
   },

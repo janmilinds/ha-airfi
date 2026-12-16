@@ -131,6 +131,9 @@
       "boost_increase": {
         "default": "mdi:fan-plus"
       },
+      "carbon_dioxide_boost_limit": {
+        "default": "mdi:molecule-co2"
+      },
       "supply_air_temperature_setting": {
         "default": "mdi:thermometer-chevron-down"
       }
@@ -235,6 +238,9 @@
       },
       "boosted_cooling": {
         "default": "mdi:snowflake-thermometer"
+      },
+      "carbon_dioxide_boost": {
+        "default": "mdi:molecule-co2"
       }
     }
   }

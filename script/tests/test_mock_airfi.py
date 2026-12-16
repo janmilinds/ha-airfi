@@ -542,6 +542,20 @@ def test_filter_reminder_accepts_only_a_reset() -> None:
     assert _values(unit.handle(_request(3, 34, 1))) == [0]
 
 
+@pytest.mark.parametrize(
+    ("address", "value", "stored"),
+    [(60, 199, 900), (60, 200, 200), (60, 3000, 3000), (60, 3001, 900), (61, 1, 1), (61, 2, 0)],
+)
+def test_carbon_dioxide_boost_refuses_values_outside_its_range(address: int, value: int, stored: int) -> None:
+    """4x60 takes 200 to 3000 ppm and 4x61 takes 0 or 1; other values answer with exception 3 and leave the register."""
+    unit = _unit(map_version=(3, 4, 0))
+
+    response = unit.handle(_request(6, address, value))
+
+    assert (response[7:] == bytes([0x86, 3])) is (stored != value)
+    assert _values(unit.handle(_request(3, address, 1))) == [stored]
+
+
 @pytest.mark.parametrize(("written", "stored"), [(0, 0), (6, 6), (7, 6)])
 def test_filter_interval_is_stored_as_six_at_most(written: int, stored: int) -> None:
     """An interval over 6 is accepted and stored as 6."""

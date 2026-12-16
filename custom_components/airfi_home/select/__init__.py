@@ -2,6 +2,8 @@
 
 from typing import TYPE_CHECKING
 
+from custom_components.airfi_home.entity_utils.registers import descriptions_for_unit
+
 from .boost import ENTITY_DESCRIPTIONS as BOOST_DESCRIPTIONS
 from .filter import ENTITY_DESCRIPTIONS as FILTER_DESCRIPTIONS
 from .register import AirfiRegisterSelect, AirfiSelectEntityDescription
@@ -25,12 +27,10 @@ async def async_setup_entry(
     coordinator = entry.runtime_data.coordinator
     async_add_entities(
         AirfiRegisterSelect(coordinator=coordinator, entity_description=desc)
-        for desc in FILTER_DESCRIPTIONS
-        if desc.is_read(coordinator.data)
+        for desc in descriptions_for_unit(FILTER_DESCRIPTIONS, coordinator.data)
     )
     if coordinator.feature_manager.has_feature("boost"):
         async_add_entities(
             AirfiRegisterSelect(coordinator=coordinator, entity_description=desc)
-            for desc in BOOST_DESCRIPTIONS
-            if desc.is_read(coordinator.data)
+            for desc in descriptions_for_unit(BOOST_DESCRIPTIONS, coordinator.data)
         )
