@@ -1,11 +1,12 @@
-"""Test how the ventilation monitor judges a fan from its rotation speed over time."""
+"""Test how the ventilation monitor judges a fan from its rotation speed over time, and why it stands."""
 
 import pytest
 
+from custom_components.airfi_home.const import UNEXPLAINED_STOP_ISSUE_SECONDS
+from custom_components.airfi_home.coordinator import ventilation
 from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
-from custom_components.airfi_home.coordinator.ventilation import FAN_STANDS_SECONDS, VentilationMonitor
+from custom_components.airfi_home.coordinator.ventilation import FAN_STANDS_SECONDS, StopCause, VentilationMonitor
 
-SUPPLY_RPM = 21
 RUNNING_RPM = 1500
 
 
@@ -16,15 +17,26 @@ def _data(
     map_version: int = 300,
     fan_fault: int = 0,
     fireplace: int = 0,
+    supply_output: int = 50,
+    extract_output: int = 50,
+    emergency_stop: int = 0,
+    fire_risk_alarm: int = 0,
+    freezing_risk: int = 0,
+    speed: int = 3,
 ) -> AirfiDeviceData:
     inputs = [0] * 47
     inputs[3 - 1] = map_version
-    inputs[15 - 1] = fireplace
-    inputs[19 - 1] = fan_fault
-    inputs[SUPPLY_RPM - 1] = supply_rpm
-    inputs[22 - 1] = extract_rpm
+    inputs[ventilation.INPUT_REGISTER_EXTRACT_FAN_OUTPUT - 1] = extract_output
+    inputs[ventilation.INPUT_REGISTER_SUPPLY_FAN_OUTPUT - 1] = supply_output
+    inputs[ventilation.INPUT_REGISTER_OVERPRESSURE - 1] = fireplace
+    inputs[ventilation.INPUT_REGISTER_EMERGENCY_STOP - 1] = emergency_stop
+    inputs[ventilation.INPUT_REGISTER_FREEZING_RISK - 1] = freezing_risk
+    inputs[ventilation.INPUT_REGISTER_FAN_FAULT - 1] = fan_fault
+    inputs[ventilation.INPUT_REGISTER_SUPPLY_FAN_ROTATION - 1] = supply_rpm
+    inputs[ventilation.INPUT_REGISTER_EXTRACT_FAN_ROTATION - 1] = extract_rpm
+    inputs[ventilation.INPUT_REGISTER_FIRE_RISK_ALARM - 1] = fire_risk_alarm
     holdings = [0] * 65
-    holdings[1 - 1] = 3
+    holdings[1 - 1] = speed
     return AirfiDeviceData("3.8.1", "3.0.0", holdings, inputs)
 
 
@@ -129,3 +141,241 @@ def test_supply_fan_still_stands_while_the_fireplace_function_is_on() -> None:
     results = [monitor.update(_data(0, fireplace=1), now) for now in range(0, FAN_STANDS_SECONDS + 10, 10)]
 
     assert results[-1] is False
+
+
+@pytest.mark.unit
+def test_driven_fan_that_stands_is_an_unexplained_stop_from_its_first_low_reading() -> None:
+    """A fan the unit drives that stands is a stop no command explains, timed from when it first read low."""
+    monitor = VentilationMonitor()
+    for now in range(0, FAN_STANDS_SECONDS, 10):
+        monitor.update(_data(0), now)
+        assert monitor.unexplained_stop is None
+
+    monitor.update(_data(0), FAN_STANDS_SECONDS)
+
+    assert monitor.unexplained_stop is StopCause.FAN_PROBLEM
+    assert monitor.unexplained_since == 0
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "data",
+    [_data(0, supply_output=0), _data(RUNNING_RPM, extract_rpm=0, fireplace=1)],
+    ids=["output_0_percent", "fireplace_function"],
+)
+def test_fan_the_unit_does_not_drive_is_no_unexplained_stop(data: AirfiDeviceData) -> None:
+    """A fan set to 0 %, or the extract fan during the fireplace function, may stand on purpose."""
+    monitor = VentilationMonitor()
+    for now in range(0, 3 * FAN_STANDS_SECONDS, 10):
+        monitor.update(data, now)
+
+    assert monitor.unexplained_stop is None
+    assert monitor.unexplained_since is None
+
+
+@pytest.mark.unit
+def test_low_readings_at_0_percent_do_not_count_once_the_unit_drives_the_fan() -> None:
+    """A fan that stood at 0 % gets its full two minutes once the unit drives it again."""
+    monitor = VentilationMonitor()
+    for now in range(0, 3 * FAN_STANDS_SECONDS, 10):
+        monitor.update(_data(0, supply_output=0), now)
+
+    monitor.update(_data(0), 3 * FAN_STANDS_SECONDS)
+
+    assert monitor.unexplained_stop is None
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("fire_risk_alarm", "cause"),
+    [(0, StopCause.STOP_CIRCUIT), (1, StopCause.FIRE_RISK_ALARM)],
+)
+def test_emergency_stop_without_a_command_names_its_cause_at_once(fire_risk_alarm: int, cause: StopCause) -> None:
+    """The unit's own stop counts from the first poll that shows it, and the fire risk alarm is told apart."""
+    monitor = VentilationMonitor()
+    monitor.update(_data(0, extract_rpm=0, emergency_stop=1, fire_risk_alarm=fire_risk_alarm), 50)
+
+    assert monitor.unexplained_stop is cause
+    assert monitor.unexplained_since == 50
+
+
+@pytest.mark.unit
+def test_fan_fault_that_comes_and_goes_keeps_the_time_from_the_first_low_reading() -> None:
+    """The unit clears E3 and E4 at the first reading over 50 rpm, so a crawling fan must not start the count again."""
+    monitor = VentilationMonitor()
+    causes = []
+    for index, now in enumerate(range(0, 10 * FAN_STANDS_SECONDS, 10)):
+        spike = index % 6 == 5
+        monitor.update(_data(60 if spike else 0, fan_fault=int(index >= 12 and not spike)), now)
+        causes.append(monitor.unexplained_stop)
+
+    assert StopCause.FAN_FAULT in causes
+    assert None not in causes[12:]
+    assert monitor.unexplained_since == 0
+
+
+@pytest.mark.unit
+def test_cause_follows_the_unit_and_keeps_the_start() -> None:
+    """A fan that stands and then gets a fault report keeps the time the stop began."""
+    monitor = VentilationMonitor()
+    for now in range(0, FAN_STANDS_SECONDS + 10, 10):
+        monitor.update(_data(0), now)
+    assert monitor.unexplained_stop is StopCause.FAN_PROBLEM
+
+    monitor.update(_data(0, fan_fault=1), FAN_STANDS_SECONDS + 10)
+
+    assert monitor.unexplained_stop is StopCause.FAN_FAULT
+    assert monitor.unexplained_since == 0
+
+
+@pytest.mark.unit
+def test_command_stop_takes_over_and_its_readings_do_not_count_after_it() -> None:
+    """A stop by a command is not unexplained, and the low readings it left do not count once the fans start."""
+    monitor = VentilationMonitor()
+    for now in range(0, FAN_STANDS_SECONDS + 10, 10):
+        monitor.update(_data(0), now)
+    for now in range(FAN_STANDS_SECONDS + 10, 4 * FAN_STANDS_SECONDS, 10):
+        monitor.update(_data(0, extract_rpm=0, emergency_stop=1, speed=0), now)
+        assert monitor.unexplained_stop is None
+
+    monitor.update(_data(0), 4 * FAN_STANDS_SECONDS)
+
+    assert monitor.unexplained_stop is None
+    assert monitor.unexplained_since is None
+
+
+@pytest.mark.unit
+def test_map_without_rotation_speeds_still_reports_the_flags() -> None:
+    """On a map before 3.0 only the unit's own flags show a stop no command explains."""
+    monitor = VentilationMonitor()
+    for now in range(0, 3 * FAN_STANDS_SECONDS, 10):
+        monitor.update(_data(0, map_version=290), now)
+    assert monitor.unexplained_stop is None
+
+    monitor.update(_data(0, map_version=290, fan_fault=1), 3 * FAN_STANDS_SECONDS)
+
+    assert monitor.unexplained_stop is StopCause.FAN_FAULT
+
+
+@pytest.mark.unit
+def test_unexplained_stop_ends_once_the_fans_turn() -> None:
+    """The stop ends when no flag is on and most readings are over the limit again."""
+    monitor = VentilationMonitor()
+    for now in range(0, FAN_STANDS_SECONDS + 10, 10):
+        monitor.update(_data(0), now)
+    for now in range(FAN_STANDS_SECONDS + 10, 4 * FAN_STANDS_SECONDS, 10):
+        monitor.update(_data(RUNNING_RPM), now)
+
+    assert monitor.unexplained_stop is None
+    assert monitor.unexplained_since is None
+
+
+def _freezing(monitor: VentilationMonitor, start: int, end: int, *, on: bool, emergency_stop: int = 0) -> None:
+    """Poll every 10 s from start to end, with the freeze protection on or off; its stop sets both outputs to 0 %."""
+    output = 0 if on else 50
+    rpm = 0 if on else RUNNING_RPM
+    for now in range(start, end, 10):
+        monitor.update(
+            _data(
+                rpm,
+                extract_rpm=rpm,
+                supply_output=output,
+                extract_output=output,
+                freezing_risk=int(on),
+                emergency_stop=emergency_stop,
+            ),
+            now,
+        )
+
+
+@pytest.mark.unit
+def test_short_freeze_protection_stop_ends_with_the_protection() -> None:
+    """A coil that warms up again in a few minutes leaves no stop behind once the fans run."""
+    monitor = VentilationMonitor()
+    _freezing(monitor, 0, 180, on=True)
+    assert monitor.unexplained_stop is StopCause.FREEZING_RISK
+    assert monitor.unexplained_since == 0
+
+    _freezing(monitor, 180, 190, on=False)
+
+    assert monitor.unexplained_stop is None
+
+
+@pytest.mark.unit
+def test_freeze_protection_that_trips_again_and_again_counts_as_one_stop() -> None:
+    """A coil that freezes each time the fans start is a stop from its first trip, and stays one while the fans run."""
+    monitor = VentilationMonitor()
+    for start in range(0, 2 * UNEXPLAINED_STOP_ISSUE_SECONDS, 420):
+        _freezing(monitor, start, start + 180, on=True)
+        _freezing(monitor, start + 180, start + 420, on=False)
+
+    assert monitor.unexplained_stop is StopCause.FREEZING_RISK
+    assert monitor.unexplained_since == 0
+
+    _freezing(monitor, 2 * UNEXPLAINED_STOP_ISSUE_SECONDS, 3 * UNEXPLAINED_STOP_ISSUE_SECONDS, on=False)
+
+    assert monitor.unexplained_stop is None
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("alarm", "cause"),
+    [("fire_risk_alarm", StopCause.FIRE_RISK_ALARM), ("freezing_risk", StopCause.FREEZING_RISK)],
+)
+def test_alarm_the_unit_holds_until_acknowledged_keeps_its_cause(alarm: str, cause: StopCause) -> None:
+    """With alarm acknowledgement on, the stop flag stays after the alarm ends, and the alarm is still the cause."""
+    monitor = VentilationMonitor()
+    monitor.update(_data(0, extract_rpm=0, emergency_stop=1, **{alarm: 1}), 0)
+
+    for now in range(10, 2 * UNEXPLAINED_STOP_ISSUE_SECONDS, 10):
+        monitor.update(_data(0, extract_rpm=0, supply_output=0, extract_output=0, emergency_stop=1), now)
+
+    assert monitor.unexplained_stop is cause
+    assert monitor.unexplained_since == 0
+
+
+@pytest.mark.unit
+def test_alarm_that_has_ended_does_not_name_a_later_stop() -> None:
+    """Once the stop flag drops, a later stop by the circuit is not put down to the earlier alarm."""
+    monitor = VentilationMonitor()
+    for now in range(0, FAN_STANDS_SECONDS + 10, 10):
+        monitor.update(_data(0), now)
+    monitor.update(_data(0, extract_rpm=0, emergency_stop=1, fire_risk_alarm=1), FAN_STANDS_SECONDS + 10)
+    monitor.update(_data(0), FAN_STANDS_SECONDS + 20)
+    assert monitor.unexplained_stop is StopCause.FAN_PROBLEM
+
+    monitor.update(_data(0, extract_rpm=0, emergency_stop=1), FAN_STANDS_SECONDS + 30)
+
+    assert monitor.unexplained_stop is StopCause.STOP_CIRCUIT
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("restored", "cause"),
+    [
+        ("fire_risk_alarm", StopCause.FIRE_RISK_ALARM),
+        ("freezing_risk", StopCause.FREEZING_RISK),
+        ("fan_fault", StopCause.STOP_CIRCUIT),
+        ("unknown", StopCause.STOP_CIRCUIT),
+    ],
+)
+def test_restored_alarm_names_a_held_stop(restored: str, cause: StopCause) -> None:
+    """An alarm named before a restart names the stop the unit still holds; any other cause is not taken over."""
+    monitor = VentilationMonitor()
+    monitor.restore_alarm(restored)
+
+    monitor.update(_data(0, extract_rpm=0, emergency_stop=1), 0)
+
+    assert monitor.unexplained_stop is cause
+
+
+@pytest.mark.unit
+def test_restored_alarm_is_forgotten_once_the_stop_flag_is_off() -> None:
+    """A restored alarm does not name a later stop once the unit has released the one it held."""
+    monitor = VentilationMonitor()
+    monitor.restore_alarm(StopCause.FIRE_RISK_ALARM)
+    monitor.update(_data(RUNNING_RPM), 0)
+
+    monitor.update(_data(0, extract_rpm=0, emergency_stop=1), 10)
+
+    assert monitor.unexplained_stop is StopCause.STOP_CIRCUIT

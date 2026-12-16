@@ -181,6 +181,26 @@
       "title": "{name} needs a software update",
       "description": "This integration does not support the device's software: firmware {firmware_version}, register map {map_version}. It needs register map 2.0 or newer, and firmware 3.2.0 does not work with it.\n\n1. Update the device's software as the support section of the [Airfi website]({airfi_url}) describes (**airfi.fi/en** > **Support** > **Software update**).\n2. Reload the integration: **Settings** > **Devices & services** > **Airfi** > ⋮ > **Reload**."
     },
+    "ventilation_fault_fan_fault": {
+      "title": "A fan of {name} has stopped",
+      "description": "{name} reports that its supply or extract fan has stopped (error E3 or E4). The fan has been stopped for more than 10 minutes.\n\n1. Check the error code on the unit's control panel: E3 is the supply fan, E4 the extract fan.\n2. Switch the unit off and on again.\n3. If the fan stops again, contact your installer: the fan, its wiring or its control may be faulty.\n\nThis issue closes by itself once both fans run again."
+    },
+    "ventilation_fault_fan_problem": {
+      "title": "A fan of {name} has a problem",
+      "description": "The supply or extract fan of {name} has run below its normal speed (under 100 rpm) for more than 10 minutes. The unit itself reports no fault. **Supply fan rotation speed** and **Extract fan rotation speed** show which fan it is.\n\n1. Check the unit's control panel for an error code.\n2. Switch the unit off and on again.\n3. If the problem comes back, contact your installer: the fan, its wiring or its control may be faulty.\n\nThis issue closes by itself once both fans run normally again."
+    },
+    "ventilation_fault_fire_risk_alarm": {
+      "title": "The fire risk alarm has stopped the ventilation of {name}",
+      "description": "{name} detected too high a temperature in its supply or extract air and stopped the fans because of the fire risk. The fans have been stopped for more than 10 minutes.\n\n1. Make sure there is no fire. If there is, leave the building and call the emergency number.\n2. The fans start again by themselves once the air has cooled. The alarm may still need a separate reset.\n3. If the fans do not start, switch the unit off and on again. Contact your installer if needed.\n\nThis issue closes by itself once both fans run again."
+    },
+    "ventilation_fault_freezing_risk": {
+      "title": "The freeze protection has stopped the ventilation of {name}",
+      "description": "The fans of {name} have been stopped because the water coil is at risk of freezing. They have been stopped, or stopped again and again, for more than 10 minutes.\n\n1. Check that hot water reaches the water coil: the heating is on and its circulation pump runs.\n2. The fans start again by themselves once the coil has warmed up. The alarm may still need a separate reset.\n3. If the fans do not start, or keep stopping, contact your installer.\n\nThis issue closes by itself once the fans have run for 10 minutes without a stop."
+    },
+    "ventilation_fault_stop_circuit": {
+      "title": "The emergency stop circuit has stopped the ventilation of {name}",
+      "description": "The emergency stop circuit of {name} has stopped the fans, and they have been stopped for more than 10 minutes. A fire damper, a condensate pump alarm or building automation, for example, can be wired to the circuit. Home Assistant cannot start the fans in this case.\n\n1. Find out which device or system wired to the circuit stopped the ventilation, and why. The unit's control panel may show an error code.\n2. The fans start again by themselves once the stop has cleared. The stop may still need a separate reset.\n3. If the fans do not start, switch the unit off and on again. Contact your installer if needed.\n\nThis issue closes by itself once both fans run again."
+    },
     "ventilation_stopped": {
       "title": "The ventilation of {name} is stopped",
       "fix_flow": {
@@ -190,7 +210,7 @@
         "step": {
           "init": {
             "title": "Start the ventilation?",
-            "description": "The fans of {name} have been stopped for more than 30 minutes. They stopped because of a command, from Home Assistant or another system, and not because of a fault.\n\nVentilation should run all the time. Choose the speed to start the fans at. This also ends away mode.\n\nIf the ventilation is stopped on purpose, for example because of a public hazard warning, close this window and come back when it is safe to ventilate.",
+            "description": "The fans of {name} have been stopped for more than 30 minutes. They were stopped by a command from Home Assistant or another system, not by a fault.\n\nVentilation should run all the time. Choose the speed to start the fans at. This also ends away mode.\n\nIf the ventilation is stopped on purpose, for example because of a public hazard warning, close this window and come back when it is safe to ventilate.",
             "data": {
               "speed": "Speed"
             },

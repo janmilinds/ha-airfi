@@ -181,6 +181,26 @@
       "title": "{name} tarvitsee ohjelmistopäivityksen",
       "description": "Tämä integraatio ei tue laitteen ohjelmistoa: laiteohjelmisto {firmware_version}, rekisterikartta {map_version}. Integraatio tarvitsee rekisterikartan 2.0 tai uudemman, eikä laiteohjelmisto 3.2.0 toimi sen kanssa.\n\n1. Päivitä laitteen ohjelmisto [Airfi-sivuston]({airfi_url}) tukiosion ohjeiden mukaan (**airfi.fi** > **Tuki** > **Ohjelmistopäivitys**).\n2. Lataa integraatio uudelleen: **Asetukset** > **Laitteet & palvelut** > **Airfi** > ⋮ > **Lataa uudelleen**."
     },
+    "ventilation_fault_fan_fault": {
+      "title": "Laitteen {name} puhallin on pysähtynyt",
+      "description": "Laite {name} ilmoittaa, että sen tulo- tai poistopuhallin on pysähtynyt (vika E3 tai E4). Puhallin on ollut pysähdyksissä yli 10 minuuttia.\n\n1. Katso vikakoodi laitteen ohjauspaneelista: E3 on tulopuhallin, E4 poistopuhallin.\n2. Sammuta laite ja käynnistä se uudelleen.\n3. Jos puhallin pysähtyy uudelleen, ota yhteyttä asentajaan: puhallin, sen johdotus tai ohjaus voi olla viallinen.\n\nTämä ilmoitus poistuu itsestään, kun molemmat puhaltimet pyörivät taas."
+    },
+    "ventilation_fault_fan_problem": {
+      "title": "Laitteen {name} puhaltimessa on ongelma",
+      "description": "Laitteen {name} tulo- tai poistopuhallin on käynyt yli 10 minuuttia alle normaalin käyntinopeuden (alle 100 kierrosta minuutissa). Laite ei itse ilmoita vikaa. **Tulopuhaltimen kierrosnopeus** ja **Poistopuhaltimen kierrosnopeus** näyttävät, kumpi puhallin on kyseessä.\n\n1. Katso, näkyykö laitteen ohjauspaneelissa vikakoodi.\n2. Sammuta laite ja käynnistä se uudelleen.\n3. Jos ongelma toistuu, ota yhteyttä asentajaan: puhallin, sen johdotus tai ohjaus voi olla viallinen.\n\nTämä ilmoitus poistuu itsestään, kun molemmat puhaltimet pyörivät taas normaalisti."
+    },
+    "ventilation_fault_fire_risk_alarm": {
+      "title": "Palovaarahälytys on pysäyttänyt laitteen {name} ilmanvaihdon",
+      "description": "Laite {name} havaitsi tulo- tai poistoilmassa liian korkean lämpötilan ja pysäytti puhaltimet palovaaran vuoksi. Puhaltimet ovat olleet pysähdyksissä yli 10 minuuttia.\n\n1. Varmista, ettei rakennuksessa ole tulipaloa. Jos on, poistu rakennuksesta ja soita hätänumeroon.\n2. Puhaltimet käynnistyvät itsestään, kun ilma on jäähtynyt. Hälytys voi kuitenkin vaatia erillisen kuittauksen.\n3. Jos puhaltimet eivät käynnisty, sammuta laite ja käynnistä se uudelleen. Ota tarvittaessa yhteyttä asentajaan.\n\nTämä ilmoitus poistuu itsestään, kun molemmat puhaltimet pyörivät taas."
+    },
+    "ventilation_fault_freezing_risk": {
+      "title": "Jäätymissuoja on pysäyttänyt laitteen {name} ilmanvaihdon",
+      "description": "Laitteen {name} puhaltimet on pysäytetty vesipatterin jäätymisriskin vuoksi. Ne ovat olleet pysähdyksissä tai pysähtyneet toistuvasti yli 10 minuutin ajan.\n\n1. Tarkista, että vesipatteriin tulee lämmintä vettä: lämmitys on päällä ja kiertovesipumppu käy.\n2. Puhaltimet käynnistyvät itsestään, kun patteri on lämmennyt. Hälytys voi kuitenkin vaatia erillisen kuittauksen.\n3. Jos puhaltimet eivät käynnisty tai pysähtyvät yhä uudelleen, ota yhteyttä asentajaan.\n\nTämä ilmoitus poistuu itsestään, kun puhaltimet ovat käyneet 10 minuuttia keskeytyksettä."
+    },
+    "ventilation_fault_stop_circuit": {
+      "title": "Hätäpysäytyspiiri on pysäyttänyt laitteen {name} ilmanvaihdon",
+      "description": "Laitteen {name} hätäpysäytyspiiri on pysäyttänyt puhaltimet, ja ne ovat olleet pysähdyksissä yli 10 minuuttia. Piiriin voidaan kytkeä esimerkiksi palopelti, kondenssipumpun hälytys tai kiinteistöautomaatio. Home Assistant ei voi käynnistää puhaltimia tässä tilanteessa.\n\n1. Selvitä, mikä piiriin kytketty laite tai järjestelmä pysäytti ilmanvaihdon ja miksi. Laitteen ohjauspaneelissa voi näkyä vikakoodi.\n2. Puhaltimet käynnistyvät itsestään, kun pysäytys poistuu. Pysäytys voi kuitenkin vaatia erillisen kuittauksen.\n3. Jos puhaltimet eivät käynnisty, sammuta laite ja käynnistä se uudelleen. Ota tarvittaessa yhteyttä asentajaan.\n\nTämä ilmoitus poistuu itsestään, kun molemmat puhaltimet pyörivät taas."
+    },
     "ventilation_stopped": {
       "title": "Laitteen {name} ilmanvaihto on pysäytetty",
       "fix_flow": {
@@ -190,7 +210,7 @@
         "step": {
           "init": {
             "title": "Käynnistetäänkö ilmanvaihto?",
-            "description": "Laitteen {name} puhaltimet ovat olleet pysäytettyinä yli 30 minuuttia. Ne pysähtyivät Home Assistantista tai muusta järjestelmästä annettuun komentoon, eivät vikaan.\n\nIlmanvaihdon pitäisi olla aina käynnissä. Valitse nopeus, jolla puhaltimet käynnistetään. Samalla poissa-tila päättyy.\n\nJos ilmanvaihto on pysäytetty tarkoituksella, esimerkiksi vaaratiedotteen vuoksi, sulje tämä ikkuna ja palaa tänne, kun ilmanvaihdon voi turvallisesti käynnistää.",
+            "description": "Laitteen {name} puhaltimet ovat olleet pysäytettyinä yli 30 minuuttia. Ne on pysäytetty komennolla Home Assistantista tai muusta järjestelmästä, eikä kyse ole viasta.\n\nIlmanvaihdon pitäisi olla aina käynnissä. Valitse nopeus, jolla puhaltimet käynnistetään. Samalla poissa-tila päättyy.\n\nJos ilmanvaihto on pysäytetty tarkoituksella, esimerkiksi vaaratiedotteen vuoksi, sulje tämä ikkuna ja palaa tänne, kun ilmanvaihdon voi turvallisesti käynnistää.",
             "data": {
               "speed": "Nopeus"
             },

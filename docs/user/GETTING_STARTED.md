@@ -289,6 +289,10 @@ If the unit is unreachable for more than 10 minutes, a **repair issue** is creat
 
 If a command has kept the fans stopped for more than 30 minutes, a **repair issue** is created. Select **Fix**, choose a speed and select **Submit** to start the fans. See [Ventilation stopped](./CONFIGURATION.md#ventilation-stopped).
 
+### Ventilation Stopped Unexpectedly
+
+If a fan has stopped or run below its normal speed for more than 10 minutes and no command stopped it, a **repair issue** names the cause: the fire risk alarm, the water coil freeze protection, the unit's emergency stop circuit, a fan fault, or a fan that runs below its normal speed although the unit reports no fault. Home Assistant cannot restart the fans in these cases; the issue tells you what to check, and closes by itself once both fans run again. See [Ventilation stopped unexpectedly](./CONFIGURATION.md#ventilation-stopped-unexpectedly).
+
 ### A unit is not listed under Discovered
 
 - A unit with a static IP address does not request an address from your router, so Home Assistant may not detect it. Add it from **Add integration**.

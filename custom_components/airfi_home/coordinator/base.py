@@ -7,7 +7,8 @@ and error handling.
 
 A unit that stays unreachable for RECOVERY_ISSUE_SECONDS raises a repairs issue,
 which the first successful poll resolves. Fans stopped by a command for STOPPED_ISSUE_SECONDS
-raise another, which the first poll without the stop resolves.
+raise another, which the first poll without the stop resolves. A fan that stands for UNEXPLAINED_STOP_ISSUE_SECONDS
+with no command to explain it raises a third, which names the cause and closes once the fans turn or a command stops them.
 
 For more information on coordinators:
 https://developers.home-assistant.io/docs/integration_fetching_data#coordinated-single-api-poll-for-data-for-all-entities
@@ -23,11 +24,14 @@ from custom_components.airfi_home.const import (
     DOMAIN,
     ISSUE_DEVICE_UNREACHABLE,
     ISSUE_UNSUPPORTED_FIRMWARE,
+    ISSUE_VENTILATION_FAULT,
     ISSUE_VENTILATION_STOPPED,
     LOGGER,
     POLL_RETRY_SECONDS,
     RECOVERY_ISSUE_SECONDS,
     STOPPED_ISSUE_SECONDS,
+    UNEXPLAINED_STOP_ISSUE_SECONDS,
+    VENTILATION_FAULT_DOCS_URL,
 )
 from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData, parse_device_data
 from custom_components.airfi_home.coordinator.error_handling import log_connection_failure, log_modbus_failure
@@ -78,6 +82,9 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         self._issue_raised: bool = False
         self._next_poll_moved: bool = False
         self._ventilation = VentilationMonitor()
+        fault_issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self._ventilation_fault_issue_id)
+        if fault_issue is not None and fault_issue.translation_key is not None:
+            self._ventilation.restore_alarm(fault_issue.translation_key.removeprefix(f"{ISSUE_VENTILATION_FAULT}_"))
 
     @property
     def _device_unreachable_issue_id(self) -> str:
@@ -88,6 +95,11 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
     def _unsupported_firmware_issue_id(self) -> str:
         """Return the issue ID for unsupported-firmware repairs for this entry."""
         return f"{ISSUE_UNSUPPORTED_FIRMWARE}_{self.config_entry.entry_id}"
+
+    @property
+    def _ventilation_fault_issue_id(self) -> str:
+        """Return the issue ID for the repairs about fans that stand with no command to explain it."""
+        return f"{ISSUE_VENTILATION_FAULT}_{self.config_entry.entry_id}"
 
     @property
     def _ventilation_stopped_issue_id(self) -> str:
@@ -238,26 +250,64 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
             ir.async_delete_issue(self.hass, DOMAIN, self._device_unreachable_issue_id)
 
     def _follow_ventilation(self, data: AirfiDeviceData) -> AirfiDeviceData:
-        """Add whether the fans run to the poll's data, and raise or resolve the issue about a stop by a command."""
+        """Add whether the fans run to the poll's data, and raise or resolve the issues about a stop."""
         now = asyncio.get_running_loop().time()
         running = self._ventilation.update(data, now)
-        stopped_since = self._ventilation.stopped_since
-        if stopped_since is None:
+        self._follow_stop_issue(
+            self._ventilation_stopped_issue_id,
+            self._ventilation.stopped_since,
+            STOPPED_ISSUE_SECONDS,
+            now,
+            translation_key=ISSUE_VENTILATION_STOPPED,
+            is_fixable=True,
+        )
+        cause = self._ventilation.unexplained_stop
+        self._follow_stop_issue(
+            self._ventilation_fault_issue_id,
+            None if cause is None else self._ventilation.unexplained_since,
+            UNEXPLAINED_STOP_ISSUE_SECONDS,
+            now,
+            translation_key=f"{ISSUE_VENTILATION_FAULT}_{cause}",
+            is_fixable=False,
+            is_persistent=True,
+            learn_more_url=VENTILATION_FAULT_DOCS_URL,
+        )
+        return replace(data, ventilation_running=running)
+
+    def _follow_stop_issue(
+        self,
+        issue_id: str,
+        since: float | None,
+        delay: float,
+        now: float,
+        *,
+        translation_key: str,
+        is_fixable: bool,
+        is_persistent: bool = False,
+        learn_more_url: str | None = None,
+    ) -> None:
+        """Raise the issue once the stop has lasted for the delay, and resolve it while there is no stop."""
+        if since is None:
             # Not only an issue this coordinator raised: the one from before a reload is open too.
-            ir.async_delete_issue(self.hass, DOMAIN, self._ventilation_stopped_issue_id)
-        elif now - stopped_since >= STOPPED_ISSUE_SECONDS:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+        elif now - since >= delay:
+            issue = ir.async_get(self.hass).async_get_issue(DOMAIN, issue_id)
+            if issue is not None and issue.active and issue.translation_key != translation_key:
+                # Updating an issue keeps its dismissal, which would hide a new cause the user has not seen.
+                ir.async_delete_issue(self.hass, DOMAIN, issue_id)
             ir.async_create_issue(
                 self.hass,
                 DOMAIN,
-                self._ventilation_stopped_issue_id,
+                issue_id,
                 config_entry_id=self.config_entry.entry_id,
                 data={"entry_id": self.config_entry.entry_id},
-                is_fixable=True,
+                is_fixable=is_fixable,
+                is_persistent=is_persistent,
+                learn_more_url=learn_more_url,
                 severity=ir.IssueSeverity.ERROR,
-                translation_key=ISSUE_VENTILATION_STOPPED,
+                translation_key=translation_key,
                 translation_placeholders={"name": self.config_entry.title},
             )
-        return replace(data, ventilation_running=running)
 
     def _raise_unsupported_firmware_issue(
         self, firmware_version: str | None = None, modbus_register_version: str | None = None

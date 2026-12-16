@@ -181,6 +181,26 @@
       "title": "{name} behöver en programvaruuppdatering",
       "description": "Den här integrationen stöder inte enhetens programvara: firmware {firmware_version}, registerkarta {map_version}. Den kräver registerkarta 2.0 eller nyare, och firmware 3.2.0 fungerar inte med den.\n\n1. Uppdatera enhetens programvara enligt supportavsnittet på [Airfis webbplats]({airfi_url}) (**airfi.fi/sv** > **Stöd** > **Programuppdatering**).\n2. Ladda om integrationen: **Inställningar** > **Enheter och tjänster** > **Airfi** > ⋮ > **Ladda om**."
     },
+    "ventilation_fault_fan_fault": {
+      "title": "En fläkt i {name} har stannat",
+      "description": "{name} rapporterar att tilluftsfläkten eller frånluftsfläkten har stannat (fel E3 eller E4). Fläkten har stått stilla i mer än 10 minuter.\n\n1. Kontrollera felkoden på enhetens kontrollpanel: E3 är tilluftsfläkten, E4 frånluftsfläkten.\n2. Stäng av enheten och slå på den igen.\n3. Om fläkten stannar igen, kontakta din installatör: fläkten, dess kablage eller dess styrning kan vara trasig.\n\nDet här ärendet stängs av sig självt när båda fläktarna går igen."
+    },
+    "ventilation_fault_fan_problem": {
+      "title": "En fläkt i {name} har ett problem",
+      "description": "Tilluftsfläkten eller frånluftsfläkten i {name} har gått under sitt normala varvtal (under 100 varv per minut) i mer än 10 minuter. Enheten rapporterar inget fel själv. **Tilluftsfläktens varvtal** och **Frånluftsfläktens varvtal** visar vilken fläkt det gäller.\n\n1. Kontrollera om enhetens kontrollpanel visar en felkod.\n2. Stäng av enheten och slå på den igen.\n3. Om problemet kommer tillbaka, kontakta din installatör: fläkten, dess kablage eller dess styrning kan vara trasig.\n\nDet här ärendet stängs av sig självt när båda fläktarna går normalt igen."
+    },
+    "ventilation_fault_fire_risk_alarm": {
+      "title": "Brandrisklarmet har stoppat ventilationen i {name}",
+      "description": "{name} upptäckte för hög temperatur i tilluften eller frånluften och stoppade fläktarna på grund av brandrisk. Fläktarna har stått stilla i mer än 10 minuter.\n\n1. Kontrollera att det inte brinner. Om det gör det, lämna byggnaden och ring nödnumret.\n2. Fläktarna startar av sig själva när luften har svalnat. Larmet kan ändå behöva återställas separat.\n3. Om fläktarna inte startar, stäng av enheten och slå på den igen. Kontakta din installatör vid behov.\n\nDet här ärendet stängs av sig självt när båda fläktarna går igen."
+    },
+    "ventilation_fault_freezing_risk": {
+      "title": "Frostvakten har stoppat ventilationen i {name}",
+      "description": "Fläktarna i {name} har stoppats eftersom vattenbatteriet riskerar att frysa. De har stått stilla, eller stoppats gång på gång, i mer än 10 minuter.\n\n1. Kontrollera att varmt vatten når vattenbatteriet: värmen är på och cirkulationspumpen går.\n2. Fläktarna startar av sig själva när batteriet har värmts upp. Larmet kan ändå behöva återställas separat.\n3. Om fläktarna inte startar eller fortsätter att stanna, kontakta din installatör.\n\nDet här ärendet stängs av sig självt när fläktarna har gått i 10 minuter utan avbrott."
+    },
+    "ventilation_fault_stop_circuit": {
+      "title": "Nödstoppskretsen har stoppat ventilationen i {name}",
+      "description": "Nödstoppskretsen i {name} har stoppat fläktarna, och de har stått stilla i mer än 10 minuter. Till kretsen kan till exempel ett brandspjäll, ett larm från en kondensvattenpump eller fastighetsautomation anslutas. Home Assistant kan inte starta fläktarna i det här läget.\n\n1. Ta reda på vilken apparat eller vilket system i kretsen som stoppade ventilationen, och varför. Enhetens kontrollpanel kan visa en felkod.\n2. Fläktarna startar av sig själva när stoppet har upphört. Stoppet kan ändå behöva återställas separat.\n3. Om fläktarna inte startar, stäng av enheten och slå på den igen. Kontakta din installatör vid behov.\n\nDet här ärendet stängs av sig självt när båda fläktarna går igen."
+    },
     "ventilation_stopped": {
       "title": "Ventilationen i {name} är stoppad",
       "fix_flow": {

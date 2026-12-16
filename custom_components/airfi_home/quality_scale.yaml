@@ -152,8 +152,10 @@ rules:
     status: done
     comment: >
       An unreachable unit raises a fixable issue whose flow asks for the new address; fans a command has kept stopped
-      raise one whose flow starts them; unsupported software raises one that says what to update. All are linked to the
-      entry and deleted once the unit responds, the stop is released or the software is supported, a reload included.
+      raise one whose flow starts them; fans that stand with no command to explain it raise one that names the cause
+      and says what to check; unsupported software raises one that says what to update. All are linked to the entry and
+      deleted once the unit responds, the stop is released, the fans turn or the software is supported, a reload
+      included.
   stale-devices:
     status: exempt
     comment: Each config entry is one unit; its device goes with the entry.

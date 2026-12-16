@@ -25,7 +25,7 @@ entities that are ready for Apple Home and voice assistants.
 - **Automatic discovery and address updates.** Home Assistant lists Airfi units on your network under **Discovered** automatically, and setup can also search the network, so you do not need to look up an IP address. If a unit later gets a new IP address, the integration picks it up from the unit's next network announcement and keeps working.
 - **Local control.** Home Assistant reads and controls the unit over your local network using Modbus TCP. No cloud account and no internet connection are needed. The only thing read from the internet is the number of the newest firmware version, once a day, and you can [turn that off](docs/user/CONFIGURATION.md#firmware-updates).
 
-Also included: guided repairs when the unit stays unreachable or its fans stay stopped, a warning for unsupported firmware, switches only for the functions your unit's firmware offers, diagnostics with the host and serial number removed, and translations in English, Finnish, Swedish and Polish.
+Also included: guided repairs when the unit stays unreachable or its fans stay stopped, a notice when a fan stops without a command, a warning for unsupported firmware, switches only for the functions your unit's firmware offers, diagnostics with the host and serial number removed, and translations in English, Finnish, Swedish and Polish.
 
 ## Features
 
@@ -200,9 +200,9 @@ See [Ventilation running](docs/user/CONFIGURATION.md#ventilation-running) for al
 
 ### Faults and alarms (diagnostic)
 
-- Fan fault: a fan does not turn although the unit drives it
-- Emergency stop: the unit has stopped its fans by a Modbus command, its hardwired stop input or the fire risk alarm
-- Fire risk alarm: the supply or extract air is hotter than the unit's fire alarm limit
+- Fan fault: the unit reports that a fan has stopped
+- Emergency stop: the unit has stopped its fans by a Modbus command, its emergency stop circuit or the fire risk alarm
+- Fire risk alarm: the unit has detected too high a temperature in the supply or extract air
 - Freezing risk alarm (water coil models only): the water coil is at risk of freezing
 - Error codes E0–E8 and E10, one sensor each: the codes the unit's control panel shows; E5 (water coil) on water coil models only
 
@@ -285,6 +285,8 @@ The connection is tested before the address is saved, and an address that belong
 After the fix, the integration is reloaded.
 
 **The ventilation is stopped:** if a command has kept the fans stopped for more than 30 minutes, the repair starts them again at the speed you choose. See [Ventilation stopped](docs/user/CONFIGURATION.md#ventilation-stopped).
+
+**The ventilation has stopped unexpectedly:** if a fan has stopped or run below its normal speed for more than 10 minutes and no command stopped it, Home Assistant shows an issue that names the cause (fire risk alarm, freeze protection, emergency stop circuit, fan fault, or a fan that runs below its normal speed with no fault reported) and what to check. See [Ventilation stopped unexpectedly](docs/user/CONFIGURATION.md#ventilation-stopped-unexpectedly).
 
 ## Troubleshooting
 
