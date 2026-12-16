@@ -24,6 +24,8 @@ Airfi is a Home Assistant integration for **Airfi ventilation units** (heat reco
 > moved the integration to a new domain, so a 1.x install has to be set up again later. Update Home Assistant first and
 > install the current version instead.
 
+In an apartment building, the ventilation unit may belong to the housing company, or the housing company may be responsible for maintaining it. Its rules may then decide who can change the unit's settings or stop it, so check with the housing company before you change them from Home Assistant. Stopping the ventilation when a public hazard warning tells you to is the exception: that is up to you, so find out in advance how to stop the ventilation and start it again.
+
 ## Installation
 
 ### Via the Marketplace (Recommended)
