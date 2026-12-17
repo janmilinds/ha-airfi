@@ -314,6 +314,9 @@
       "boost_increase": {
         "name": "Przyrost wzmocnienia"
       },
+      "carbon_dioxide_boost_limit": {
+        "name": "Próg wzmocnienia CO2"
+      },
       "supply_air_temperature_setting": {
         "name": "Temperatura nawiewu"
       }
@@ -392,6 +395,9 @@
       },
       "boosted_cooling": {
         "name": "Wzmocnione chłodzenie"
+      },
+      "carbon_dioxide_boost": {
+        "name": "Wzmocnienie CO2"
       }
     }
   },

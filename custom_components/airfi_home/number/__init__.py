@@ -2,9 +2,11 @@
 
 from typing import TYPE_CHECKING
 
-from homeassistant.components.number import NumberEntityDescription
+from custom_components.airfi_home.entity_utils.registers import async_add_register_entities
+from homeassistant.const import Platform
 
-from .boost import ENTITY_DESCRIPTIONS as BOOST_DESCRIPTIONS, AirfiBoostIncreaseNumber
+from .boost import ENTITY_DESCRIPTIONS as BOOST_DESCRIPTIONS
+from .register import ENTITY_DESCRIPTIONS as REGISTER_DESCRIPTIONS, AirfiNumberEntityDescription, AirfiRegisterNumber
 from .temperature import ENTITY_DESCRIPTIONS as TEMPERATURE_DESCRIPTIONS, AirfiTemperatureNumber
 
 if TYPE_CHECKING:
@@ -14,7 +16,11 @@ if TYPE_CHECKING:
 
 PARALLEL_UPDATES = 1
 
-ENTITY_DESCRIPTIONS: tuple[NumberEntityDescription, ...] = (*BOOST_DESCRIPTIONS, *TEMPERATURE_DESCRIPTIONS)
+ENTITY_DESCRIPTIONS: tuple[AirfiNumberEntityDescription, ...] = (
+    *BOOST_DESCRIPTIONS,
+    *REGISTER_DESCRIPTIONS,
+    *TEMPERATURE_DESCRIPTIONS,
+)
 
 
 async def async_setup_entry(
@@ -24,12 +30,14 @@ async def async_setup_entry(
 ) -> None:
     """Set up the number platform; the boost increase needs register map 2.9 or newer."""
     coordinator = entry.runtime_data.coordinator
-    async_add_entities(
-        AirfiTemperatureNumber(coordinator=coordinator, entity_description=entity_description)
-        for entity_description in TEMPERATURE_DESCRIPTIONS
-        if entity_description.is_read(coordinator.data)
+    boost_descriptions = BOOST_DESCRIPTIONS if coordinator.feature_manager.has_feature("boost") else ()
+    async_add_register_entities(
+        coordinator, async_add_entities, Platform.NUMBER, AirfiTemperatureNumber, TEMPERATURE_DESCRIPTIONS
     )
-    if coordinator.feature_manager.has_feature("boost"):
-        async_add_entities(
-            AirfiBoostIncreaseNumber(coordinator=coordinator, entity_description=desc) for desc in BOOST_DESCRIPTIONS
-        )
+    async_add_register_entities(
+        coordinator,
+        async_add_entities,
+        Platform.NUMBER,
+        AirfiRegisterNumber,
+        (*boost_descriptions, *REGISTER_DESCRIPTIONS),
+    )

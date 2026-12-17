@@ -9,6 +9,9 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.airfi_home.const import DOMAIN
 from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
 from custom_components.airfi_home.switch.functions import ENTITY_DESCRIPTIONS, AirfiFunctionSwitch
+from custom_components.airfi_home.utils.carbon_dioxide import HOLDING_REGISTER_CARBON_DIOXIDE_BOOST
+from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN
+from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_ON, STATE_OFF, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
@@ -208,10 +211,10 @@ def test_is_on_returns_none_when_register_missing() -> None:
 
 
 @pytest.mark.unit
-def test_all_switches_disabled_by_default() -> None:
-    """Test that all switch descriptions have entity_registry_enabled_default=False."""
-    for desc in ENTITY_DESCRIPTIONS:
-        assert desc.entity_registry_enabled_default is False, f"{desc.key} should be disabled by default"
+def test_special_functions_disabled_by_default() -> None:
+    """The sauna, fireplace and boosted cooling switches start disabled; the CO2 boost follows the reading instead."""
+    for key in ("fireplace_function", "sauna_function", "boosted_cooling"):
+        assert _description_for(key).entity_registry_enabled_default is False, f"{key} should be disabled by default"
 
 
 @pytest.mark.unit
@@ -268,3 +271,25 @@ async def test_unit_gets_the_switches_its_register_map_has(
     }
 
     assert switches == expected
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("entity_registry_enabled_by_default", "init_map_3_4_integration")
+async def test_carbon_dioxide_boost_is_a_setting_written_to_4x61(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    map_3_4_api: SimpleNamespace,
+) -> None:
+    """The CO2 boost is a setting that shows 4x61 and turns on by writing 1 to it."""
+    entity_id = entity_registry.async_get_entity_id(SWITCH_DOMAIN, DOMAIN, "12345678_carbon_dioxide_boost")
+    assert entity_id is not None
+    registry_entry = entity_registry.async_get(entity_id)
+    assert registry_entry is not None
+    assert registry_entry.entity_category is EntityCategory.CONFIG
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert state.state == STATE_OFF
+
+    await hass.services.async_call(SWITCH_DOMAIN, SERVICE_TURN_ON, {ATTR_ENTITY_ID: entity_id}, blocking=True)
+
+    map_3_4_api.write_holding_register.assert_awaited_once_with(HOLDING_REGISTER_CARBON_DIOXIDE_BOOST, 1)

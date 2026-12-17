@@ -314,6 +314,9 @@
       "boost_increase": {
         "name": "Forceringstillägg"
       },
+      "carbon_dioxide_boost_limit": {
+        "name": "Gräns för koldioxidforcering"
+      },
       "supply_air_temperature_setting": {
         "name": "Tilluftstemperatur"
       }
@@ -392,6 +395,9 @@
       },
       "boosted_cooling": {
         "name": "Förbättrad kylning"
+      },
+      "carbon_dioxide_boost": {
+        "name": "Koldioxidforcering"
       }
     }
   },

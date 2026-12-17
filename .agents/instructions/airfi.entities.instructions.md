@@ -57,13 +57,15 @@ both), so map names are not entity names. In every language:
   `INPUT_REGISTERS_FILLED_FROM_MAP` (`api/register_map.py`): no entity shows a value the unit does not mean, and code
   that decides on it gets `None` instead of a misleading 0.
 
-## The filter reminder's entities follow the unit's interval
+## Entities enabled when the unit can use them
 
-The unit's filter change interval (4x08) is 0 from the factory, and the reminder and its reset are of no use then.
+The unit's filter change interval (4x08) is 0 from the factory, and a unit without a carbon dioxide sensor reads 0 in
+3x50; the filter reminder and its reset, and the CO2 entities, are of no use then.
 
-- ✅ Both are added through `async_add_filter_reminder_entities()`: registered as disabled while the interval is 0, and
-  enabled when the unit gets one. This departs on purpose from `haci.entities`' "not via `disabled_by`": the interval
-  is a setting of the unit that can change at any time, also on its control panel, and a user can still enable the
-  entities by hand.
+- ✅ Such entities are added through `async_add_entities_enabled_when_ready()` — the filter reminder's through
+  `async_add_filter_reminder_entities()`, a register entity's through `needs_reading_of`: registered as disabled while
+  the check fails, and enabled once it passes. This departs on purpose from `haci.entities`' "not via `disabled_by`":
+  the interval and the sensor can change at any time, also on the unit's control panel, and a user can still enable
+  the entities by hand.
 - ❌ It clears only `disabled_by` = integration, never an entity the user disabled, and never disables one again.
 - ❌ Only the reset button writes 4x34: every written 0 restarts the unit's count to the next filter change.

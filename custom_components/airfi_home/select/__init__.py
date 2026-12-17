@@ -2,6 +2,9 @@
 
 from typing import TYPE_CHECKING
 
+from custom_components.airfi_home.entity_utils.registers import async_add_register_entities
+from homeassistant.const import Platform
+
 from .boost import ENTITY_DESCRIPTIONS as BOOST_DESCRIPTIONS
 from .filter import ENTITY_DESCRIPTIONS as FILTER_DESCRIPTIONS
 from .register import AirfiRegisterSelect, AirfiSelectEntityDescription
@@ -23,14 +26,11 @@ async def async_setup_entry(
 ) -> None:
     """Set up the selects whose registers the unit reports."""
     coordinator = entry.runtime_data.coordinator
-    async_add_entities(
-        AirfiRegisterSelect(coordinator=coordinator, entity_description=desc)
-        for desc in FILTER_DESCRIPTIONS
-        if desc.is_read(coordinator.data)
+    boost_descriptions = BOOST_DESCRIPTIONS if coordinator.feature_manager.has_feature("boost") else ()
+    async_add_register_entities(
+        coordinator,
+        async_add_entities,
+        Platform.SELECT,
+        AirfiRegisterSelect,
+        (*FILTER_DESCRIPTIONS, *boost_descriptions),
     )
-    if coordinator.feature_manager.has_feature("boost"):
-        async_add_entities(
-            AirfiRegisterSelect(coordinator=coordinator, entity_description=desc)
-            for desc in BOOST_DESCRIPTIONS
-            if desc.is_read(coordinator.data)
-        )

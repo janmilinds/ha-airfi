@@ -1,18 +1,11 @@
 """Supply air temperature number entity for Airfi air handling unit."""
 
-from dataclasses import dataclass
-
-from custom_components.airfi_home.entity import AirfiEntity
-from custom_components.airfi_home.entity_utils.registers import AirfiRegisterDescription, RegisterType, signed_tenths
+from custom_components.airfi_home.entity_utils.registers import RegisterType, signed_tenths
 from custom_components.airfi_home.utils.number import HOLDING_REGISTER_MINIMUM_TEMPERATURE
-from homeassistant.components.number import NumberDeviceClass, NumberEntity, NumberEntityDescription, NumberMode
+from homeassistant.components.number import NumberDeviceClass, NumberMode
 from homeassistant.const import UnitOfTemperature
 
-
-@dataclass(frozen=True, kw_only=True)
-class AirfiNumberEntityDescription(NumberEntityDescription, AirfiRegisterDescription[float]):
-    """Number description backed by one register."""
-
+from .register import AirfiNumberEntityDescription, AirfiRegisterNumber
 
 ENTITY_DESCRIPTIONS: tuple[AirfiNumberEntityDescription, ...] = (
     AirfiNumberEntityDescription(
@@ -31,20 +24,13 @@ ENTITY_DESCRIPTIONS: tuple[AirfiNumberEntityDescription, ...] = (
 )
 
 
-class AirfiTemperatureNumber(NumberEntity, AirfiEntity):
+class AirfiTemperatureNumber(AirfiRegisterNumber):
     """Supply air target temperature control.
 
     When the ``minimum_temperature_set`` feature is available (modbus >= 2.1.0),
     also writes holding register 50 (4x00050) with the whole °C value so the two
     settings stay in parity.
     """
-
-    entity_description: AirfiNumberEntityDescription
-
-    @property
-    def native_value(self) -> float | None:
-        """Return the current target temperature in °C."""
-        return self.entity_description.value(self.coordinator.data)
 
     async def async_set_native_value(self, value: float) -> None:
         """Set the supply air temperature (°C, written as value x 10)."""

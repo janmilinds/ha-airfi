@@ -2878,6 +2878,20 @@
         <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfRatio.PERCENTAGE: '%'>,
       }),
     ),
+    'number.airfi_model_60_l_carbon_dioxide_boost_limit': tuple(
+      '12345678_carbon_dioxide_boost_limit',
+      '900',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'carbon_dioxide',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Carbon dioxide boost limit',
+        <NumberEntityCapabilityAttribute.MAX: 'max'>: 3000,
+        <NumberEntityCapabilityAttribute.MIN: 'min'>: 200,
+        <NumberEntityCapabilityAttribute.MODE: 'mode'>: <NumberMode.BOX: 'box'>,
+        <NumberEntityCapabilityAttribute.STEP: 'step'>: 100,
+        <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfRatio.PARTS_PER_MILLION: 'ppm'>,
+      }),
+    ),
     'number.airfi_model_60_l_supply_air_temperature': tuple(
       '12345678_supply_air_temperature_setting',
       '19.0',
@@ -2931,6 +2945,17 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Boost ends',
+      }),
+    ),
+    'sensor.airfi_model_60_l_carbon_dioxide': tuple(
+      '12345678_carbon_dioxide',
+      '612',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'carbon_dioxide',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Carbon dioxide',
+        <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+        <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfRatio.PARTS_PER_MILLION: 'ppm'>,
       }),
     ),
     'sensor.airfi_model_60_l_exhaust_air': tuple(
@@ -3059,6 +3084,14 @@
       dict({
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Boosted cooling',
+      }),
+    ),
+    'switch.airfi_model_60_l_carbon_dioxide_boost': tuple(
+      '12345678_carbon_dioxide_boost',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Carbon dioxide boost',
       }),
     ),
     'switch.airfi_model_60_l_fireplace_function': tuple(

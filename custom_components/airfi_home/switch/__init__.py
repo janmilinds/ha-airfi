@@ -2,6 +2,9 @@
 
 from typing import TYPE_CHECKING
 
+from custom_components.airfi_home.entity_utils.registers import async_add_register_entities
+from homeassistant.const import Platform
+
 from .functions import ENTITY_DESCRIPTIONS as FUNCTION_DESCRIPTIONS, AirfiFunctionSwitch
 
 if TYPE_CHECKING:
@@ -19,11 +22,6 @@ async def async_setup_entry(
 ) -> None:
     """Set up the switch platform with the functions the unit's register map supports."""
     coordinator = entry.runtime_data.coordinator
-    async_add_entities(
-        AirfiFunctionSwitch(
-            coordinator=coordinator,
-            entity_description=desc,
-        )
-        for desc in FUNCTION_DESCRIPTIONS
-        if desc.is_read(coordinator.data)
+    async_add_register_entities(
+        coordinator, async_add_entities, Platform.SWITCH, AirfiFunctionSwitch, FUNCTION_DESCRIPTIONS
     )

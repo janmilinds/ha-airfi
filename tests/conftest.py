@@ -21,6 +21,11 @@ from custom_components.airfi_home.const import (
     DISCOVERY_MULTICAST_PORT,
     DOMAIN,
 )
+from custom_components.airfi_home.utils.carbon_dioxide import (
+    CARBON_DIOXIDE_BOOST_LIMIT_DEFAULT,
+    HOLDING_REGISTER_CARBON_DIOXIDE_BOOST_LIMIT,
+    INPUT_REGISTER_CARBON_DIOXIDE,
+)
 from custom_components.airfi_home.utils.discovery import DATA_DISCOVERY_LISTENER
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
@@ -33,6 +38,8 @@ INPUT_REGISTERS = [*LOOKUP_REGISTERS, *[0] * (INPUT_REGISTER_COUNT - len(LOOKUP_
 HOLDING_REGISTERS = [0] * HOLDING_REGISTER_COUNT
 MAP_2_9_INPUT_REGISTER_COUNT = 47
 MAP_2_9_HOLDING_REGISTER_COUNT = 65
+MAP_3_4_INPUT_REGISTER_COUNT = 50
+MAP_3_4_HOLDING_REGISTER_COUNT = 68
 
 
 @pytest.fixture(autouse=True)
@@ -200,16 +207,60 @@ async def init_integration(
     return await _async_set_up(hass, config_entry)
 
 
+def _use_register_map(
+    api: SimpleNamespace, version: str, lookup_registers: list[int], input_count: int, holding_count: int
+) -> SimpleNamespace:
+    api.get_lookup_registers.return_value = lookup_registers
+    data = api.get_data.return_value
+    data["modbus_register_version"] = version
+    data["input_registers"] = [*lookup_registers, *[0] * (input_count - len(lookup_registers))]
+    data["holding_registers"] = [0] * holding_count
+    return api
+
+
 @pytest.fixture
 def map_2_9_api(mock_api: SimpleNamespace) -> SimpleNamespace:
     """Turn the patched unit into one on register map 2.9, the first with the boost registers."""
-    lookup_registers = [100, 381, 290]
-    mock_api.get_lookup_registers.return_value = lookup_registers
-    data = mock_api.get_data.return_value
-    data["modbus_register_version"] = "2.9.0"
-    data["input_registers"] = [*lookup_registers, *[0] * (MAP_2_9_INPUT_REGISTER_COUNT - len(lookup_registers))]
-    data["holding_registers"] = [0] * MAP_2_9_HOLDING_REGISTER_COUNT
-    return mock_api
+    return _use_register_map(
+        mock_api, "2.9.0", [100, 381, 290], MAP_2_9_INPUT_REGISTER_COUNT, MAP_2_9_HOLDING_REGISTER_COUNT
+    )
+
+
+@pytest.fixture
+def carbon_dioxide_reading() -> int:
+    """Return the carbon dioxide reading of the map 3.4 unit: 0, as on a unit without the sensor.
+
+    Parametrize it to give the unit a reading.
+    """
+    return 0
+
+
+@pytest.fixture
+def map_3_4_api(mock_api: SimpleNamespace, carbon_dioxide_reading: int) -> SimpleNamespace:
+    """Turn the patched unit into one on register map 3.4, the first with the carbon dioxide reading."""
+    api = _use_register_map(
+        mock_api, "3.4.0", [100, 433, 340], MAP_3_4_INPUT_REGISTER_COUNT, MAP_3_4_HOLDING_REGISTER_COUNT
+    )
+    data = api.get_data.return_value
+    data["input_registers"][INPUT_REGISTER_CARBON_DIOXIDE - 1] = carbon_dioxide_reading
+    data["holding_registers"][HOLDING_REGISTER_CARBON_DIOXIDE_BOOST_LIMIT - 1] = CARBON_DIOXIDE_BOOST_LIMIT_DEFAULT
+    return api
+
+
+@pytest.fixture
+async def init_map_3_4_integration(
+    hass: HomeAssistant,
+    map_3_4_api: SimpleNamespace,
+    config_entry: MockConfigEntry,
+) -> MockConfigEntry:
+    """
+    Set up the integration for a unit on register map 3.4.
+
+    Returns:
+        The config entry, now loaded.
+
+    """
+    return await _async_set_up(hass, config_entry)
 
 
 @pytest.fixture
@@ -245,6 +296,28 @@ def report_holding_register(
     async def _report(address: int, value: int) -> None:
         map_2_9_api.get_data.return_value["holding_registers"][address - 1] = value
         await init_map_2_9_integration.runtime_data.coordinator.async_refresh()
+        await hass.async_block_till_done()
+
+    return _report
+
+
+@pytest.fixture
+def report_input_register(
+    hass: HomeAssistant,
+    map_3_4_api: SimpleNamespace,
+    init_map_3_4_integration: MockConfigEntry,
+) -> Callable[[int, int], Coroutine[None, None, None]]:
+    """
+    Let the register map 3.4 unit report a new input register value, and poll it.
+
+    Returns:
+        A coroutine function taking the register address and its new value.
+
+    """
+
+    async def _report(address: int, value: int) -> None:
+        map_3_4_api.get_data.return_value["input_registers"][address - 1] = value
+        await init_map_3_4_integration.runtime_data.coordinator.async_refresh()
         await hass.async_block_till_done()
 
     return _report

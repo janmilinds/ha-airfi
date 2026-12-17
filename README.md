@@ -35,6 +35,7 @@ Also included: guided repairs when the unit stays unreachable or its fans stay s
   - Exhaust air
   - Supply air
 - Relative humidity sensor
+- Carbon dioxide sensor, with the CO2 boost and its limit, on units with a built-in sensor (register map 3.4 or newer)
 - Ventilation speed, and each fan's output (%) and rotation speed (rpm), depending on the register map
 - Shows whether the ventilation is running, and reminds you when the fans have been left stopped
 - A separate button that stops the fans, for public hazard warnings and servicing (disabled by default)
@@ -189,6 +190,7 @@ The integration reads the unit's values every 10 seconds. The interval cannot be
 - Exhaust air
 - Supply air
 - Relative humidity
+- Carbon dioxide (register map 3.4 or newer): the reading of the unit's built-in sensor, in ppm; disabled on a unit without the sensor until the sensor reports a reading
 - Ventilation speed: the speed 0–5 the unit runs at, 1 in away mode
 - Supply fan output and extract fan output (register map 2.4 or newer): how hard the unit drives each fan, in %
 - Supply fan rotation speed and extract fan rotation speed (register map 3.0 or newer): how fast each fan turns, in rpm
@@ -198,6 +200,13 @@ The integration reads the unit's values every 10 seconds. The interval cannot be
 - **Ventilation running** (binary sensor) — on while both fans turn; off as soon as they are stopped or the unit reports a fan fault, and when a fan has read below 100 rpm for two minutes, judged by most of its readings over the last four minutes (register map 3.0 or newer); the extract fan is exempt while the fireplace function is on
 
 See [Ventilation running](docs/user/CONFIGURATION.md#ventilation-running) for alerts, also in Apple Home.
+
+### Carbon dioxide boost
+
+- **Carbon dioxide boost** (switch, setting) — the unit raises both fans while the carbon dioxide reading is above the limit
+- **Carbon dioxide boost limit** (number, setting, 200–3000 ppm) — the reading above which the boost starts
+
+Both need register map 3.4 or newer and the unit's built-in sensor; see [Carbon dioxide](docs/user/CONFIGURATION.md#carbon-dioxide).
 
 ### Defrost and heat recovery bypass (diagnostic)
 

@@ -314,6 +314,9 @@
       "boost_increase": {
         "name": "Tehostuksen lisäys"
       },
+      "carbon_dioxide_boost_limit": {
+        "name": "Hiilidioksiditehostuksen raja"
+      },
       "supply_air_temperature_setting": {
         "name": "Tuloilman lämpötila"
       }
@@ -392,6 +395,9 @@
       },
       "boosted_cooling": {
         "name": "Tehostettu viilennys"
+      },
+      "carbon_dioxide_boost": {
+        "name": "Hiilidioksiditehostus"
       }
     }
   },
