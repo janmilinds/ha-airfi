@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 
 from custom_components.airfi_home.const import ATTRIBUTION, CONF_MODEL_NAME
 from custom_components.airfi_home.coordinator import AirfiDataUpdateCoordinator
+from homeassistant.const import CONF_NAME
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -59,7 +60,7 @@ class AirfiEntity(CoordinatorEntity[AirfiDataUpdateCoordinator]):
         self._attr_unique_id = f"{serial}_{entity_description.key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(coordinator.config_entry.domain, serial)},
-            name=coordinator.config_entry.title,
+            name=coordinator.config_entry.data[CONF_NAME],
             manufacturer="Airfi",
             model=coordinator.config_entry.data.get(CONF_MODEL_NAME),
             serial_number=serial,

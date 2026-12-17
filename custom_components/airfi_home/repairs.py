@@ -11,6 +11,7 @@ from homeassistant.exceptions import HomeAssistantError
 from .config_flow_handler.schemas import get_address_schema, get_confirm_schema, get_modbus_id_schema, get_speed_schema
 from .config_flow_handler.validators import AddressIdentity, check_address_identity, connection_error
 from .const import CONF_MODBUS_ID, CONF_SERIAL_NUMBER, CONF_SPEED, ISSUE_DEVICE_UNREACHABLE, ISSUE_VENTILATION_STOPPED
+from .utils import unit_name
 from .utils.error_mapping import ERROR_NO_RESPONSE
 from .utils.fan import (
     DEFAULT_SPEED,
@@ -75,7 +76,7 @@ class DeviceUnreachableRepairFlow(RepairsFlow):
             data_schema=get_address_schema(self._host),
             errors=errors,
             description_placeholders={
-                "name": self._entry.title,
+                "name": unit_name(self.hass, self._entry),
             },
         )
 
@@ -91,7 +92,7 @@ class DeviceUnreachableRepairFlow(RepairsFlow):
             step_id="modbus_id",
             data_schema=get_modbus_id_schema(self._modbus_id),
             errors=errors,
-            description_placeholders={"host": self._host, "name": self._entry.title},
+            description_placeholders={"host": self._host, "name": unit_name(self.hass, self._entry)},
         )
 
     async def async_step_unverified(self, user_input: dict[str, str] | None = None) -> RepairsFlowResult:
@@ -101,7 +102,7 @@ class DeviceUnreachableRepairFlow(RepairsFlow):
         return self.async_show_form(
             step_id="unverified",
             data_schema=get_confirm_schema(),
-            description_placeholders={"host": self._host, "name": self._entry.title},
+            description_placeholders={"host": self._host, "name": unit_name(self.hass, self._entry)},
         )
 
     async def _async_confirm_or_store(self) -> RepairsFlowResult:
@@ -143,7 +144,7 @@ class VentilationStoppedRepairFlow(RepairsFlow):
             step_id="init",
             data_schema=get_speed_schema(speed),
             errors=errors,
-            description_placeholders={"name": self._entry.title},
+            description_placeholders={"name": unit_name(self.hass, self._entry)},
         )
 
     async def _async_start(self, speed: int) -> bool:

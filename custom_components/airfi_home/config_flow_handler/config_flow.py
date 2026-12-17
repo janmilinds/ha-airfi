@@ -41,11 +41,12 @@ from custom_components.airfi_home.const import (
     LOGGER,
     SECTION_ADVANCED,
 )
-from custom_components.airfi_home.utils import normalized_serial
+from custom_components.airfi_home.utils import normalized_serial, unit_name
 from custom_components.airfi_home.utils.discovery import (
     AirfiDiscoveredDevice,
     AirfiDiscoveryService,
     announced_device_at,
+    entry_title,
     unit_title,
 )
 from custom_components.airfi_home.utils.error_mapping import ERROR_NO_RESPONSE
@@ -82,6 +83,7 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
     """
 
     VERSION = 1
+    MINOR_VERSION = 2
 
     def __init__(self) -> None:
         """Initialize the config flow handler."""
@@ -267,7 +269,7 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             step_id="reconfigure",
             data_schema=get_reconfigure_schema(host, modbus_id, show_advanced=errors.get("base") == ERROR_NO_RESPONSE),
             errors=errors,
-            description_placeholders={"name": entry.title},
+            description_placeholders={"name": unit_name(self.hass, entry)},
         )
 
     async def async_step_reconfigure_unverified(
@@ -282,7 +284,10 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="reconfigure_unverified",
             data_schema=get_confirm_schema(),
-            description_placeholders={"host": self._unverified_host, "name": self._get_reconfigure_entry().title},
+            description_placeholders={
+                "host": self._unverified_host,
+                "name": unit_name(self.hass, self._get_reconfigure_entry()),
+            },
         )
 
     def _async_store_reconfigured(self, host: str, modbus_id: int) -> config_entries.ConfigFlowResult:
@@ -478,13 +483,18 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         return None
 
     async def _async_create_unit_entry(self, unit: _NewUnit, modbus_id: int) -> config_entries.ConfigFlowResult:
-        """Add the unit under its serial number, named by the user or by Airfi and its model."""
+        """Add the unit under its model and serial number; the device takes the user's name or Airfi and its model."""
         await self.async_set_unique_id(unit.serial, raise_on_progress=False)
         self._abort_if_unique_id_configured()
-        data = {CONF_HOST: unit.host, CONF_SERIAL_NUMBER: unit.serial, CONF_MODBUS_ID: modbus_id}
+        data = {
+            CONF_HOST: unit.host,
+            CONF_SERIAL_NUMBER: unit.serial,
+            CONF_MODBUS_ID: modbus_id,
+            CONF_NAME: unit.name or unit_title(unit.model_name),
+        }
         if unit.model_name:
             data[CONF_MODEL_NAME] = unit.model_name
-        return self.async_create_entry(title=unit.name or unit_title(unit.model_name), data=data)
+        return self.async_create_entry(title=entry_title(unit.model_name, unit.serial), data=data)
 
 
 __all__ = ["AirfiConfigFlowHandler"]

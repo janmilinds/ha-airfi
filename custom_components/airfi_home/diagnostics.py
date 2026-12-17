@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.const import CONF_HOST
 from homeassistant.helpers import device_registry as dr, entity_registry as er
-from homeassistant.helpers.redact import async_redact_data
+from homeassistant.helpers.redact import REDACTED, async_redact_data
 
 from .const import CONF_MODBUS_ID, CONF_SERIAL_NUMBER, DEFAULT_MODBUS_PORT
 from .utils import register_address
@@ -105,7 +105,7 @@ async def async_get_config_entry_diagnostics(
         "version": entry.version,
         "minor_version": entry.minor_version,
         "domain": entry.domain,
-        "title": entry.title,
+        "title": REDACTED,
         "state": str(entry.state),
         "disabled_by": entry.disabled_by.value if entry.disabled_by else None,
         "data": async_redact_data(entry.data, TO_REDACT),

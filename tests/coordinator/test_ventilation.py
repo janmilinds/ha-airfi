@@ -22,6 +22,7 @@ from custom_components.airfi_home.coordinator.ventilation import (
     INPUT_REGISTER_FAN_FAULT as FAN_FAULT,
     INPUT_REGISTER_FIRE_RISK_ALARM as FIRE_RISK_ALARM,
 )
+from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
@@ -73,7 +74,7 @@ async def test_long_stop_raises_an_issue_until_it_is_released(
     issue = _issue(issue_registry, init_integration)
     assert issue is not None
     assert issue.is_fixable
-    assert issue.translation_placeholders == {"name": init_integration.title}
+    assert issue.translation_placeholders == {"name": init_integration.data[CONF_NAME]}
 
     holding_registers[address - 1] = before
     await _poll(hass, freezer)
@@ -167,7 +168,7 @@ async def test_stop_by_the_unit_raises_an_issue_that_names_the_cause(
     assert issue.severity is ir.IssueSeverity.ERROR
     assert issue.learn_more_url == VENTILATION_FAULT_DOCS_URL
     assert issue.translation_key == f"{ISSUE_VENTILATION_FAULT}_stop_circuit"
-    assert issue.translation_placeholders == {"name": init_integration.title}
+    assert issue.translation_placeholders == {"name": init_integration.data[CONF_NAME]}
 
     inputs[FIRE_RISK_ALARM - 1] = 1
     await _poll(hass, freezer)

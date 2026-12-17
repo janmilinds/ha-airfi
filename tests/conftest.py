@@ -27,7 +27,7 @@ from custom_components.airfi_home.utils.carbon_dioxide import (
     INPUT_REGISTER_CARBON_DIOXIDE,
 )
 from custom_components.airfi_home.utils.discovery import DATA_DISCOVERY_LISTENER
-from homeassistant.const import CONF_HOST
+from homeassistant.const import CONF_HOST, CONF_NAME
 from homeassistant.core import HomeAssistant
 
 # A unit on firmware 3.1.0 with Modbus register map 2.7.0, which supports every feature.
@@ -112,9 +112,11 @@ def config_entry() -> MockConfigEntry:
             CONF_SERIAL_NUMBER: "12345678",
             CONF_MODEL_NAME: "Model 60 L",
             CONF_MODBUS_ID: DEFAULT_MODBUS_ID,
+            CONF_NAME: "Airfi Model 60 L",
         },
         unique_id="12345678",
-        title="Airfi Model 60 L",
+        title="Model 60 L 12345678",
+        minor_version=2,
     )
 
 

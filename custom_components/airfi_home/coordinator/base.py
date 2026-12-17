@@ -41,7 +41,7 @@ from custom_components.airfi_home.coordinator.feature_manager import (
     UnsupportedFirmwareError,
 )
 from custom_components.airfi_home.coordinator.ventilation import VentilationMonitor
-from custom_components.airfi_home.utils import masked_serial, register_address, version_string
+from custom_components.airfi_home.utils import masked_serial, register_address, unit_device, unit_name, version_string
 from homeassistant.const import CONF_HOST
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers import device_registry as dr, issue_registry as ir
@@ -232,7 +232,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
                 severity=ir.IssueSeverity.WARNING,
                 translation_key=ISSUE_DEVICE_UNREACHABLE,
                 translation_placeholders={
-                    "name": self.config_entry.title,
+                    "name": unit_name(self.hass, self.config_entry),
                 },
             )
 
@@ -306,7 +306,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
                 learn_more_url=learn_more_url,
                 severity=ir.IssueSeverity.ERROR,
                 translation_key=translation_key,
-                translation_placeholders={"name": self.config_entry.title},
+                translation_placeholders={"name": unit_name(self.hass, self.config_entry)},
             )
 
     def _raise_unsupported_firmware_issue(
@@ -336,7 +336,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
             severity=ir.IssueSeverity.ERROR,
             translation_key=ISSUE_UNSUPPORTED_FIRMWARE,
             translation_placeholders={
-                "name": self.config_entry.title,
+                "name": unit_name(self.hass, self.config_entry),
                 "firmware_version": fw,
                 "map_version": map_version,
                 "airfi_url": "https://airfi.fi",
@@ -378,13 +378,9 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
 
     def _update_device_sw_version(self, firmware_version: str) -> None:
         """Record the firmware the unit reports on its device, which Home Assistant reads only when it is created."""
-        serial = self.config_entry.unique_id
-        if TYPE_CHECKING:
-            assert serial is not None
-        device_registry = dr.async_get(self.hass)
-        device = device_registry.async_get_device_by_identifier((DOMAIN, serial), self.config_entry.entry_id)
+        device = unit_device(self.hass, self.config_entry)
         if device is not None and device.sw_version != firmware_version:
-            device_registry.async_update_device(device.id, sw_version=firmware_version)
+            dr.async_get(self.hass).async_update_device(device.id, sw_version=firmware_version)
 
     async def async_set_holding_register(self, address: int, value: int) -> None:
         """Write a holding register value via the API client.

@@ -33,7 +33,7 @@ from homeassistant.components.homeassistant import SERVICE_UPDATE_ENTITY
 from homeassistant.components.number import ATTR_VALUE, DOMAIN as NUMBER_DOMAIN, SERVICE_SET_VALUE
 from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_ON, STATE_UNAVAILABLE
+from homeassistant.const import ATTR_ENTITY_ID, CONF_NAME, SERVICE_TURN_ON, STATE_UNAVAILABLE
 from homeassistant.core import DOMAIN as HOMEASSISTANT_DOMAIN, HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
@@ -1020,7 +1020,7 @@ def _open_unreachable_issue(hass: HomeAssistant, entry: MockConfigEntry) -> str:
         is_fixable=True,
         severity=ir.IssueSeverity.WARNING,
         translation_key=ISSUE_DEVICE_UNREACHABLE,
-        translation_placeholders={"name": entry.title},
+        translation_placeholders={"name": entry.data[CONF_NAME]},
     )
     return issue_id
 

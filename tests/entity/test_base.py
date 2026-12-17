@@ -57,6 +57,7 @@ async def test_unit_added_again_keeps_what_the_user_set(
         data=dict(init_integration.data),
         unique_id=init_integration.unique_id,
         title=init_integration.title,
+        minor_version=init_integration.minor_version,
     )
     added_again.add_to_hass(hass)
     assert await hass.config_entries.async_setup(added_again.entry_id)

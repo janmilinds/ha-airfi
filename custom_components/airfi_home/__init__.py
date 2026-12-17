@@ -21,7 +21,7 @@ from homeassistant.config_entries import (
     ConfigEntryChange,
     ConfigEntryState,
 )
-from homeassistant.const import CONF_HOST, EVENT_HOMEASSISTANT_STOP, Platform
+from homeassistant.const import CONF_HOST, CONF_NAME, EVENT_HOMEASSISTANT_STOP, Platform
 from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import discovery_flow, entity_registry as er
@@ -31,10 +31,18 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.loader import async_get_loaded_integration
 
 from .api import AirfiApiClient
-from .const import CONF_MODBUS_ID, DEFAULT_MODBUS_PORT, DOMAIN, LOGGER, UPDATE_INTERVAL
+from .const import (
+    CONF_MODBUS_ID,
+    CONF_MODEL_NAME,
+    CONF_SERIAL_NUMBER,
+    DEFAULT_MODBUS_PORT,
+    DOMAIN,
+    LOGGER,
+    UPDATE_INTERVAL,
+)
 from .coordinator import AirfiDataUpdateCoordinator, AirfiFirmwareCoordinator
 from .data import AirfiData
-from .utils.discovery import DATA_DISCOVERY_LISTENER, AirfiDiscoveredDevice, AirfiDiscoveryListener
+from .utils.discovery import DATA_DISCOVERY_LISTENER, AirfiDiscoveredDevice, AirfiDiscoveryListener, entry_title
 from .utils.frontend import async_register_panel_card
 
 if TYPE_CHECKING:
@@ -104,6 +112,23 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, listener.async_stop)
     await async_register_panel_card(hass)
     return True
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: AirfiConfigEntry) -> None:
+    """
+    Bring an entry added by an earlier release up to date.
+
+    Version 1.2 keeps the device's name in the entry data, so the title can show the model and serial number without
+    renaming the device or its entities.
+    """
+    if entry.version == 1 and entry.minor_version < 2:
+        hass.config_entries.async_update_entry(
+            entry,
+            title=entry_title(entry.data.get(CONF_MODEL_NAME), entry.data[CONF_SERIAL_NUMBER]),
+            data={**entry.data, CONF_NAME: entry.title},
+            minor_version=2,
+        )
+        LOGGER.debug("Migrated config entry %s to version 1.2", entry.entry_id)
 
 
 async def async_setup_entry(

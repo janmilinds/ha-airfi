@@ -66,12 +66,13 @@ async def test_unit_seen_by_dhcp_is_added_once_confirmed(hass: HomeAssistant) ->
     assert result["type"] is FlowResultType.CREATE_ENTRY
     (entry,) = hass.config_entries.async_entries(DOMAIN)
     assert entry.unique_id == "67890"
-    assert entry.title == "Airfi Model 100 L"
+    assert entry.title == "Model 100 L 67890"
     assert entry.data == {
         CONF_HOST: UNIT.host,
         CONF_SERIAL_NUMBER: "67890",
         CONF_MODEL_NAME: "Model 100 L",
         CONF_MODBUS_ID: 1,
+        CONF_NAME: "Airfi Model 100 L",
     }
 
 
@@ -92,8 +93,8 @@ async def test_unit_of_a_model_not_in_the_table_is_added_as_airfi(
         await hass.async_block_till_done()
 
     (entry,) = hass.config_entries.async_entries(DOMAIN)
-    assert entry.title == "Airfi"
-    assert entry.data == {CONF_HOST: unit.host, CONF_SERIAL_NUMBER: "67891", CONF_MODBUS_ID: 1}
+    assert entry.title == "Airfi 67891"
+    assert entry.data == {CONF_HOST: unit.host, CONF_SERIAL_NUMBER: "67891", CONF_MODBUS_ID: 1, CONF_NAME: "Airfi"}
     device = device_registry.async_get_device_by_identifier((DOMAIN, "67891"), entry.entry_id)
     assert device is not None
     assert device.model is None

@@ -19,8 +19,7 @@ def _build_coordinator(
     config_entry.entry_id = "entry-1"
     config_entry.unique_id = "12345678"
     config_entry.domain = DOMAIN
-    config_entry.title = "Airfi Unit"
-    config_entry.data = {"host": "192.168.1.10"}
+    config_entry.data = {"host": "192.168.1.10", "name": "Airfi Unit"}
 
     coordinator = MagicMock()
     coordinator.config_entry = config_entry
