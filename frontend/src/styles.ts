@@ -19,6 +19,7 @@ export const cardStyles = css`
     --c-primary: var(--primary-color);
     --c-primary-soft: rgba(var(--rgb-primary-color, 3, 169, 244), 0.15);
     --c-switch-on: var(--state-switch-on-color, var(--state-switch-active-color, var(--amber-color, #ffc107)));
+    --c-hover: color-mix(in srgb, var(--primary-text-color) 6%, transparent);
     --key-max-width: 176px;
     position: relative;
     container-type: inline-size;
@@ -39,7 +40,7 @@ export const cardStyles = css`
     justify-items: center;
     align-items: center;
   }
-  .panel.no-middle {
+  .two-col .panel {
     grid-template-columns: var(--side) var(--side);
   }
   .cell {
@@ -94,7 +95,7 @@ export const cardStyles = css`
     outline-offset: 2px;
   }
   .notice:focus-visible,
-  .toggle:focus-visible {
+  .menu-key:focus-visible {
     outline: 2px solid var(--primary-color);
     outline-offset: -2px;
   }
@@ -181,45 +182,37 @@ export const cardStyles = css`
     padding-inline-end: var(--gutter);
   }
   @container (max-width: 325px) {
-    .panel:not(.no-middle) {
+    .card:not(.two-col) .panel {
       --seg-min: 2.5rem;
     }
-    .panel:not(.no-middle) .vseg small {
+    .card:not(.two-col) .panel .vseg small {
       display: none;
     }
   }
   @container (max-width: 231px) {
-    .panel:not(.no-middle) {
+    .card:not(.two-col) .panel {
       --side: minmax(var(--seg-min), 1fr);
       padding-inline-end: var(--gutter);
     }
-    .panel:not(.no-middle) .start,
-    .panel:not(.no-middle) .end {
+    .card:not(.two-col) .panel .start,
+    .card:not(.two-col) .panel .end {
       padding-inline: 0;
     }
   }
   @container (max-width: 207px) {
     .two-col .panel {
+      --gutter: 0px;
       --dots-row: 28px;
-      --side: minmax(var(--seg-min), 1fr);
+      --edge-row: calc((100% + var(--dots-row) - 20px) / 5 - var(--dots-row) / 2);
       box-sizing: border-box;
       padding-top: var(--dots-row);
-      padding-inline-end: 0;
-      grid-template-rows:
-        calc((100% + var(--dots-row) - 20px) / 5 - var(--dots-row) / 2)
-        minmax(min-content, 1fr)
-        calc((100% + var(--dots-row) - 20px) / 5 - var(--dots-row) / 2);
-    }
-    .two-col .panel .start,
-    .two-col .panel .end {
-      padding-inline: 0;
+      grid-template-rows: var(--edge-row) minmax(min-content, 1fr) var(--edge-row);
     }
     .two-col .panel .key {
       min-height: 40px;
     }
     .two-col .menu-key {
       top: 2px;
-      width: 40px;
       height: 36px;
     }
     .two-col .badge {
@@ -299,13 +292,9 @@ export const cardStyles = css`
   .menu-key ha-icon {
     --mdc-icon-size: 24px;
   }
-  .menu-key:focus-visible {
-    outline: 2px solid var(--primary-color);
-    outline-offset: -2px;
-  }
   @media (hover: hover) {
     .menu-key:hover {
-      background: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
+      background: var(--c-hover);
     }
   }
   .badge {
@@ -328,7 +317,6 @@ export const cardStyles = css`
     padding: 4px 12px 12px;
     border-radius: var(--ha-card-border-radius, 12px);
     background: var(--card-background-color, #fff);
-    color: var(--primary-text-color);
   }
   .sheet h2 {
     margin: 0;
@@ -403,10 +391,6 @@ export const cardStyles = css`
     --mdc-icon-size: 20px;
     flex: none;
     color: var(--secondary-text-color);
-  }
-  .notice:focus-visible {
-    outline: 2px solid var(--primary-color);
-    outline-offset: -2px;
   }
   @media (prefers-reduced-motion: no-preference) {
     .sheet {
@@ -497,7 +481,6 @@ export const cardStyles = css`
 
   .minimal {
     --c-active: var(--state-fan-on-color, var(--state-fan-active-color, var(--state-active-color, #00bcd4)));
-    --c-hover: color-mix(in srgb, var(--primary-text-color) 6%, transparent);
   }
   .minimal .key,
   .minimal .key.on {

@@ -329,12 +329,11 @@ class AirfiPanelCard extends LitElement {
       : nothing}${this.hass?.formatEntityState(fan)}`;
   }
 
-  private _status(): TemplateResult | string {
+  private _status(faultCode: string | undefined): TemplateResult | string {
     const t = this._t;
     const fanWithoutState = this._fanWithoutState;
     if (fanWithoutState) return this._noState(fanWithoutState);
     if (this._stopped) return html`<ha-icon .icon=${"mdi:fan-alert"}></ha-icon>${t.stopped}`;
-    const faultCode = this._faultCode;
     if (faultCode) return html`<ha-icon .icon=${"mdi:alert-circle"}></ha-icon>${t.fault(faultCode)}`;
     const speed = this._speed;
     const parts = [this._away ? t.away : speed !== null ? t.speed(speed) : ""];
@@ -411,9 +410,9 @@ class AirfiPanelCard extends LitElement {
   }
 
   /** The unit's error code of the most serious fault while the fans run, which the status line shows instead of the status. */
-  private get _faultCode(): string | undefined {
+  private _faultCode(notices: Notice[]): string | undefined {
     if (this._stopped) return undefined;
-    return this._notices.find(({ level, code }) => level === "fault" && code)?.code;
+    return notices.find(({ level, code }) => level === "fault" && code)?.code;
   }
 
   private _noticeRow({ entityId, stateObj, level, text: ownText }: Notice): TemplateResult {
@@ -451,7 +450,7 @@ class AirfiPanelCard extends LitElement {
     </button>`;
   }
 
-  /** What the corner key opens over the card: the notices for now, room for settings later. */
+  /** What the corner key opens over the card: the notices. */
   private _sheet(notices: Notice[]): TemplateResult | typeof nothing {
     if (!this._menuOpen) return nothing;
     const t = this._t;
@@ -523,7 +522,7 @@ class AirfiPanelCard extends LitElement {
     );
   }
 
-  private _center(): TemplateResult {
+  private _center(faultCode: string | undefined): TemplateResult {
     const hass = this.hass;
     const readouts = this._readouts;
     return html`<div class="center">
@@ -531,7 +530,7 @@ class AirfiPanelCard extends LitElement {
         ? html`<span class="name">${this._config?.name || this._deviceName}</span>`
         : nothing}
       ${this._config?.show_status !== false
-        ? html`<span class="status ${this._stopped || this._faultCode ? "alert" : ""}">${this._status()}</span>`
+        ? html`<span class="status ${this._stopped || faultCode ? "alert" : ""}">${this._status(faultCode)}</span>`
         : nothing}
       ${readouts.length
         ? html`<dl class="readouts">
@@ -571,7 +570,6 @@ class AirfiPanelCard extends LitElement {
         : t.noBoost;
     const panelClasses = [
       "panel",
-      middle ? "" : "no-middle",
       this._config.style === "minimal" ? "minimal" : "",
       note ? "compact" : "",
       note && fanWithoutState ? "state-note" : "",
@@ -606,7 +604,7 @@ class AirfiPanelCard extends LitElement {
               !fan || this._held,
             )}
           </div>
-          ${middle ? this._center() : nothing}
+          ${middle ? this._center(this._faultCode(notices)) : nothing}
           <div class="column end ${boostSupported ? "" : "dim"}">
             ${this._segment(
               boostTimes,

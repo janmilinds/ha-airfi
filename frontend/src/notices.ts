@@ -38,11 +38,11 @@ export function activeNotices(
   const keys = new Set(active.map(({ entity: [, key] }) => key));
   return active
     .filter(({ causes }) => !causes?.some((cause) => keys.has(cause)))
-    .map(({ entity: [, key], entityId, stateObj, level, text }) => ({
+    .map(({ entityId, stateObj, level, text, code }) => ({
       entityId,
       stateObj,
       level: level as NoticeLevel,
       text: text as NoticeText | undefined,
-      code: /^error_(e\d+)$/.exec(key)?.[1].toUpperCase(),
+      code,
     }));
 }
