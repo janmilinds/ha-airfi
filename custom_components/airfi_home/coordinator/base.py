@@ -40,8 +40,15 @@ from custom_components.airfi_home.coordinator.feature_manager import (
     AirfiFeatureManager,
     UnsupportedFirmwareError,
 )
-from custom_components.airfi_home.coordinator.ventilation import VentilationMonitor
-from custom_components.airfi_home.utils import masked_serial, register_address, unit_device, unit_name, version_string
+from custom_components.airfi_home.coordinator.ventilation import FAULT_ISSUE_CAUSES, VentilationMonitor, fault_issue_key
+from custom_components.airfi_home.utils import (
+    has_water_coil,
+    masked_serial,
+    register_address,
+    unit_device,
+    unit_name,
+    version_string,
+)
 from homeassistant.const import CONF_HOST
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers import device_registry as dr, issue_registry as ir
@@ -84,8 +91,8 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         self._reload_scheduled: bool = False
         self._ventilation = VentilationMonitor()
         fault_issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self._ventilation_fault_issue_id)
-        if fault_issue is not None and fault_issue.translation_key is not None:
-            self._ventilation.restore_alarm(fault_issue.translation_key.removeprefix(f"{ISSUE_VENTILATION_FAULT}_"))
+        if fault_issue is not None and fault_issue.translation_key in FAULT_ISSUE_CAUSES:
+            self._ventilation.restore_alarm(FAULT_ISSUE_CAUSES[fault_issue.translation_key])
 
     @property
     def _device_unreachable_issue_id(self) -> str:
@@ -268,7 +275,11 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
             None if cause is None else self._ventilation.unexplained_since,
             UNEXPLAINED_STOP_ISSUE_SECONDS,
             now,
-            translation_key=f"{ISSUE_VENTILATION_FAULT}_{cause}",
+            translation_key=(
+                ISSUE_VENTILATION_FAULT
+                if cause is None
+                else fault_issue_key(cause, water_coil=has_water_coil(self.config_entry))
+            ),
             is_fixable=False,
             is_persistent=True,
             learn_more_url=VENTILATION_FAULT_DOCS_URL,

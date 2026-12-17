@@ -41,7 +41,7 @@ Also included: guided repairs when the unit stays unreachable or its fans stay s
 - Shows whether the ventilation is running, and reminds you when the fans have been left stopped
 - A separate button that stops the fans, for public hazard warnings and servicing (disabled by default)
 - Shows when the unit defrosts its heat recovery cell or leads the air past it (diagnostic, depending on the register map)
-- Fault and alarm sensors: fan fault, emergency stop, fire risk alarm and, on water coil models, freezing risk alarm; each error code E0–E8 and E10
+- Fault and alarm sensors: fan fault, emergency stop, fire risk alarm and freezing risk alarm; each error code E0–E8 and E10
 - Filter change reminder: shows when the filters are due, with a button to reset it and the interval to choose
 - Timed boost of 30 to 120 minutes, with the time it ends (register map 2.9 or newer)
 - A dashboard card laid out like the unit's control panel, installed with the integration; it also shows faults, a due filter change and a new firmware ([Control panel card](docs/user/CONFIGURATION.md#control-panel-card))
@@ -219,8 +219,8 @@ Both need register map 3.4 or newer and the unit's built-in sensor; see [Carbon 
 - Fan fault: the unit reports that a fan has stopped
 - Emergency stop: the unit has stopped its fans by a Modbus command, its emergency stop circuit or the fire risk alarm
 - Fire risk alarm: the unit has detected too high a temperature in the supply or extract air
-- Freezing risk alarm (water coil models only): the water coil is at risk of freezing
-- Error codes E0–E8 and E10, one sensor each: the codes the unit's control panel shows; E5 (water coil) on water coil models only
+- Freezing risk alarm: the unit's freeze protection has stopped the fans, usually to keep a water coil from freezing; disabled by default on models without a water coil
+- Error codes E0–E8 and E10, one sensor each: the codes the unit's control panel shows; E5 (freeze protection) disabled by default on models without a water coil
 
 HomeKit Bridge leaves these sensors out. See [Faults and alarms](docs/user/CONFIGURATION.md#faults-and-alarms) for what each error code means.
 

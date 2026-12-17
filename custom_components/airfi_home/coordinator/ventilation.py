@@ -3,7 +3,7 @@
 from collections import deque
 from enum import StrEnum
 
-from custom_components.airfi_home.const import UNEXPLAINED_STOP_ISSUE_SECONDS
+from custom_components.airfi_home.const import ISSUE_VENTILATION_FAULT, UNEXPLAINED_STOP_ISSUE_SECONDS
 from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
 
 # Flags the unit sets while it has stopped its fans, or while one of them stands.
@@ -39,6 +39,19 @@ class StopCause(StrEnum):
     STOP_CIRCUIT = "stop_circuit"
     FAN_FAULT = "fan_fault"
     FAN_PROBLEM = "fan_problem"
+
+
+def fault_issue_key(cause: StopCause, *, water_coil: bool) -> str:
+    """Return the translation key of the issue that names the cause, with its own text for freezing without a coil."""
+    if cause is StopCause.FREEZING_RISK and not water_coil:
+        return f"{ISSUE_VENTILATION_FAULT}_{cause}_no_water_coil"
+    return f"{ISSUE_VENTILATION_FAULT}_{cause}"
+
+
+FAULT_ISSUE_CAUSES = {
+    fault_issue_key(cause, water_coil=water_coil): cause for cause in StopCause for water_coil in (True, False)
+}
+"""The cause each translation key of the issue names, for a restart to take over."""
 
 
 class FanReadings:
@@ -152,7 +165,7 @@ class VentilationMonitor:
         self.unexplained_since = min(starts)
 
     def _freezing_stops(self, data: AirfiDeviceData, now: float) -> bool:
-        """Return whether the water coil freeze protection stops the fans.
+        """Return whether the unit's freeze protection stops the fans.
 
         Stops less than the issue's delay apart count as one, so that a coil that freezes again each time the fans
         start counts like one that stays frozen.

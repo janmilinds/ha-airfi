@@ -55,6 +55,15 @@
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E4 extract fan',
       }),
     ),
+    'binary_sensor.airfi_model_60_l_e5_freeze_protection': tuple(
+      '12345678_error_e5',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E5 freeze protection',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_e6_sensor_error': tuple(
       '12345678_error_e6',
       'off',
@@ -114,6 +123,15 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_freezing_risk_alarm': tuple(
+      '12345678_freezing_risk_alarm',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'cold',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Freezing risk alarm',
       }),
     ),
     'binary_sensor.airfi_model_60_l_ventilation_running': tuple(
@@ -345,6 +363,15 @@
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E4 extract fan',
       }),
     ),
+    'binary_sensor.airfi_model_60_l_e5_freeze_protection': tuple(
+      '12345678_error_e5',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E5 freeze protection',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_e6_sensor_error': tuple(
       '12345678_error_e6',
       'off',
@@ -404,6 +431,15 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_freezing_risk_alarm': tuple(
+      '12345678_freezing_risk_alarm',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'cold',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Freezing risk alarm',
       }),
     ),
     'binary_sensor.airfi_model_60_l_ventilation_running': tuple(
@@ -643,6 +679,15 @@
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E4 extract fan',
       }),
     ),
+    'binary_sensor.airfi_model_60_l_e5_freeze_protection': tuple(
+      '12345678_error_e5',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E5 freeze protection',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_e6_sensor_error': tuple(
       '12345678_error_e6',
       'off',
@@ -702,6 +747,15 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_freezing_risk_alarm': tuple(
+      '12345678_freezing_risk_alarm',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'cold',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Freezing risk alarm',
       }),
     ),
     'binary_sensor.airfi_model_60_l_ventilation_running': tuple(
@@ -961,6 +1015,15 @@
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E4 extract fan',
       }),
     ),
+    'binary_sensor.airfi_model_60_l_e5_freeze_protection': tuple(
+      '12345678_error_e5',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E5 freeze protection',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_e6_sensor_error': tuple(
       '12345678_error_e6',
       'off',
@@ -1020,6 +1083,15 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_freezing_risk_alarm': tuple(
+      '12345678_freezing_risk_alarm',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'cold',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Freezing risk alarm',
       }),
     ),
     'binary_sensor.airfi_model_60_l_ventilation_running': tuple(
@@ -1295,6 +1367,15 @@
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E4 extract fan',
       }),
     ),
+    'binary_sensor.airfi_model_60_l_e5_freeze_protection': tuple(
+      '12345678_error_e5',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E5 freeze protection',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_e6_sensor_error': tuple(
       '12345678_error_e6',
       'off',
@@ -1354,6 +1435,15 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_freezing_risk_alarm': tuple(
+      '12345678_freezing_risk_alarm',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'cold',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Freezing risk alarm',
       }),
     ),
     'binary_sensor.airfi_model_60_l_ventilation_running': tuple(
@@ -1637,6 +1727,15 @@
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E4 extract fan',
       }),
     ),
+    'binary_sensor.airfi_model_60_l_e5_freeze_protection': tuple(
+      '12345678_error_e5',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E5 freeze protection',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_e6_sensor_error': tuple(
       '12345678_error_e6',
       'off',
@@ -1696,6 +1795,15 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_freezing_risk_alarm': tuple(
+      '12345678_freezing_risk_alarm',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'cold',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Freezing risk alarm',
       }),
     ),
     'binary_sensor.airfi_model_60_l_ventilation_running': tuple(
@@ -1979,6 +2087,15 @@
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E4 extract fan',
       }),
     ),
+    'binary_sensor.airfi_model_60_l_e5_freeze_protection': tuple(
+      '12345678_error_e5',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E5 freeze protection',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_e6_sensor_error': tuple(
       '12345678_error_e6',
       'off',
@@ -2038,6 +2155,15 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_freezing_risk_alarm': tuple(
+      '12345678_freezing_risk_alarm',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'cold',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Freezing risk alarm',
       }),
     ),
     'binary_sensor.airfi_model_60_l_ventilation_running': tuple(
@@ -2358,6 +2484,15 @@
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E4 extract fan',
       }),
     ),
+    'binary_sensor.airfi_model_60_l_e5_freeze_protection': tuple(
+      '12345678_error_e5',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E5 freeze protection',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_e6_sensor_error': tuple(
       '12345678_error_e6',
       'off',
@@ -2417,6 +2552,15 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_freezing_risk_alarm': tuple(
+      '12345678_freezing_risk_alarm',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'cold',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Freezing risk alarm',
       }),
     ),
     'binary_sensor.airfi_model_60_l_ventilation_running': tuple(
@@ -2757,6 +2901,15 @@
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E4 extract fan',
       }),
     ),
+    'binary_sensor.airfi_model_60_l_e5_freeze_protection': tuple(
+      '12345678_error_e5',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L E5 freeze protection',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_e6_sensor_error': tuple(
       '12345678_error_e6',
       'off',
@@ -2816,6 +2969,15 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'safety',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Fire risk alarm',
+      }),
+    ),
+    'binary_sensor.airfi_model_60_l_freezing_risk_alarm': tuple(
+      '12345678_freezing_risk_alarm',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'cold',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Freezing risk alarm',
       }),
     ),
     'binary_sensor.airfi_model_60_l_heat_recovery_bypass': tuple(

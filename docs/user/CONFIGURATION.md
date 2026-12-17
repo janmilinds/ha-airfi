@@ -259,17 +259,17 @@ The repair is not for a stop caused by a fault, the fire risk alarm, the freezin
 
 If a fan has stopped or run below its normal speed for more than 10 minutes and no command stopped it, Home Assistant shows a repair issue that names the cause it found:
 
-| Cause                  | What the integration found                                                                                                                                                                                                             |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fire risk alarm        | The unit detected too high a temperature in the supply or extract air and stopped the fans                                                                                                                                             |
-| Freeze protection      | The water coil was at risk of freezing, and the unit's freeze protection has stopped the fans; water coil models only                                                                                                                  |
-| Emergency stop circuit | The unit's emergency stop circuit has stopped the fans: a fire damper, a condensate pump alarm or another building system wired to it                                                                                                  |
-| Fan fault              | The unit reports that a fan has stopped (E3 or E4)                                                                                                                                                                                     |
-| Fan problem            | A fan has run below its normal speed (under 100 rpm) for more than 10 minutes, and the unit reports no fault; register map 3.0 or newer. A fan also stops while its own overheat protection is on, and starts again once it has cooled |
+| Cause                  | What the integration found                                                                                                                                                                                                                                                                          |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fire risk alarm        | The unit detected too high a temperature in the supply or extract air and stopped the fans                                                                                                                                                                                                          |
+| Freeze protection      | The unit's freeze protection has stopped the fans. On a water coil model it protects the coil from freezing; on other models the installer may have set it up for a device connected to the unit, such as a cooling coil, and a faulty outdoor or supply air temperature sensor can also trigger it |
+| Emergency stop circuit | The unit's emergency stop circuit has stopped the fans: a fire damper, a condensate pump alarm or another building system wired to it                                                                                                                                                               |
+| Fan fault              | The unit reports that a fan has stopped (E3 or E4)                                                                                                                                                                                                                                                  |
+| Fan problem            | A fan has run below its normal speed (under 100 rpm) for more than 10 minutes, and the unit reports no fault; register map 3.0 or newer. A fan also stops while its own overheat protection is on, and starts again once it has cooled                                                              |
 
-Home Assistant cannot restart the fans in these cases, so the issue has no **Fix** button. It tells you what to check for its cause, such as the unit's control panel, a device wired to the unit's emergency stop circuit, or the water coil's hot water, then to switch the unit off and on again, and to contact your installer if the stop comes back. The issue closes by itself once both fans turn again.
+Home Assistant cannot restart the fans in these cases, so the issue has no **Fix** button. It tells you what to check for its cause, such as the unit's control panel, a device wired to the unit's emergency stop circuit, or the water coil's hot water on a water coil model, then to switch the unit off and on again, and to contact your installer if the stop comes back. The issue closes by itself once both fans turn again.
 
-The freeze protection starts the fans again once the coil has warmed up, but without hot water it soon stops them again. Stops less than 10 minutes apart therefore count as one, and the issue closes once the fans have run for 10 minutes without the protection stopping them.
+On a water coil model, the freeze protection starts the fans again once the coil has warmed up, but without hot water it soon stops them again. Stops less than 10 minutes apart therefore count as one, and the issue closes once the fans have run for 10 minutes without the protection stopping them.
 
 An alarm or a stop may need a separate reset. Until it is reset, the fans stay stopped although its cause has passed, and the issue still names what stopped them. Your installer knows how the unit is set.
 
@@ -281,7 +281,7 @@ A fan the unit sets to 0 % on purpose is not a fault: the 10 minutes count only 
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | Speed 0 or the forced emergency stop, over Modbus           | **Ventilation running**, and the [Ventilation stopped](#ventilation-stopped) repair after 30 minutes |
 | Emergency stop circuit or fire risk alarm                   | **Emergency stop**, **Fire risk alarm**, and this repair after 10 minutes                            |
-| Water coil freeze protection                                | **Freezing risk alarm**, **E5**, and this repair after 10 minutes                                    |
+| Freeze protection                                           | **Freezing risk alarm**, **E5**, and this repair after 10 minutes                                    |
 | Fan fault the unit detects                                  | **Fan fault**, **E3**, **E4**, and this repair after 10 minutes                                      |
 | A fan runs below its normal speed, the unit reports nothing | **Ventilation running**, and this repair after 10 minutes; register map 3.0 or newer                 |
 | The unit cannot be reached, for example after a power cut   | Entities become unavailable, and the unit unreachable repair after 10 minutes                        |
@@ -323,30 +323,32 @@ What the unit does with the air on its own. Both sensors are diagnostic: they sh
 
 The unit's own fault and alarm flags. They are diagnostic: they show on the device page and work in automations, but stay off auto-generated dashboards and out of HomeKit Bridge.
 
-| Entity                   | Device Class | Enabled | Description                                                                                           |
-| ------------------------ | ------------ | ------- | ----------------------------------------------------------------------------------------------------- |
-| **Fan fault**            | problem      | yes     | The unit reports that a fan has stopped; on while error E3 or E4 is                                   |
-| **Emergency stop**       | —            | yes     | The unit has stopped its fans: by a Modbus command, its emergency stop circuit or the fire risk alarm |
-| **Fire risk alarm**      | safety       | yes     | The unit has detected too high a temperature in the supply or extract air                             |
-| **Freezing risk alarm**  | cold         | yes     | The water coil is at risk of freezing; water coil models only                                         |
-| **E0** … **E8**, **E10** | problem      | yes     | One sensor per error code, as the unit's control panel shows it; E5 on water coil models only         |
+| Entity                   | Device Class | Enabled           | Description                                                                                           |
+| ------------------------ | ------------ | ----------------- | ----------------------------------------------------------------------------------------------------- |
+| **Fan fault**            | problem      | yes               | The unit reports that a fan has stopped; on while error E3 or E4 is                                   |
+| **Emergency stop**       | —            | yes               | The unit has stopped its fans: by a Modbus command, its emergency stop circuit or the fire risk alarm |
+| **Fire risk alarm**      | safety       | yes               | The unit has detected too high a temperature in the supply or extract air                             |
+| **Freezing risk alarm**  | cold         | water coil models | The unit's freeze protection has stopped the fans                                                     |
+| **E0** … **E8**, **E10** | problem      | yes               | One sensor per error code, as the unit's control panel shows it; E5 enabled on water coil models only |
+
+On a model without a water coil, **Freezing risk alarm** and **E5** are disabled by default: the freeze protection stops the fans there only when the installer has set it up for a device connected to the unit, or when an outdoor or supply air temperature sensor is faulty. Enable them on the device page if your installer has set the protection up. The repair issue about a stop comes either way.
 
 **Emergency stop** and **E1** also come on when someone stops the fans on purpose. That is not a malfunction; the fans start again when the stop is released.
 
 **Error codes:** each sensor is named after its code and what it concerns, such as **E2 bypass damper** or **E6 sensor error**; its state shows whether the error is on.
 
-| Code | Meaning                                     | What to check                                                                                                      |
-| ---- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| E0   | General alarm                               | On during a fire risk alarm, or when the unit's factory identity is missing; contact your installer for the latter |
-| E1   | Fans stopped externally                     | A Modbus command, the emergency stop circuit or the fire risk alarm has stopped the fans                           |
-| E2   | Bypass damper fault                         | The heat recovery bypass damper or its actuator                                                                    |
-| E3   | Supply fan not turning                      | The supply fan, its wiring and its control                                                                         |
-| E4   | Extract fan not turning                     | The extract fan, its wiring and its control                                                                        |
-| E5   | Water coil freeze protection                | The water coil's temperature and water circulation                                                                 |
-| E6   | Sensor fault                                | The unit's sensors and their wiring                                                                                |
-| E7   | Frost protection pressure transmitter fault | The pressure transmitter that detects frost in the heat recovery cell                                              |
-| E8   | Implausible supply and extract temperatures | Whether the unit is set up as the correct hand, L or R                                                             |
-| E10  | Memory test failed at startup               | Restart the unit; if it comes back, contact your installer                                                         |
+| Code | Meaning                                     | What to check                                                                                                                         |
+| ---- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| E0   | General alarm                               | On during a fire risk alarm, or when the unit's factory identity is missing; contact your installer for the latter                    |
+| E1   | Fans stopped externally                     | A Modbus command, the emergency stop circuit or the fire risk alarm has stopped the fans                                              |
+| E2   | Bypass damper fault                         | The heat recovery bypass damper or its actuator                                                                                       |
+| E3   | Supply fan not turning                      | The supply fan, its wiring and its control                                                                                            |
+| E4   | Extract fan not turning                     | The extract fan, its wiring and its control                                                                                           |
+| E5   | Freeze protection                           | On a water coil model, the coil's temperature and water circulation; on other models, ask your installer how the protection is set up |
+| E6   | Sensor fault                                | The unit's sensors and their wiring                                                                                                   |
+| E7   | Frost protection pressure transmitter fault | The pressure transmitter that detects frost in the heat recovery cell                                                                 |
+| E8   | Implausible supply and extract temperatures | Whether the unit is set up as the correct hand, L or R                                                                                |
+| E10  | Memory test failed at startup               | Restart the unit; if it comes back, contact your installer                                                                            |
 
 E3 and E4 come on when the fan has turned slower than 50 rpm for 2 minutes (5 minutes on C5 models) while the unit drives it at 15 % or more, and go off as soon as it turns again. The **Fan fault** sensor is on while either is.
 

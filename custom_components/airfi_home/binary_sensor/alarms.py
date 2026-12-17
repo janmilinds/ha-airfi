@@ -12,7 +12,7 @@ WATER_COIL_ERROR_CODES = frozenset({5})
 
 ENTITY_DESCRIPTIONS: tuple[AirfiBinarySensorEntityDescription, ...] = (
     diagnostic_input_flag("emergency_stop", 17),
-    diagnostic_input_flag("freezing_risk_alarm", 18, BinarySensorDeviceClass.COLD, water_models_only=True),
+    diagnostic_input_flag("freezing_risk_alarm", 18, BinarySensorDeviceClass.COLD, enabled_on_water_models_only=True),
     diagnostic_input_flag("fan_fault", 19, BinarySensorDeviceClass.PROBLEM),
     diagnostic_input_flag("fire_risk_alarm", 39, BinarySensorDeviceClass.SAFETY),
     *(
@@ -21,7 +21,7 @@ ENTITY_DESCRIPTIONS: tuple[AirfiBinarySensorEntityDescription, ...] = (
             ERROR_REGISTER,
             BinarySensorDeviceClass.PROBLEM,
             value_fn=bit(code),
-            water_models_only=code in WATER_COIL_ERROR_CODES,
+            enabled_on_water_models_only=code in WATER_COIL_ERROR_CODES,
         )
         for code in ERROR_CODES
     ),

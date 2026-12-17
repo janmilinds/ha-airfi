@@ -2,7 +2,7 @@
 
 from typing import TYPE_CHECKING
 
-from custom_components.airfi_home.const import DOMAIN
+from custom_components.airfi_home.const import CONF_MODEL_NAME, DOMAIN
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant, callback
@@ -35,6 +35,11 @@ def unit_name(hass: HomeAssistant, entry: ConfigEntry) -> str:
     device = unit_device(hass, entry)
     name: str = (device and device.name_by_user) or entry.data.get(CONF_NAME, entry.title)
     return name
+
+
+def has_water_coil(entry: ConfigEntry) -> bool:
+    """Return whether the unit's model has a water coil; False for an entry without a model name."""
+    return "Water" in entry.data.get(CONF_MODEL_NAME, "")
 
 
 def register_address(prefix: str, address: int) -> str:
@@ -70,4 +75,12 @@ def version_string(register_value: int) -> str:
     return f"{major}.{minor}.{patch}"
 
 
-__all__ = ["masked_serial", "register_address", "unit_device", "unit_name", "version_string", "version_tuple"]
+__all__ = [
+    "has_water_coil",
+    "masked_serial",
+    "register_address",
+    "unit_device",
+    "unit_name",
+    "version_string",
+    "version_tuple",
+]

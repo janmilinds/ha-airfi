@@ -168,6 +168,13 @@
             'platform': 'airfi_home',
           }),
           dict({
+            'disabled': True,
+            'disabled_by': 'integration',
+            'entity_id': 'binary_sensor.airfi_model_60_l_e5_freeze_protection',
+            'original_name': 'E5 freeze protection',
+            'platform': 'airfi_home',
+          }),
+          dict({
             'disabled': False,
             'disabled_by': None,
             'entity_id': 'binary_sensor.airfi_model_60_l_e6_sensor_error',
@@ -214,6 +221,13 @@
             'disabled_by': None,
             'entity_id': 'binary_sensor.airfi_model_60_l_fire_risk_alarm',
             'original_name': 'Fire risk alarm',
+            'platform': 'airfi_home',
+          }),
+          dict({
+            'disabled': True,
+            'disabled_by': 'integration',
+            'entity_id': 'binary_sensor.airfi_model_60_l_freezing_risk_alarm',
+            'original_name': 'Freezing risk alarm',
             'platform': 'airfi_home',
           }),
           dict({
@@ -357,7 +371,7 @@
             'platform': 'airfi_home',
           }),
         ]),
-        'entity_count': 33,
+        'entity_count': 35,
         'manufacturer': 'Airfi',
         'model': 'Model 60 L',
         'name': 'Airfi Model 60 L',
