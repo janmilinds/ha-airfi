@@ -85,12 +85,12 @@ class AirfiPanelCard extends LitElement {
   static properties = {
     hass: { attribute: false },
     _config: { state: true },
-    _noticesOpen: { state: true },
+    _menuOpen: { state: true },
   };
 
   hass?: HomeAssistant;
   private _config?: AirfiPanelCardConfig;
-  private _noticesOpen = false;
+  private _menuOpen = false;
   private _ticker?: number;
   private _entityIds: EntityIds = new Map();
   private _entityIdsFrom?: { entities: HomeAssistant["entities"]; device?: string };
@@ -106,6 +106,7 @@ class AirfiPanelCard extends LitElement {
   }
 
   setConfig(config: AirfiPanelCardConfig): void {
+    if (config.device !== this._config?.device) this._menuOpen = false;
     this._config = { ...config, readouts: readoutConfigs(config.readouts) };
   }
 
@@ -155,10 +156,6 @@ class AirfiPanelCard extends LitElement {
     super.disconnectedCallback();
     window.clearInterval(this._ticker);
     this._ticker = undefined;
-  }
-
-  protected willUpdate(): void {
-    if (this._notices.length < 2) this._noticesOpen = false;
   }
 
   protected updated(): void {
@@ -333,11 +330,12 @@ class AirfiPanelCard extends LitElement {
       : nothing}${this.hass?.formatEntityState(fan)}`;
   }
 
-  private _status(): TemplateResult | string {
+  private _status(faultCode: string | undefined): TemplateResult | string {
     const t = this._t;
     const fanWithoutState = this._fanWithoutState;
     if (fanWithoutState) return this._noState(fanWithoutState);
     if (this._stopped) return html`<ha-icon .icon=${"mdi:fan-alert"}></ha-icon>${t.stopped}`;
+    if (faultCode) return html`<ha-icon .icon=${"mdi:alert-circle"}></ha-icon>${t.fault(faultCode)}`;
     const speed = this._speed;
     const parts = [this._away ? t.away : speed !== null ? t.speed(speed) : ""];
     if (this._isOn("fireplace")) parts.push(t.fireplace);
@@ -408,51 +406,70 @@ class AirfiPanelCard extends LitElement {
   }
 
   private get _notices(): Notice[] {
-    if (!this.hass || this._config?.show_notices === false) return [];
+    if (!this.hass) return [];
     return activeNotices(this.hass.states, this._ids);
   }
 
-  private _noticeRow({ entityId, stateObj, level, text: ownText }: Notice, more = 0): TemplateResult {
+  /** The unit's error code of the most serious fault while the fans run, which the status line shows instead of the status. */
+  private _faultCode(notices: Notice[]): string | undefined {
+    if (this._stopped) return undefined;
+    return notices.find(({ level, code }) => level === "fault" && code)?.code;
+  }
+
+  private _noticeRow({ entityId, stateObj, level, text: ownText }: Notice): TemplateResult {
     const text = ownText ? this._t[ownText] : this.hass && entityLabel(this.hass, stateObj, undefined);
-    return html`<button type="button" class="notice ${level}" title=${text} @click=${() => this._openMoreInfo(entityId)}>
-      <ha-state-icon .hass=${this.hass} .stateObj=${stateObj}></ha-state-icon>
-      <span class="text">${text}</span>
-      ${more ? html`<span class="more" aria-hidden="true">+${more}</span>` : nothing}
+    return html`<li>
+      <button type="button" class="notice ${level}" @click=${() => this._openMoreInfo(entityId)}>
+        <ha-state-icon .hass=${this.hass} .stateObj=${stateObj}></ha-state-icon>
+        <span class="text">${text}</span>
+        <ha-icon class="go" .icon=${"mdi:chevron-right"}></ha-icon>
+      </button>
+    </li>`;
+  }
+
+  private _closeMenu(): void {
+    this._menuOpen = false;
+    void this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>(".menu-key")?.focus());
+  }
+
+  /** Escape closes the notices wherever the focus is on the card, also on the corner key, and goes no further. */
+  private _onKeydown(event: KeyboardEvent): void {
+    if (event.key !== "Escape" || !this._menuOpen) return;
+    event.stopPropagation();
+    this._closeMenu();
+  }
+
+  /** The key in the top corner, with a dot in the color of the most serious notice. */
+  private _menuKey(notices: Notice[]): TemplateResult {
+    const t = this._t;
+    const open = this._menuOpen;
+    const label = open ? t.close : notices.length ? t.moreWith(notices.length) : t.more;
+    return html`<button
+      type="button"
+      class="menu-key"
+      aria-expanded=${String(open)}
+      aria-controls=${open ? "sheet" : nothing}
+      aria-label=${label}
+      title=${label}
+      @click=${() => (open ? this._closeMenu() : (this._menuOpen = true))}
+    >
+      <ha-icon .icon=${open ? "mdi:close" : "mdi:dots-vertical"}></ha-icon>
+      ${!open && notices.length ? html`<span class="badge ${notices[0].level}"></span>` : nothing}
     </button>`;
   }
 
-  /** The most serious notice in a row; with several, a key that opens them all in a list over the lowest keys. */
-  private _noticeArea(notices: Notice[]): TemplateResult | typeof nothing {
-    if (!notices.length) return nothing;
-    const several = notices.length > 1;
-    const open = several && this._noticesOpen;
-    const label = open ? this._t.closeNotices : this._t.allNotices(notices.length);
-    return html`<div class="notices">
-      <div
-        class="sheet ${notices[0].level} ${several ? "several" : ""} ${open ? "open" : ""}"
-        @keydown=${(event: KeyboardEvent) => {
-          if (event.key !== "Escape" || !open) return;
-          this._noticesOpen = false;
-          (event.currentTarget as HTMLElement).querySelector<HTMLElement>(".toggle")?.focus();
-        }}
-      >
-        <div class="rows">
-          ${open ? notices.map((notice) => this._noticeRow(notice)) : this._noticeRow(notices[0], notices.length - 1)}
-        </div>
-        ${several
-          ? html`<button
-              type="button"
-              class="toggle"
-              aria-expanded=${String(open)}
-              aria-label=${label}
-              title=${label}
-              @click=${() => (this._noticesOpen = !open)}
-            >
-              <ha-icon .icon=${open ? "mdi:chevron-down" : "mdi:chevron-up"}></ha-icon>
-            </button>`
-          : nothing}
-      </div>
-    </div>`;
+  /** What the corner key opens over the card: the notices. */
+  private _sheet(notices: Notice[]): TemplateResult | typeof nothing {
+    if (!this._menuOpen) return nothing;
+    const t = this._t;
+    return html`<section id="sheet" class="sheet" aria-labelledby="sheet-title">
+      <h2 id="sheet-title">${t.noticesTitle}</h2>
+      ${notices.length
+        ? html`<ul class="list">
+            ${notices.map((notice) => this._noticeRow(notice))}
+          </ul>`
+        : html`<p class="empty"><ha-icon .icon=${"mdi:check-circle-outline"}></ha-icon>${t.noNotices}</p>`}
+    </section>`;
   }
 
   /**
@@ -506,15 +523,16 @@ class AirfiPanelCard extends LitElement {
     );
   }
 
-  private _center(): TemplateResult {
+  private _center(faultCode: string | undefined): TemplateResult {
     const hass = this.hass;
     const readouts = this._readouts;
+    const alert = !this._fanWithoutState && (this._stopped || faultCode);
     return html`<div class="center">
       ${this._config?.show_name !== false
         ? html`<span class="name">${this._config?.name || this._deviceName}</span>`
         : nothing}
       ${this._config?.show_status !== false
-        ? html`<span class="status ${this._stopped ? "stopped" : ""}">${this._status()}</span>`
+        ? html`<span class="status ${alert ? "alert" : ""}">${this._status(faultCode)}</span>`
         : nothing}
       ${readouts.length
         ? html`<dl class="readouts">
@@ -554,22 +572,22 @@ class AirfiPanelCard extends LitElement {
         : t.noBoost;
     const panelClasses = [
       "panel",
-      middle ? "" : "no-middle",
       this._config.style === "minimal" ? "minimal" : "",
-      notices.length || note ? "compact" : "",
+      note ? "compact" : "",
+      note && fanWithoutState ? "state-note" : "",
     ];
 
     return html`<ha-card>
-      <div class="card">
-        <div class=${panelClasses.filter(Boolean).join(" ")}>
-          <div class="cell">
+      <div class="card ${middle ? "" : "two-col"}" @keydown=${this._onKeydown}>
+        <div class=${panelClasses.filter(Boolean).join(" ")} ?inert=${this._menuOpen}>
+          <div class="cell start">
             ${this._key(() => this._step(1), "mdi:fan-chevron-up", t.faster, {
               spoken: t.fasterSpoken,
               disabled: !fan || this._held || speedSetting === speedCount,
             })}
           </div>
           ${middle ? html`<div class="cell">${this._slotKey("top")}</div>` : nothing}
-          <div class="cell">
+          <div class="cell end">
             ${this._key(() => this._toggleAway(), "mdi:home-export-outline", t.away, {
               on: away,
               pressed: away,
@@ -577,7 +595,7 @@ class AirfiPanelCard extends LitElement {
             })}
           </div>
 
-          <div class="column">
+          <div class="column start">
             ${this._segment(
               speeds,
               speed,
@@ -588,8 +606,8 @@ class AirfiPanelCard extends LitElement {
               !fan || this._held,
             )}
           </div>
-          ${middle ? this._center() : nothing}
-          <div class="column ${boostSupported ? "" : "dim"}">
+          ${middle ? this._center(this._faultCode(notices)) : nothing}
+          <div class="column end ${boostSupported ? "" : "dim"}">
             ${this._segment(
               boostTimes,
               boostOption,
@@ -601,22 +619,23 @@ class AirfiPanelCard extends LitElement {
             )}
           </div>
 
-          <div class="cell">
+          <div class="cell start">
             ${this._key(() => this._step(-1), "mdi:fan-chevron-down", t.slower, {
               spoken: t.slowerSpoken,
               disabled: !fan || this._held || speedSetting === 1,
             })}
           </div>
           ${middle ? html`<div class="cell">${this._slotKey("bottom")}</div>` : nothing}
-          <div class="cell ${boostSupported ? "" : "dim"}">
+          <div class="cell end ${boostSupported ? "" : "dim"}">
             ${this._key(() => this._cycleBoost(), "mdi:fan-plus", t.boost, {
               on: Number(boostOption) > 0,
               disabled: !boostSupported || this._stopped,
             })}
           </div>
-          ${note ? html`<div class="note">${note}</div>` : nothing}
-          ${this._noticeArea(notices)}
+          ${note ? html`<div class="note"><span>${note}</span></div>` : nothing}
         </div>
+        ${this._menuKey(notices)}
+        ${this._sheet(notices)}
       </div>
     </ha-card>`;
   }

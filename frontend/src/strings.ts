@@ -10,6 +10,7 @@ interface Strings {
   sauna: string;
   away: string;
   stopped: string;
+  fault: (code: string) => string;
   boost: string;
   speedGroup: string;
   cardDescription: string;
@@ -20,8 +21,11 @@ interface Strings {
   noDevice: string;
   updateAvailable: string;
   ventilationStopped: string;
-  allNotices: (count: number) => string;
-  closeNotices: string;
+  more: string;
+  moreWith: (count: number) => string;
+  close: string;
+  noticesTitle: string;
+  noNotices: string;
   editor: {
     device: string;
     name: string;
@@ -36,8 +40,6 @@ interface Strings {
     labels: string;
     show_name: string;
     show_status: string;
-    show_notices: string;
-    noticesHelper: string;
     readouts: string;
     readoutEntity: string;
     readoutName: string;
@@ -51,6 +53,7 @@ const en: Strings = {
   sauna: "Sauna",
   away: "Away",
   stopped: "Stopped",
+  fault: (code) => `Fault ${code}`,
   boost: "Boost",
   speedGroup: "Speed",
   cardDescription: "Control the ventilation as on the device's own panel",
@@ -61,8 +64,11 @@ const en: Strings = {
   noDevice: "Choose an Airfi device in the card settings",
   updateAvailable: "Update available",
   ventilationStopped: "Ventilation stopped",
-  allNotices: (n) => `Show all ${n} notices`,
-  closeNotices: "Close the list",
+  more: "More",
+  moreWith: (n) => `More, ${n} ${n === 1 ? "notice" : "notices"}`,
+  close: "Close",
+  noticesTitle: "Notices",
+  noNotices: "Nothing needs attention",
   editor: {
     device: "Airfi device",
     name: "Name in the middle",
@@ -78,8 +84,6 @@ const en: Strings = {
     labels: "Button names",
     show_name: "Show the name",
     show_status: "Show the status",
-    show_notices: "Show notices",
-    noticesHelper: "The unit's faults, a stopped ventilation, a filter change that is due and a new firmware, below the keys.",
     readouts: "States in the middle",
     readoutEntity: "Entity",
     readoutName: "Name",
@@ -95,6 +99,7 @@ const fi: Strings = {
   sauna: "Sauna",
   away: "Poissa",
   stopped: "Pysäytetty",
+  fault: (code) => `Vika ${code}`,
   boost: "Tehostus",
   speedGroup: "Nopeus",
   cardDescription: "Ohjaa ilmanvaihtoa kuten laitteen omalla ohjauspaneelilla",
@@ -105,8 +110,11 @@ const fi: Strings = {
   noDevice: "Valitse Airfi-laite kortin asetuksista",
   updateAvailable: "Päivitys saatavilla",
   ventilationStopped: "Ilmanvaihto pysäytetty",
-  allNotices: (n) => `Näytä kaikki ${n} ilmoitusta`,
-  closeNotices: "Sulje luettelo",
+  more: "Lisää",
+  moreWith: (n) => `Lisää, ${n} ${n === 1 ? "ilmoitus" : "ilmoitusta"}`,
+  close: "Sulje",
+  noticesTitle: "Ilmoitukset",
+  noNotices: "Ei huomioitavaa",
   editor: {
     device: "Airfi-laite",
     name: "Keskellä näkyvä nimi",
@@ -122,8 +130,6 @@ const fi: Strings = {
     labels: "Painikkeiden nimet",
     show_name: "Näytä nimi",
     show_status: "Näytä tila",
-    show_notices: "Näytä ilmoitukset",
-    noticesHelper: "Laitteen viat, pysäytetty ilmanvaihto, suodattimien vaihtotarve ja uusi laiteohjelmisto painikkeiden alla.",
     readouts: "Keskellä näytettävät tilat",
     readoutEntity: "Entiteetti",
     readoutName: "Nimi",
@@ -137,6 +143,7 @@ const sv: Strings = {
   sauna: "Bastu",
   away: "Borta",
   stopped: "Stoppad",
+  fault: (code) => `Fel ${code}`,
   boost: "Forcering",
   speedGroup: "Hastighet",
   cardDescription: "Styr ventilationen som från enhetens egen panel",
@@ -147,8 +154,11 @@ const sv: Strings = {
   noDevice: "Välj en Airfi-enhet i kortets inställningar",
   updateAvailable: "Uppdatering tillgänglig",
   ventilationStopped: "Ventilationen är stoppad",
-  allNotices: (n) => `Visa alla ${n} aviseringar`,
-  closeNotices: "Stäng listan",
+  more: "Mer",
+  moreWith: (n) => `Mer, ${n} ${n === 1 ? "avisering" : "aviseringar"}`,
+  close: "Stäng",
+  noticesTitle: "Aviseringar",
+  noNotices: "Inget behöver åtgärdas",
   editor: {
     device: "Airfi-enhet",
     name: "Namn i mitten",
@@ -164,8 +174,6 @@ const sv: Strings = {
     labels: "Knappnamn",
     show_name: "Visa namnet",
     show_status: "Visa statusen",
-    show_notices: "Visa aviseringar",
-    noticesHelper: "Enhetens fel, stoppad ventilation, filterbyte som behövs och ny firmware, under knapparna.",
     readouts: "Tillstånd i mitten",
     readoutEntity: "Entitet",
     readoutName: "Namn",
@@ -179,6 +187,7 @@ const pl: Strings = {
   sauna: "Sauna",
   away: "Poza domem",
   stopped: "Zatrzymana",
+  fault: (code) => `Usterka ${code}`,
   boost: "Wzmocnienie",
   speedGroup: "Prędkość",
   cardDescription: "Steruj wentylacją jak z panelu urządzenia",
@@ -189,8 +198,11 @@ const pl: Strings = {
   noDevice: "Wybierz urządzenie Airfi w ustawieniach karty",
   updateAvailable: "Dostępna aktualizacja",
   ventilationStopped: "Wentylacja zatrzymana",
-  allNotices: (n) => `Pokaż wszystkie powiadomienia: ${n}`,
-  closeNotices: "Zamknij listę",
+  more: "Więcej",
+  moreWith: (n) => `Więcej, powiadomienia: ${n}`,
+  close: "Zamknij",
+  noticesTitle: "Powiadomienia",
+  noNotices: "Nic nie wymaga uwagi",
   editor: {
     device: "Urządzenie Airfi",
     name: "Nazwa na środku",
@@ -206,8 +218,6 @@ const pl: Strings = {
     labels: "Nazwy przycisków",
     show_name: "Pokaż nazwę",
     show_status: "Pokaż stan",
-    show_notices: "Pokaż powiadomienia",
-    noticesHelper: "Usterki urządzenia, zatrzymana wentylacja, wymagana wymiana filtrów i nowe oprogramowanie, pod przyciskami.",
     readouts: "Stany na środku",
     readoutEntity: "Encja",
     readoutName: "Nazwa",

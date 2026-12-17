@@ -14,6 +14,8 @@ export interface Notice {
   level: NoticeLevel;
   /** The card's own text, where the entity's name does not say what is wrong. */
   text?: NoticeText;
+  /** The unit's error code, such as "E3", for the notices of its error sensors. */
+  code?: string;
 }
 
 /** The platform and translation key, such as "update.firmware", of every entity a notice comes from. */
@@ -36,10 +38,11 @@ export function activeNotices(
   const keys = new Set(active.map(({ entity: [, key] }) => key));
   return active
     .filter(({ causes }) => !causes?.some((cause) => keys.has(cause)))
-    .map(({ entityId, stateObj, level, text }) => ({
+    .map(({ entityId, stateObj, level, text, code }) => ({
       entityId,
       stateObj,
       level: level as NoticeLevel,
       text: text as NoticeText | undefined,
+      code,
     }));
 }

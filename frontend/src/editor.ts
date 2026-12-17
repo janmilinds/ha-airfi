@@ -63,7 +63,6 @@ function editorSchema(hass: HomeAssistant, device: string | undefined, t: String
     { name: "labels", selector: { boolean: {} } },
     { name: "show_name", default: true, selector: { boolean: {} } },
     { name: "show_status", default: true, selector: { boolean: {} } },
-    { name: "show_notices", default: true, selector: { boolean: {} } },
     {
       name: "readouts",
       selector: {
@@ -161,7 +160,6 @@ export class AirfiPanelCardEditor extends LitElement {
     const helpers: Record<string, string> = {
       top: t.editor.slotHelper,
       name: t.editor.nameHelper,
-      show_notices: t.editor.noticesHelper,
     };
     return html`<ha-form
       .hass=${this.hass}

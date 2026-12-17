@@ -32,9 +32,14 @@ startup, and browsers keep each URL for a month.
   `tests/test_frontend.py` fails when a key there has no entity of that platform.
 - The card's notices — faults, a stopped ventilation, a due filter change, a new firmware — are listed in `frontend/src/notices.json`, most
   serious first. `causes` names the entities whose notice makes this one redundant, as one cause turns several of the
-  unit's flags on; `state` is the state that needs attention when it is not `on`, and `text` the key in `strings.ts` of
-  a text shown instead of the entity's name. A new diagnostic binary sensor needs an entry there; `tests/test_frontend.py` fails without one. The exception is
+  unit's flags on; `state` is the state that needs attention when it is not `on`, `text` the key in `strings.ts` of
+  a text shown instead of the entity's name, and `code` the unit's error code of an `error_eN` sensor ("E3"), which
+  `tests/test_frontend.py` ties to the key. A new diagnostic binary sensor needs an entry there; `tests/test_frontend.py` fails without one. The exception is
   `binary_sensor/status.py`: defrost and the heat recovery bypass show normal operation and get no notice.
+- The notices open from the key in the card's top corner, which is always there; a dot on it takes the most serious
+  notice's color. A fault while the fans run replaces the usual status with "Fault E3", from the notice's
+  `code`, and no option turns that off; a fault without a code never reaches the status line, and a stop keeps
+  "Stopped".
 - While the fans are stopped, the card shows neither away mode nor a speed as active, whatever the fan entity says.
   It reads a commanded stop from the fan's `operating_mode` attribute, never from its icon or state, and the stops no
   command made from the emergency stop alarm and the running sensor. The away and boost keys are disabled during any
@@ -42,7 +47,7 @@ startup, and browsers keep each URL for a month.
 - What an entity already publishes — the fan's `percentage_step`, the boost select's `options` — the card reads from
   its state rather than repeating it.
 - The card type `airfi-home-panel-card`, its option names (`device`, `name`, `style`, `top`, `top_name`, `bottom`,
-  `bottom_name`, `labels`, `show_name`, `show_status`, `show_notices`, `readouts`) and the `style` values `panel` and
+  `bottom_name`, `labels`, `show_name`, `show_status`, `readouts`) and the `style` values `panel` and
   `minimal` are in users' dashboards: renaming one is a breaking change.
 
 Source: docs/development/decisions/20261212-panel-card-built-at-release-missing-file-tolerated.md

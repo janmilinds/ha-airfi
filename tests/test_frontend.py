@@ -9,6 +9,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.typing import ClientSessionGenerator
 
+from custom_components.airfi_home.binary_sensor.alarms import ERROR_CODES
 from custom_components.airfi_home.binary_sensor.status import ENTITY_DESCRIPTIONS as STATUS_DESCRIPTIONS
 from custom_components.airfi_home.const import CONF_MODEL_NAME, DOMAIN
 from custom_components.airfi_home.utils.frontend import CARD_PATH, CARD_URL
@@ -123,6 +124,15 @@ def test_a_notice_is_hidden_only_by_one_that_exists() -> None:
     assert causes
     assert causes <= keys
     assert {notice["level"] for notice in notices} == {"fault", "maintenance", "update"}
+
+
+def test_each_error_sensor_notice_carries_its_code() -> None:
+    """The status line names a fault by the code of its error sensor, and by no code for the other notices."""
+    notices = json.loads(CARD_NOTICES.read_text(encoding="utf-8"))
+
+    codes = {notice["entity"][1]: notice.get("code") for notice in notices}
+
+    assert {key: code for key, code in codes.items() if code} == {f"error_e{n}": f"E{n}" for n in ERROR_CODES}
 
 
 def test_a_notice_with_its_own_text_has_that_text() -> None:
