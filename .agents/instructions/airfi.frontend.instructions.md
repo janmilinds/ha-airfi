@@ -32,12 +32,13 @@ startup, and browsers keep each URL for a month.
   `tests/test_frontend.py` fails when a key there has no entity of that platform.
 - The card's notices — faults, a stopped ventilation, a due filter change, a new firmware — are listed in `frontend/src/notices.json`, most
   serious first. `causes` names the entities whose notice makes this one redundant, as one cause turns several of the
-  unit's flags on; `state` is the state that needs attention when it is not `on`, and `text` the key in `strings.ts` of
-  a text shown instead of the entity's name. A new diagnostic binary sensor needs an entry there; `tests/test_frontend.py` fails without one. The exception is
+  unit's flags on; `state` is the state that needs attention when it is not `on`, `text` the key in `strings.ts` of
+  a text shown instead of the entity's name, and `code` the unit's error code of an `error_eN` sensor ("E3"), which
+  `tests/test_frontend.py` ties to the key. A new diagnostic binary sensor needs an entry there; `tests/test_frontend.py` fails without one. The exception is
   `binary_sensor/status.py`: defrost and the heat recovery bypass show normal operation and get no notice.
 - The notices open from the key in the card's top corner, which is always there; a dot on it takes the most serious
-  notice's color. A fault while the fans run replaces the usual status with "Fault E3", the code taken from an
-  `error_eN` key, and no option turns that off; a fault without a code never reaches the status line, and a stop keeps
+  notice's color. A fault while the fans run replaces the usual status with "Fault E3", from the notice's
+  `code`, and no option turns that off; a fault without a code never reaches the status line, and a stop keeps
   "Stopped".
 - While the fans are stopped, the card shows neither away mode nor a speed as active, whatever the fan entity says.
   It reads a commanded stop from the fan's `operating_mode` attribute, never from its icon or state, and the stops no
