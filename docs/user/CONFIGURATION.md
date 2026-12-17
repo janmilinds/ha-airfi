@@ -490,11 +490,11 @@ With **Style** set to **Minimal**, the same card without the key shapes:
   <img src="images/panel-card-minimal-light.png" alt="The same card in the minimal style: the keys show only their icons, the boost key has a colored circle behind its icon, and the current speed and boost time have a colored background" width="480">
 </picture>
 
-When something needs attention, a row below the keys names it ([Notices](#notices)):
+The three dots in the top right corner open the card's [notices](#notices) over the keys:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/panel-card-notice-dark.png">
-  <img src="images/panel-card-notice-light.png" alt="The same card with a yellow row below the keys that reads Filter change due +1 and has an arrow on its right" width="480">
+  <img src="images/panel-card-notice-light.png" alt="The card's notices view: the title Notices with a close key in the corner, a yellow row that reads Filter change due and a blue row that reads Update available, each with an arrow on its right" width="480">
 </picture>
 
 ### Adding the card
@@ -520,7 +520,7 @@ The boost keys are dimmed on a unit whose register map has no boost (older than 
 
 ### Notices
 
-The row below the keys appears only when there is something to report, and its color shows how serious it is:
+The three dots in the card's top right corner open the notices. When something needs attention, a dot on the three dots shows it, in the color of the most serious notice:
 
 | Color  | What it reports                                                                                                                      |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------ |
@@ -528,11 +528,11 @@ The row below the keys appears only when there is something to report, and its c
 | Yellow | **Filter change due**                                                                                                                |
 | Blue   | **Update available**: Airfi has released a newer firmware                                                                            |
 
-With several, the row names the most serious one and shows how many others there are, such as **+1**. When one cause turns on several sensors, the row shows only the cause: during a fire risk alarm the unit also reports an emergency stop and the errors E0 and E1, and the row reads **Fire risk alarm**. **Ventilation stopped** appears only when no alarm or fault explains the stop.
+The view lists every notice, the most serious first, or reads **Nothing needs attention**. Selecting a notice opens the details of that sensor or, for **Update available**, the steps for installing the firmware. The cross in the corner, or the Escape key, closes the view. When one cause turns on several sensors, the list shows only the cause: during a fire risk alarm the unit also reports an emergency stop and the errors E0 and E1, and the list reads **Fire risk alarm**. **Ventilation stopped** appears only when no alarm or fault explains the stop.
 
-Selecting the row opens the details of that sensor or, for **Update available**, the steps for installing the firmware. With several notices, the arrow on the right opens them all in a list over the lowest keys, the most serious first; selecting one opens its details, and the arrow closes the list.
+While the fans keep running despite a fault, such as one fan that has stopped or a sensor error, the status in the middle names the fault by its error code in red, such as **Fault E3**. To keep the usual status then, turn off **Show faults in the status** in the card settings; the dot and the list stay. A stop shows **Stopped** either way.
 
-A row disappears when its cause is over: for the filters, when you press **Reset filter reminder**, and for a firmware version you do not want to install, when you skip it. A disabled sensor gives no notice. To hide the row for good, turn off **Show notices** in the card settings.
+A notice disappears when its cause is over: for the filters, when you press **Reset filter reminder**, and for a firmware version you do not want to install, when you skip it. A disabled sensor gives no notice.
 
 ### Card settings
 
@@ -548,7 +548,7 @@ All settings are in the card's visual editor.
 | **Button names**                             | `labels`                  | Show a name under every key. Off by default.                                                                                                                                                                                                           |
 | **Show the name**                            | `show_name`               | Show the name in the middle. On by default.                                                                                                                                                                                                            |
 | **Show the status**                          | `show_status`             | Show the status in the middle. On by default.                                                                                                                                                                                                          |
-| **Show notices**                             | `show_notices`            | Show faults, a due filter change and a new firmware below the keys. On by default.                                                                                                                                                                     |
+| **Show faults in the status**                | `show_notices`            | Name a fault that leaves the fans running in place of the status, such as **Fault E3**. On by default. The notices behind the three dots are always there.                                                                                             |
 | **States in the middle**                     | `readouts`                | The unit's sensors and settings to show in the middle, in the order you drag them to. Select the pencil to give one a name; by default, the entity's own name.                                                                                         |
 
 In YAML:
