@@ -412,7 +412,7 @@ class AirfiPanelCard extends LitElement {
 
   /** The unit's error code of the most serious fault while the fans run, which the status line shows instead of the status. */
   private get _faultCode(): string | undefined {
-    if (this._stopped || this._config?.show_notices === false) return undefined;
+    if (this._stopped) return undefined;
     return this._notices.find(({ level, code }) => level === "fault" && code)?.code;
   }
 

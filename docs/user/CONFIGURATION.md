@@ -530,7 +530,7 @@ The three dots in the card's top right corner open the notices. When something n
 
 The view lists every notice, the most serious first, or reads **Nothing needs attention**. Selecting a notice opens the details of that sensor or, for **Update available**, the steps for installing the firmware. The cross in the corner, or the Escape key, closes the view. When one cause turns on several sensors, the list shows only the cause: during a fire risk alarm the unit also reports an emergency stop and the errors E0 and E1, and the list reads **Fire risk alarm**. **Ventilation stopped** appears only when no alarm or fault explains the stop.
 
-While the fans keep running despite a fault, such as one fan that has stopped or a sensor error, the status in the middle names the fault by its error code in red, such as **Fault E3**. To keep the usual status then, turn off **Show faults in the status** in the card settings; the dot and the list stay. A stop shows **Stopped** either way.
+While the fans keep running despite a fault, such as one fan that has stopped or a sensor error, the status in the middle names the fault by its error code in red, such as **Fault E3**. A stop shows **Stopped**. With **Show the status** turned off, a fault shows only as the dot.
 
 A notice disappears when its cause is over: for the filters, when you press **Reset filter reminder**, and for a firmware version you do not want to install, when you skip it. A disabled sensor gives no notice.
 
@@ -548,7 +548,6 @@ All settings are in the card's visual editor.
 | **Button names**                             | `labels`                  | Show a name under every key. Off by default.                                                                                                                                                                                                           |
 | **Show the name**                            | `show_name`               | Show the name in the middle. On by default.                                                                                                                                                                                                            |
 | **Show the status**                          | `show_status`             | Show the status in the middle. On by default.                                                                                                                                                                                                          |
-| **Show faults in the status**                | `show_notices`            | Name a fault that leaves the fans running in place of the status, such as **Fault E3**. On by default. The notices behind the three dots are always there.                                                                                             |
 | **States in the middle**                     | `readouts`                | The unit's sensors and settings to show in the middle, in the order you drag them to. Select the pencil to give one a name; by default, the entity's own name.                                                                                         |
 
 In YAML:

@@ -40,8 +40,6 @@ interface Strings {
     labels: string;
     show_name: string;
     show_status: string;
-    show_notices: string;
-    noticesHelper: string;
     readouts: string;
     readoutEntity: string;
     readoutName: string;
@@ -86,8 +84,6 @@ const en: Strings = {
     labels: "Button names",
     show_name: "Show the name",
     show_status: "Show the status",
-    show_notices: "Show faults in the status",
-    noticesHelper: "Names a fault that leaves the ventilation running in place of the status. Every notice is behind the key in the top corner.",
     readouts: "States in the middle",
     readoutEntity: "Entity",
     readoutName: "Name",
@@ -134,8 +130,6 @@ const fi: Strings = {
     labels: "Painikkeiden nimet",
     show_name: "Näytä nimi",
     show_status: "Näytä tila",
-    show_notices: "Näytä viat tilassa",
-    noticesHelper: "Näyttää tilan paikalla vian, jonka aikana ilmanvaihto jatkuu. Kaikki ilmoitukset ovat yläkulman painikkeen takana.",
     readouts: "Keskellä näytettävät tilat",
     readoutEntity: "Entiteetti",
     readoutName: "Nimi",
@@ -180,8 +174,6 @@ const sv: Strings = {
     labels: "Knappnamn",
     show_name: "Visa namnet",
     show_status: "Visa statusen",
-    show_notices: "Visa fel i statusen",
-    noticesHelper: "Visar i stället för statusen ett fel som låter ventilationen fortsätta. Alla aviseringar finns bakom knappen i det övre hörnet.",
     readouts: "Tillstånd i mitten",
     readoutEntity: "Entitet",
     readoutName: "Namn",
@@ -226,8 +218,6 @@ const pl: Strings = {
     labels: "Nazwy przycisków",
     show_name: "Pokaż nazwę",
     show_status: "Pokaż stan",
-    show_notices: "Pokaż usterki w stanie",
-    noticesHelper: "Zamiast stanu pokazuje usterkę, przy której wentylacja nadal działa. Wszystkie powiadomienia są pod przyciskiem w górnym rogu.",
     readouts: "Stany na środku",
     readoutEntity: "Encja",
     readoutName: "Nazwa",
