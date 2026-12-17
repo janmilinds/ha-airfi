@@ -106,6 +106,7 @@ class AirfiPanelCard extends LitElement {
   }
 
   setConfig(config: AirfiPanelCardConfig): void {
+    if (config.device !== this._config?.device) this._menuOpen = false;
     this._config = { ...config, readouts: readoutConfigs(config.readouts) };
   }
 
@@ -431,6 +432,13 @@ class AirfiPanelCard extends LitElement {
     void this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>(".menu-key")?.focus());
   }
 
+  /** Escape closes the notices wherever the focus is on the card, also on the corner key, and goes no further. */
+  private _onKeydown(event: KeyboardEvent): void {
+    if (event.key !== "Escape" || !this._menuOpen) return;
+    event.stopPropagation();
+    this._closeMenu();
+  }
+
   /** The key in the top corner, with a dot in the color of the most serious notice. */
   private _menuKey(notices: Notice[]): TemplateResult {
     const t = this._t;
@@ -440,7 +448,7 @@ class AirfiPanelCard extends LitElement {
       type="button"
       class="menu-key"
       aria-expanded=${String(open)}
-      aria-controls="sheet"
+      aria-controls=${open ? "sheet" : nothing}
       aria-label=${label}
       title=${label}
       @click=${() => (open ? this._closeMenu() : (this._menuOpen = true))}
@@ -454,14 +462,7 @@ class AirfiPanelCard extends LitElement {
   private _sheet(notices: Notice[]): TemplateResult | typeof nothing {
     if (!this._menuOpen) return nothing;
     const t = this._t;
-    return html`<section
-      id="sheet"
-      class="sheet"
-      aria-labelledby="sheet-title"
-      @keydown=${(event: KeyboardEvent) => {
-        if (event.key === "Escape") this._closeMenu();
-      }}
-    >
+    return html`<section id="sheet" class="sheet" aria-labelledby="sheet-title">
       <h2 id="sheet-title">${t.noticesTitle}</h2>
       ${notices.length
         ? html`<ul class="list">
@@ -525,12 +526,13 @@ class AirfiPanelCard extends LitElement {
   private _center(faultCode: string | undefined): TemplateResult {
     const hass = this.hass;
     const readouts = this._readouts;
+    const alert = !this._fanWithoutState && (this._stopped || faultCode);
     return html`<div class="center">
       ${this._config?.show_name !== false
         ? html`<span class="name">${this._config?.name || this._deviceName}</span>`
         : nothing}
       ${this._config?.show_status !== false
-        ? html`<span class="status ${this._stopped || faultCode ? "alert" : ""}">${this._status(faultCode)}</span>`
+        ? html`<span class="status ${alert ? "alert" : ""}">${this._status(faultCode)}</span>`
         : nothing}
       ${readouts.length
         ? html`<dl class="readouts">
@@ -576,7 +578,7 @@ class AirfiPanelCard extends LitElement {
     ];
 
     return html`<ha-card>
-      <div class="card ${middle ? "" : "two-col"}">
+      <div class="card ${middle ? "" : "two-col"}" @keydown=${this._onKeydown}>
         <div class=${panelClasses.filter(Boolean).join(" ")} ?inert=${this._menuOpen}>
           <div class="cell start">
             ${this._key(() => this._step(1), "mdi:fan-chevron-up", t.faster, {
