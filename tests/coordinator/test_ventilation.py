@@ -9,7 +9,6 @@ from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.airfi_home.api.client import AirfiApiClientConnectionError
 from custom_components.airfi_home.const import (
-    CONF_MODEL_NAME,
     DOMAIN,
     ISSUE_VENTILATION_FAULT,
     ISSUE_VENTILATION_STOPPED,
@@ -286,17 +285,11 @@ async def test_dismissed_fault_issue_shows_again_for_a_new_cause(
 
 @pytest.mark.integration
 @pytest.mark.parametrize(
-    ("model", "translation_key"),
+    ("model_name", "translation_key"),
     [
-        pytest.param(
-            {CONF_MODEL_NAME: "Model 250 L Water"}, f"{ISSUE_VENTILATION_FAULT}_freezing_risk", id="water coil"
-        ),
-        pytest.param(
-            {CONF_MODEL_NAME: "Model 250 L Electric"},
-            f"{ISSUE_VENTILATION_FAULT}_freezing_risk_no_water_coil",
-            id="electric",
-        ),
-        pytest.param({}, f"{ISSUE_VENTILATION_FAULT}_freezing_risk_no_water_coil", id="model unknown"),
+        pytest.param("Model 250 L Water", f"{ISSUE_VENTILATION_FAULT}_freezing_risk", id="water coil"),
+        pytest.param("Model 250 L Electric", f"{ISSUE_VENTILATION_FAULT}_freezing_risk_no_water_coil", id="electric"),
+        pytest.param(None, f"{ISSUE_VENTILATION_FAULT}_freezing_risk_no_water_coil", id="model unknown"),
     ],
 )
 async def test_freeze_protection_issue_follows_the_model_over_a_reload(
@@ -305,35 +298,23 @@ async def test_freeze_protection_issue_follows_the_model_over_a_reload(
     issue_registry: ir.IssueRegistry,
     mock_api: SimpleNamespace,
     holding_registers: list[int],
-    config_entry: MockConfigEntry,
-    model: dict[str, str],
+    init_integration: MockConfigEntry,
     translation_key: str,
 ) -> None:
     """Without a water coil the freeze protection's issue has its own text, and a stop the unit holds keeps it."""
-    data = {key: value for key, value in config_entry.data.items() if key != CONF_MODEL_NAME}
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        data=data | model,
-        unique_id=config_entry.unique_id,
-        title=config_entry.title,
-        minor_version=config_entry.minor_version,
-    )
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
     inputs = mock_api.get_data.return_value["input_registers"]
     inputs[EMERGENCY_STOP - 1] = inputs[FREEZING_RISK - 1] = 1
     await _poll(hass, freezer)
     await _poll(hass, freezer, UNEXPLAINED_STOP_ISSUE_SECONDS)
-    issue = _issue(issue_registry, entry, ISSUE_VENTILATION_FAULT)
+    issue = _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT)
     assert issue is not None
     assert issue.translation_key == translation_key
 
     inputs[FREEZING_RISK - 1] = 0
-    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.config_entries.async_reload(init_integration.entry_id)
     await hass.async_block_till_done()
     await _poll(hass, freezer, UNEXPLAINED_STOP_ISSUE_SECONDS)
 
-    issue = _issue(issue_registry, entry, ISSUE_VENTILATION_FAULT)
+    issue = _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT)
     assert issue is not None
     assert issue.translation_key == translation_key

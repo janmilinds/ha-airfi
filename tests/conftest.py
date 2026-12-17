@@ -103,14 +103,21 @@ def announce(hass: HomeAssistant) -> Callable[..., None]:
 
 
 @pytest.fixture
-def config_entry() -> MockConfigEntry:
+def model_name() -> str | None:
+    """Return the model name in the config entry; parametrize it to set up another model, None for an entry without."""
+    return "Model 60 L"
+
+
+@pytest.fixture
+def config_entry(model_name: str | None) -> MockConfigEntry:
     """Create a mock config entry for Airfi."""
+    model = {} if model_name is None else {CONF_MODEL_NAME: model_name}
     return MockConfigEntry(
         domain=DOMAIN,
         data={
             CONF_HOST: "192.168.1.10",
             CONF_SERIAL_NUMBER: "12345678",
-            CONF_MODEL_NAME: "Model 60 L",
+            **model,
             CONF_MODBUS_ID: DEFAULT_MODBUS_ID,
             CONF_NAME: "Airfi Model 60 L",
         },

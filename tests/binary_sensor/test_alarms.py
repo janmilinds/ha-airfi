@@ -6,7 +6,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.airfi_home.binary_sensor.alarms import ERROR_CODES, WATER_COIL_ERROR_CODES
-from custom_components.airfi_home.const import CONF_MODEL_NAME, DOMAIN
+from custom_components.airfi_home.const import DOMAIN
 from homeassistant.const import STATE_OFF, STATE_ON, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -60,7 +60,7 @@ async def test_error_codes_follow_their_bits(
     """Each error code is on exactly while its bit of 3x32 is set, and an unpublished higher bit breaks nothing."""
     await _set_up(hass, mock_api, config_entry, {32: error_register})
 
-    for code in sorted(set(ERROR_CODES) - WATER_COIL_ERROR_CODES):
+    for code in (code for code in ERROR_CODES if code not in WATER_COIL_ERROR_CODES):
         expected = STATE_ON if code in active else STATE_OFF
         assert _state(hass, entity_registry, config_entry, f"error_e{code}") == expected
 
@@ -91,24 +91,13 @@ async def test_alarm_follows_its_register(
     assert registry_entry.disabled_by is None
 
 
-def _entry_for_model(config_entry: MockConfigEntry, model: dict[str, str]) -> MockConfigEntry:
-    data = {key: value for key, value in config_entry.data.items() if key != CONF_MODEL_NAME}
-    return MockConfigEntry(
-        domain=DOMAIN,
-        data=data | model,
-        unique_id=config_entry.unique_id,
-        title=config_entry.title,
-        minor_version=config_entry.minor_version,
-    )
-
-
 @pytest.mark.integration
 @pytest.mark.parametrize(
-    ("model", "disabled_by"),
+    ("model_name", "disabled_by", "expected"),
     [
-        pytest.param({CONF_MODEL_NAME: "Model 250 L Water"}, None, id="water coil"),
-        pytest.param({CONF_MODEL_NAME: "Model 250 L Electric"}, er.RegistryEntryDisabler.INTEGRATION, id="electric"),
-        pytest.param({}, er.RegistryEntryDisabler.INTEGRATION, id="model unknown"),
+        pytest.param("Model 250 L Water", None, STATE_ON, id="water coil"),
+        pytest.param("Model 250 L Electric", er.RegistryEntryDisabler.INTEGRATION, None, id="electric"),
+        pytest.param(None, er.RegistryEntryDisabler.INTEGRATION, None, id="model unknown"),
     ],
 )
 async def test_freeze_protection_alarms_disabled_without_water_coil(
@@ -116,32 +105,15 @@ async def test_freeze_protection_alarms_disabled_without_water_coil(
     entity_registry: er.EntityRegistry,
     mock_api: SimpleNamespace,
     config_entry: MockConfigEntry,
-    model: dict[str, str],
     disabled_by: er.RegistryEntryDisabler | None,
+    expected: str | None,
 ) -> None:
     """The freezing risk alarm and E5 exist on every model, enabled by default only on one with a water coil."""
-    entry = _entry_for_model(config_entry, model)
-
-    await _set_up(hass, mock_api, entry, {18: 1, 32: 32})
+    await _set_up(hass, mock_api, config_entry, {18: 1, 32: 32})
 
     for key in FREEZE_PROTECTION_ALARMS:
-        registry_entry = entity_registry.async_get(_entity_id(entity_registry, entry, key) or "")
+        registry_entry = entity_registry.async_get(_entity_id(entity_registry, config_entry, key) or "")
         assert registry_entry is not None
         assert registry_entry.entity_category is EntityCategory.DIAGNOSTIC
         assert registry_entry.disabled_by is disabled_by
-
-
-@pytest.mark.integration
-async def test_freeze_protection_alarms_follow_their_registers_on_a_water_coil_model(
-    hass: HomeAssistant,
-    entity_registry: er.EntityRegistry,
-    mock_api: SimpleNamespace,
-    config_entry: MockConfigEntry,
-) -> None:
-    """On a water coil model, the freezing risk alarm follows 3x18 and E5 its bit of the error register."""
-    entry = _entry_for_model(config_entry, {CONF_MODEL_NAME: "Model 250 L Water"})
-
-    await _set_up(hass, mock_api, entry, {18: 1, 32: 32})
-
-    for key in FREEZE_PROTECTION_ALARMS:
-        assert _state(hass, entity_registry, entry, key) == STATE_ON
+        assert getattr(hass.states.get(registry_entry.entity_id), "state", None) == expected

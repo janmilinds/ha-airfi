@@ -48,12 +48,6 @@ def fault_issue_key(cause: StopCause, *, water_coil: bool) -> str:
     return f"{ISSUE_VENTILATION_FAULT}_{cause}"
 
 
-FAULT_ISSUE_CAUSES = {
-    fault_issue_key(cause, water_coil=water_coil): cause for cause in StopCause for water_coil in (True, False)
-}
-"""The cause each translation key of the issue names, for a restart to take over."""
-
-
 class FanReadings:
     """A fan's rotation speeds over the last FAN_WINDOW_SECONDS, judged by time rather than by the number of polls."""
 
