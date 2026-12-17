@@ -269,7 +269,7 @@ If a fan has stopped or run below its normal speed for more than 10 minutes and 
 
 Home Assistant cannot restart the fans in these cases, so the issue has no **Fix** button. It tells you what to check for its cause, such as the unit's control panel, a device wired to the unit's emergency stop circuit, or the water coil's hot water on a water coil model, then to switch the unit off and on again, and to contact your installer if the stop comes back. The issue closes by itself once both fans turn again.
 
-On a water coil model, the freeze protection starts the fans again once the coil has warmed up, but without hot water it soon stops them again. Stops less than 10 minutes apart therefore count as one, and the issue closes once the fans have run for 10 minutes without the protection stopping them.
+The freeze protection can stop the fans again soon after it has started them: on a water coil model, for example, it starts them once the coil has warmed up, but without hot water it soon stops them again. On every model, stops less than 10 minutes apart therefore count as one, and the issue closes once the fans have run for 10 minutes without the protection stopping them.
 
 An alarm or a stop may need a separate reset. Until it is reset, the fans stay stopped although its cause has passed, and the issue still names what stopped them. Your installer knows how the unit is set.
 
