@@ -296,6 +296,15 @@ If a command has kept the fans stopped for more than 30 minutes, a **repair issu
 
 If a fan has stopped or run below its normal speed for more than 10 minutes and no command stopped it, a **repair issue** names the cause: the fire risk alarm, the water coil freeze protection, the unit's emergency stop circuit, a fan fault, or a fan that runs below its normal speed although the unit reports no fault. Home Assistant cannot restart the fans in these cases; the issue tells you what to check, and closes by itself once both fans run again. See [Ventilation stopped unexpectedly](./CONFIGURATION.md#ventilation-stopped-unexpectedly).
 
+### The unit needs a software update
+
+If the unit's software is too old (register map older than 2.0) or is firmware 3.2.0, which has known issues, setup rejects the unit, and a unit that is already set up shows a **repair issue** with its firmware and register map.
+
+1. Update the unit's software as the [support section of the Airfi website](https://airfi.fi/en/support/) describes, under **Software update**.
+2. Reload the integration: **Settings** > **Devices & services** > **Airfi** > ⋮ > **Reload**.
+
+The issue closes by itself once the unit reports supported software. See [Supported Devices](./CONFIGURATION.md#supported-devices).
+
 ### A unit is not listed under Discovered
 
 - A unit with a static IP address does not request an address from your router, so Home Assistant may not detect it. Add it from **Add integration**.
