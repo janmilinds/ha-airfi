@@ -81,6 +81,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         self._connection_lost_at: float | None = None
         self._issue_raised: bool = False
         self._next_poll_moved: bool = False
+        self._reload_scheduled: bool = False
         self._ventilation = VentilationMonitor()
         fault_issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self._ventilation_fault_issue_id)
         if fault_issue is not None and fault_issue.translation_key is not None:
@@ -364,17 +365,25 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         firmware version during normal polling, a non-fixable repairs issue
         is raised. If a previously unsupported firmware is now acceptable
         (e.g. user upgraded), the issue is cleared.
+
+        A supported register map other than the one the entry was set up with reloads the entry once, so that polls
+        read the registers the new map has and its entities are added.
         """
         if not firmware_version:
             return
         self._update_device_sw_version(firmware_version)
         if self.feature_manager.is_configuration_unsupported(firmware_version, modbus_register_version):
             self._raise_unsupported_firmware_issue(firmware_version, modbus_register_version)
-        else:
-            issue_reg = ir.async_get(self.hass)
-            if issue_reg.async_get_issue(DOMAIN, self._unsupported_firmware_issue_id) is not None:
-                ir.async_delete_issue(self.hass, DOMAIN, self._unsupported_firmware_issue_id)
-                LOGGER.info("Firmware %s is now supported, cleared repairs issue", firmware_version)
+            return
+        issue_reg = ir.async_get(self.hass)
+        if issue_reg.async_get_issue(DOMAIN, self._unsupported_firmware_issue_id) is not None:
+            ir.async_delete_issue(self.hass, DOMAIN, self._unsupported_firmware_issue_id)
+            LOGGER.info("Firmware %s is now supported, cleared repairs issue", firmware_version)
+        set_up_with = self.feature_manager.modbus_register_version
+        if set_up_with and modbus_register_version not in ("", set_up_with) and not self._reload_scheduled:
+            self._reload_scheduled = True
+            LOGGER.info("Register map changed from %s to %s, reloading", set_up_with, modbus_register_version)
+            self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
 
     def _update_device_sw_version(self, firmware_version: str) -> None:
         """Record the firmware the unit reports on its device, which Home Assistant reads only when it is created."""
