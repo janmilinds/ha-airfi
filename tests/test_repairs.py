@@ -20,10 +20,10 @@ from custom_components.airfi_home.const import (
 )
 from custom_components.airfi_home.repairs import DeviceUnreachableRepairFlow, async_create_fix_flow
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import CONF_HOST
+from homeassistant.const import CONF_HOST, CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import device_registry as dr, issue_registry as ir
 from homeassistant.setup import async_setup_component
 
 SUPPORTED_UNIT_LOOKUP = [100, 310, 270]
@@ -67,7 +67,7 @@ async def _raise_issue(hass: HomeAssistant, entry: MockConfigEntry, issue: str) 
         is_fixable=True,
         severity=ir.IssueSeverity.WARNING,
         translation_key=issue,
-        translation_placeholders={"name": entry.title},
+        translation_placeholders={"name": entry.data[CONF_NAME]},
     )
     return issue_id
 
@@ -125,6 +125,28 @@ async def test_repair_saves_the_new_address_and_reloads(
     assert issue_registry.async_get_issue(DOMAIN, repair_issue) is None
     assert init_integration.state is ConfigEntryState.LOADED
     assert mock_api.get_lookup_registers.await_count == setups_before + 1
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("mock_api")
+async def test_repair_names_the_device_as_the_user_renamed_it(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    device_registry: dr.DeviceRegistry,
+    init_integration: MockConfigEntry,
+    repair_issue: str,
+) -> None:
+    """A name given on the device page is the one the repair shows, not the one the unit was added with."""
+    device = device_registry.async_get_device_by_identifier((DOMAIN, "12345678"), init_integration.entry_id)
+    assert device is not None
+    device_registry.async_update_device(device.id, name_by_user="Upstairs")
+    client = await hass_client()
+    flow = await start_repair_fix_flow(client, DOMAIN, repair_issue)
+
+    with patch.object(AirfiApiClient, "async_get_lookup_registers", AsyncMock(return_value=SUPPORTED_UNIT_LOOKUP)):
+        result = await process_repair_fix_flow(client, flow["flow_id"], {CONF_HOST: "10.0.0.1"})
+
+    assert result["description_placeholders"] == {"host": "10.0.0.1", "name": "Upstairs"}
 
 
 @pytest.mark.integration

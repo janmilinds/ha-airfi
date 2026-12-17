@@ -323,6 +323,8 @@ logger:
     custom_components.airfi_home: debug
 ```
 
+The integration's own log lines show only the last four digits of a serial number, but Home Assistant's lines name each unit as it is listed, with its full serial number. Remove it before you share the log.
+
 ## Documentation
 
 - [Getting Started](docs/user/GETTING_STARTED.md) — Installation, setup, and first steps

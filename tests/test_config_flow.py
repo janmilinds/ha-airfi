@@ -36,6 +36,7 @@ from homeassistant.config_entries import SOURCE_USER, ConfigEntryState, ConfigFl
 from homeassistant.const import CONF_HOST, CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import device_registry as dr
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -257,25 +258,27 @@ async def test_manual_setup_after_an_empty_scan_adds_the_unit(hass: HomeAssistan
     assert result["type"] is FlowResultType.CREATE_ENTRY
     (entry,) = hass.config_entries.async_entries(DOMAIN)
     assert entry.unique_id == "12345"
+    assert entry.title == "Model 100 L 12345"
     assert entry.data == {
         CONF_HOST: "192.168.1.10",
         CONF_SERIAL_NUMBER: "12345",
         CONF_MODEL_NAME: "Model 100 L",
         CONF_MODBUS_ID: 1,
+        CONF_NAME: "Airfi Model 100 L",
     }
 
 
 @pytest.mark.integration
 @pytest.mark.usefixtures("mock_api")
 @pytest.mark.parametrize(
-    ("name", "title"),
+    ("name", "device_name"),
     [
         pytest.param("", "Airfi Model 100 L", id="empty-name"),
         pytest.param("Upstairs", "Upstairs", id="typed-name"),
     ],
 )
-async def test_manual_setup_names_the_unit(hass: HomeAssistant, name: str, title: str) -> None:
-    """A unit added by hand takes the typed name, or Airfi and its model when the name is left empty."""
+async def test_manual_setup_names_the_unit(hass: HomeAssistant, name: str, device_name: str) -> None:
+    """A unit added by hand is titled by its model and serial; its device takes the typed name or Airfi and its model."""
     result = await _open_manual_form(hass)
     with patch.object(AirfiApiClient, "async_get_lookup_registers", AsyncMock(return_value=SUPPORTED_UNIT_LOOKUP)):
         result = await hass.config_entries.flow.async_configure(
@@ -286,7 +289,8 @@ async def test_manual_setup_names_the_unit(hass: HomeAssistant, name: str, title
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     (entry,) = hass.config_entries.async_entries(DOMAIN)
-    assert entry.title == title
+    assert entry.title == "Model 100 L 12345"
+    assert entry.data[CONF_NAME] == device_name
 
 
 @pytest.mark.integration
@@ -653,8 +657,10 @@ async def test_discovery_confirm_shows_form(hass) -> None:
 
 @pytest.mark.integration
 @pytest.mark.usefixtures("mock_api")
-async def test_confirming_without_a_name_titles_the_unit_by_model(hass: HomeAssistant) -> None:
-    """A unit confirmed with an empty name is titled after its model."""
+async def test_confirming_without_a_name_names_the_device_by_model(
+    hass: HomeAssistant, device_registry: dr.DeviceRegistry
+) -> None:
+    """A unit confirmed with an empty name is titled by its model and serial, and its device is Airfi and its model."""
     device = _discovered_device()
 
     with (
@@ -668,7 +674,10 @@ async def test_confirming_without_a_name_titles_the_unit_by_model(hass: HomeAssi
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     (entry,) = hass.config_entries.async_entries(DOMAIN)
-    assert entry.title == "Airfi Model 60 L"
+    assert entry.title == "Model 60 L 12345"
+    device = device_registry.async_get_device_by_identifier((DOMAIN, "12345"), entry.entry_id)
+    assert device is not None
+    assert device.name == "Airfi Model 60 L"
 
 
 @pytest.mark.unit
@@ -722,13 +731,14 @@ async def test_confirming_one_of_two_found_units_adds_it(hass: HomeAssistant) ->
 
         assert result["type"] is FlowResultType.CREATE_ENTRY
         (entry,) = hass.config_entries.async_entries(DOMAIN)
-        assert entry.title == "Upstairs"
+        assert entry.title == "Model 60 L 12345"
         assert entry.unique_id == "12345"
         assert entry.data == {
             CONF_HOST: "192.168.1.50",
             CONF_SERIAL_NUMBER: "12345",
             CONF_MODEL_NAME: "Model 60 L",
             CONF_MODBUS_ID: 1,
+            CONF_NAME: "Upstairs",
         }
 
         result = await _start_user_flow(hass)
@@ -910,7 +920,8 @@ async def test_found_unit_that_does_not_answer_is_asked_for_its_modbus_id(
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     (entry,) = hass.config_entries.async_entries(DOMAIN)
-    assert entry.title == "Upstairs"
+    assert entry.title == "Model 60 L 12345"
+    assert entry.data[CONF_NAME] == "Upstairs"
     assert entry.data[CONF_MODBUS_ID] == 12
 
 

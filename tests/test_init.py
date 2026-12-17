@@ -11,12 +11,19 @@ from custom_components.airfi_home import async_reload_entry, async_setup_entry, 
 
 # Force coverage of re-export shim
 import custom_components.airfi_home.config_flow  # noqa: F401
-from custom_components.airfi_home.const import CONF_MODBUS_ID, CONF_SERIAL_NUMBER, DOMAIN, UPDATE_INTERVAL
+from custom_components.airfi_home.const import (
+    CONF_MODBUS_ID,
+    CONF_MODEL_NAME,
+    CONF_SERIAL_NUMBER,
+    DOMAIN,
+    UPDATE_INTERVAL,
+)
+from custom_components.airfi_home.utils import unit_name
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import CONF_HOST
+from homeassistant.const import CONF_HOST, CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.setup import async_setup_component
 
 
@@ -175,3 +182,68 @@ async def test_setup_deletes_the_device_connection_sensor_a_beta_left(
     assert config_entry.state is ConfigEntryState.LOADED
     assert entity_registry.async_get(left_over.entity_id) is None
     assert hass.states.get(left_over.entity_id) is None
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("mock_api")
+@pytest.mark.parametrize(
+    ("model_name", "title"),
+    [
+        pytest.param("Model 60 L", "Model 60 L 12345678", id="known-model"),
+        pytest.param(None, "Airfi 12345678", id="unknown-model"),
+    ],
+)
+async def test_entry_from_an_earlier_release_keeps_its_name_on_the_device(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    entity_registry: er.EntityRegistry,
+    model_name: str | None,
+    title: str,
+) -> None:
+    """The old title moves to the device, so its entities keep their names, and the entry is titled by model and serial."""
+    data = {CONF_HOST: "192.168.1.10", CONF_SERIAL_NUMBER: "12345678", CONF_MODBUS_ID: 1}
+    if model_name:
+        data[CONF_MODEL_NAME] = model_name
+    entry = MockConfigEntry(domain=DOMAIN, data=data, unique_id="12345678", title="Upstairs", minor_version=1)
+    entry.add_to_hass(hass)
+
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.LOADED
+    assert (entry.version, entry.minor_version) == (1, 2)
+    assert entry.title == title
+    assert entry.data == {**data, CONF_NAME: "Upstairs"}
+    device = device_registry.async_get_device_by_identifier((DOMAIN, "12345678"), entry.entry_id)
+    assert device is not None
+    assert device.name == "Upstairs"
+    assert entity_registry.async_get_entity_id("fan", DOMAIN, "12345678_fan") == "fan.upstairs_ventilation"
+
+
+@pytest.mark.integration
+async def test_renaming_the_entry_leaves_the_device_name(
+    hass: HomeAssistant, init_integration: MockConfigEntry, device_registry: dr.DeviceRegistry
+) -> None:
+    """The title only tells the entries apart; the device keeps its name through the reload."""
+    hass.config_entries.async_update_entry(init_integration, title="Something else")
+    await hass.config_entries.async_reload(init_integration.entry_id)
+    await hass.async_block_till_done()
+
+    device = device_registry.async_get_device_by_identifier((DOMAIN, "12345678"), init_integration.entry_id)
+    assert device is not None
+    assert device.name == "Airfi Model 60 L"
+
+
+@pytest.mark.unit
+async def test_entry_not_yet_migrated_is_named_by_its_title(hass: HomeAssistant) -> None:
+    """An entry an earlier release added, and that has not been set up since, is named by its title."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_HOST: "192.168.1.10", CONF_SERIAL_NUMBER: "12345678", CONF_MODBUS_ID: 1},
+        unique_id="12345678",
+        title="Upstairs",
+        minor_version=1,
+    )
+    entry.add_to_hass(hass)
+
+    assert unit_name(hass, entry) == "Upstairs"

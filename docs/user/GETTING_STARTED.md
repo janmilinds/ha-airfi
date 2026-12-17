@@ -143,6 +143,10 @@ A device entry representing your Airfi ventilation unit with:
 - Serial number
 - Firmware and hardware versions
 
+Under **Settings** > **Devices & services** > **Airfi**, each unit is listed by its model and serial number, such as
+Model 60 L 12345678, and the device under it has the name given during setup. To rename the device, open it and
+rename it there. Renaming the unit in the list changes only the list.
+
 ### Entities
 
 | Entity                                                          | Type               | Description                                                                             |
@@ -323,6 +327,8 @@ logger:
 ```
 
 Add this to `configuration.yaml`, restart, and reproduce the issue.
+
+The integration's own log lines show only the last four digits of a serial number, but Home Assistant's lines name each unit as it is listed, with its full serial number. Remove it before you share the log.
 
 ## Removing the Integration
 

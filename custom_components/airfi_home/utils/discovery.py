@@ -39,6 +39,11 @@ def unit_title(model_name: str | None) -> str:
     return f"Airfi {model_name}" if model_name else "Airfi"
 
 
+def entry_title(model_name: str | None, serial: str) -> str:
+    """Return the title that tells units apart in the list of entries: the model, or Airfi, and the serial number."""
+    return f"{model_name or 'Airfi'} {serial}"
+
+
 @dataclass
 class AirfiDiscoveredDevice:
     """Represents a discovered Airfi device."""

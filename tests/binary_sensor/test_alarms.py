@@ -110,7 +110,13 @@ async def test_water_coil_alarms_only_on_water_models(
     data = {key: value for key, value in config_entry.data.items() if key != CONF_MODEL_NAME}
     if model_name is not None:
         data[CONF_MODEL_NAME] = model_name
-    entry = MockConfigEntry(domain=DOMAIN, data=data, unique_id=config_entry.unique_id, title=config_entry.title)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data=data,
+        unique_id=config_entry.unique_id,
+        title=config_entry.title,
+        minor_version=config_entry.minor_version,
+    )
 
     await _set_up(hass, mock_api, entry, {18: 1, 32: 32})
 
