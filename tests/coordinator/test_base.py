@@ -33,7 +33,7 @@ from homeassistant.components.homeassistant import SERVICE_UPDATE_ENTITY
 from homeassistant.components.number import ATTR_VALUE, DOMAIN as NUMBER_DOMAIN, SERVICE_SET_VALUE
 from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import ATTR_ENTITY_ID, CONF_NAME, SERVICE_TURN_ON, STATE_UNAVAILABLE
+from homeassistant.const import ATTR_ENTITY_ID, CONF_NAME, SERVICE_TURN_ON, STATE_UNAVAILABLE, Platform
 from homeassistant.core import DOMAIN as HOMEASSISTANT_DOMAIN, HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
@@ -335,6 +335,76 @@ async def test_device_shows_firmware_from_the_lookup_after_a_failed_poll(
     device = device_registry.async_get_device_by_identifier((DOMAIN, "12345678"), init_integration.entry_id)
     assert device is not None
     assert device.sw_version == "3.8.1"
+
+
+@pytest.mark.integration
+async def test_new_register_map_reloads_the_entry_and_adds_its_entities(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    mock_api: SimpleNamespace,
+    init_integration: MockConfigEntry,
+) -> None:
+    """Test that a firmware update to a newer register map reloads the entry, which then reads the new registers."""
+    bypass_unique_id = "12345678_heat_recovery_bypass"
+    assert entity_registry.async_get_entity_id(Platform.BINARY_SENSOR, DOMAIN, bypass_unique_id) is None
+    lookup_registers = [100, 433, 340]
+    mock_api.get_lookup_registers.return_value = lookup_registers
+    mock_api.get_data.return_value = {
+        "firmware_version": "4.3.3",
+        "modbus_register_version": "3.4.0",
+        "input_registers": [*lookup_registers, *[0] * 47],
+        "holding_registers": [0] * 68,
+    }
+
+    await init_integration.runtime_data.coordinator.async_refresh()
+    await hass.async_block_till_done()
+
+    assert init_integration.state is ConfigEntryState.LOADED
+    assert init_integration.runtime_data.coordinator.feature_manager.modbus_register_version == "3.4.0"
+    assert entity_registry.async_get_entity_id(Platform.BINARY_SENSOR, DOMAIN, bypass_unique_id) is not None
+
+
+@pytest.mark.integration
+async def test_older_register_map_from_the_lookup_reloads_the_entry(
+    hass: HomeAssistant,
+    mock_api: SimpleNamespace,
+    init_integration: MockConfigEntry,
+) -> None:
+    """Test that a full read failing after a downgrade to a shorter register map reloads the entry with its lengths."""
+    lookup_registers = [100, 300, 250]
+    mock_api.get_lookup_registers.return_value = lookup_registers
+    mock_api.get_data.side_effect = [
+        AirfiApiClientModbusError("illegal data address"),
+        {
+            "firmware_version": "3.0.0",
+            "modbus_register_version": "2.5.0",
+            "input_registers": [*lookup_registers, *[0] * 37],
+            "holding_registers": [0] * 58,
+        },
+    ]
+
+    await init_integration.runtime_data.coordinator.async_refresh()
+    await hass.async_block_till_done()
+
+    coordinator = init_integration.runtime_data.coordinator
+    assert init_integration.state is ConfigEntryState.LOADED
+    assert coordinator.last_update_success
+    assert (coordinator.input_registers, coordinator.holding_registers) == (40, 58)
+
+
+@pytest.mark.unit
+async def test_new_register_map_schedules_one_reload(hass, config_entry, mock_integration) -> None:
+    """Test that polls reporting the new register map before the reload has run do not reload the entry again."""
+    config_entry.add_to_hass(hass)
+    coordinator, _ = _make_coordinator(hass, config_entry, mock_integration)
+    coordinator.feature_manager.modbus_register_version = "2.7.0"
+
+    with patch.object(hass.config_entries, "async_schedule_reload") as schedule_reload:
+        coordinator._check_runtime_firmware("3.8.1", "2.7.0")  # noqa: SLF001
+        coordinator._check_runtime_firmware("3.8.1", "3.0.0")  # noqa: SLF001
+        coordinator._check_runtime_firmware("3.8.1", "3.0.0")  # noqa: SLF001
+
+    schedule_reload.assert_called_once_with(config_entry.entry_id)
 
 
 @pytest.mark.integration

@@ -11,6 +11,7 @@ from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 from custom_components.airfi_home.api.client import AirfiApiClientConnectionError
 from custom_components.airfi_home.const import DOMAIN, UPDATE_INTERVAL
 from custom_components.airfi_home.coordinator.ventilation import FAN_STANDS_SECONDS
+from custom_components.airfi_home.utils import version_string
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -51,6 +52,7 @@ async def poll(
             data["holding_registers"][address - 1] = value
 
     map_2_9_api.get_lookup_registers.return_value = [100, 381, map_version]
+    data["modbus_register_version"] = version_string(map_version)
     _set({3: map_version, **RUNNING_INPUT}, {1: 3})
     config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(config_entry.entry_id)
