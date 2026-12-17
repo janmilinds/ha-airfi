@@ -5,6 +5,47 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.0](https://github.com/janmilinds/ha-airfi/compare/v2.1.0...v2.2.0) (2026-12-17)
+
+
+### 🎉 What's new
+
+* **binary_sensor:** show the freeze protection alarms on every model, ([002ba64](https://github.com/janmilinds/ha-airfi/commit/002ba6403a7970db5df599c99d48f146c5b9fcd8))
+* **binary_sensor:** show the heat recovery bypass and defrost ([#175](https://github.com/janmilinds/ha-airfi/issues/175)) ([2c173a9](https://github.com/janmilinds/ha-airfi/commit/2c173a98b2897d559297178f7022724c93dbe7bb))
+* **binary_sensor:** show the unit's faults, alarms and error codes ([#160](https://github.com/janmilinds/ha-airfi/issues/160)) ([68674f4](https://github.com/janmilinds/ha-airfi/commit/68674f4e5f8b25463b23a39d4d16a12b133eeae4))
+* **binary_sensor:** tell whether the ventilation is running ([07534aa](https://github.com/janmilinds/ha-airfi/commit/07534aabe2ab9f5fb8598d7020e77ec24d5bd279))
+* **button:** add a control that stops the ventilation ([3c51b00](https://github.com/janmilinds/ha-airfi/commit/3c51b003d1714a0470b2332036e3819f28b8860b))
+* **config-flow:** tell units apart by model and serial number in the entry list ([#178](https://github.com/janmilinds/ha-airfi/issues/178)) ([6380cbb](https://github.com/janmilinds/ha-airfi/commit/6380cbbd0d670b71310ae09268c055c8b71bcc59))
+* **fan:** show whether the ventilation runs at home, in away mode or stopped ([#172](https://github.com/janmilinds/ha-airfi/issues/172)) ([ab7cf1e](https://github.com/janmilinds/ha-airfi/commit/ab7cf1e0ae931e1ab04b814b97fa3039b930e437))
+* **frontend:** dim the panel card's Away key while the fans are stopped ([3c51b00](https://github.com/janmilinds/ha-airfi/commit/3c51b003d1714a0470b2332036e3819f28b8860b))
+* **frontend:** name a fault that leaves the fans running on the panel ([007766f](https://github.com/janmilinds/ha-airfi/commit/007766f3f15b0614751f34d035532db4f940c2f1))
+* **frontend:** open the panel card's notices from a key in its top corner ([#180](https://github.com/janmilinds/ha-airfi/issues/180)) ([007766f](https://github.com/janmilinds/ha-airfi/commit/007766f3f15b0614751f34d035532db4f940c2f1))
+* **frontend:** show a stopped ventilation on the panel card ([07534aa](https://github.com/janmilinds/ha-airfi/commit/07534aabe2ab9f5fb8598d7020e77ec24d5bd279))
+* **frontend:** show on the panel card what needs attention ([#165](https://github.com/janmilinds/ha-airfi/issues/165)) ([12fc984](https://github.com/janmilinds/ha-airfi/commit/12fc984aa77cf721187fca7d022f16dcaa123ee5))
+* **frontend:** suggest the panel card for the integration's entities ([#168](https://github.com/janmilinds/ha-airfi/issues/168)) ([326e49a](https://github.com/janmilinds/ha-airfi/commit/326e49a58355a7205d97b95e0ad092890d97efeb))
+* **repairs:** offer to start the fans again when a command has kept them stopped for 30 minutes ([07534aa](https://github.com/janmilinds/ha-airfi/commit/07534aabe2ab9f5fb8598d7020e77ec24d5bd279))
+* **repairs:** say why the ventilation stopped when no command stopped it ([#174](https://github.com/janmilinds/ha-airfi/issues/174)) ([6ed3656](https://github.com/janmilinds/ha-airfi/commit/6ed365621757321660cd66ccc1c0753455e8c110))
+* **sensor:** show the carbon dioxide reading and the CO2 boost settings ([#176](https://github.com/janmilinds/ha-airfi/issues/176)) ([7905cab](https://github.com/janmilinds/ha-airfi/commit/7905cab82d99251022a72fc5a471037dd2b6be71))
+* **sensor:** show the ventilation speed and each fan's output and rotation speed ([#159](https://github.com/janmilinds/ha-airfi/issues/159)) ([8123e34](https://github.com/janmilinds/ha-airfi/commit/8123e345ed9e6e4cd349c91833132ac16f8ce17a))
+* show and reset the filter change reminder ([#164](https://github.com/janmilinds/ha-airfi/issues/164)) ([451573d](https://github.com/janmilinds/ha-airfi/commit/451573d61406c213682c9722f6b6b5736b5fd6c9))
+* **update:** show when a new firmware is available for the unit ([#161](https://github.com/janmilinds/ha-airfi/issues/161)) ([b4a4763](https://github.com/janmilinds/ha-airfi/commit/b4a4763c28d667ac3d775a3f6b680e3714a36214))
+
+
+### 🐛 Fixed
+
+* **coordinator:** pick up a new register map after a firmware update ([#179](https://github.com/janmilinds/ha-airfi/issues/179)) ([b27968f](https://github.com/janmilinds/ha-airfi/commit/b27968f0e12412c90dc3c49392426945fa7dd093))
+* **fan:** keep a stop when the ventilation is turned off ([ab7cf1e](https://github.com/janmilinds/ha-airfi/commit/ab7cf1e0ae931e1ab04b814b97fa3039b930e437))
+* **fan:** show a speed when away mode is switched off again right away ([12fc984](https://github.com/janmilinds/ha-airfi/commit/12fc984aa77cf721187fca7d022f16dcaa123ee5))
+* **fan:** show the ventilation as off while speed 0 stops the fans, and start them at speed 3 when turned on ([3c51b00](https://github.com/janmilinds/ha-airfi/commit/3c51b003d1714a0470b2332036e3819f28b8860b))
+* **frontend:** show an unavailable unit on the panel card and keep its note inside the card ([#169](https://github.com/janmilinds/ha-airfi/issues/169)) ([ca75f27](https://github.com/janmilinds/ha-airfi/commit/ca75f27c7f4122804075923efed24b72c4e23328))
+* recover when another Modbus client takes over the connection to the unit ([#163](https://github.com/janmilinds/ha-airfi/issues/163)) ([2f757a3](https://github.com/janmilinds/ha-airfi/commit/2f757a32bf2143aecb5ae8f0460bc6d4a41725c0))
+* **repairs:** name the freeze protection's causes on units without a water coil ([#181](https://github.com/janmilinds/ha-airfi/issues/181)) ([002ba64](https://github.com/janmilinds/ha-airfi/commit/002ba6403a7970db5df599c99d48f146c5b9fcd8))
+
+
+### ⚡ More reliable
+
+* **coordinator:** take a moved unit's address from the discovery listener alone ([#157](https://github.com/janmilinds/ha-airfi/issues/157)) ([9805e7c](https://github.com/janmilinds/ha-airfi/commit/9805e7ca371c9045470517e05a0073c87652108d))
+
 ## [2.1.0](https://github.com/janmilinds/ha-airfi/compare/v2.0.0...v2.1.0) (2026-12-12)
 
 
