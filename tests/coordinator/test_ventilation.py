@@ -21,6 +21,7 @@ from custom_components.airfi_home.coordinator.ventilation import (
     INPUT_REGISTER_EMERGENCY_STOP as EMERGENCY_STOP,
     INPUT_REGISTER_FAN_FAULT as FAN_FAULT,
     INPUT_REGISTER_FIRE_RISK_ALARM as FIRE_RISK_ALARM,
+    INPUT_REGISTER_FREEZING_RISK as FREEZING_RISK,
 )
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant
@@ -280,3 +281,40 @@ async def test_dismissed_fault_issue_shows_again_for_a_new_cause(
     assert issue is not None
     assert issue.translation_key == f"{ISSUE_VENTILATION_FAULT}_stop_circuit"
     assert issue.dismissed_version is None
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("model_name", "translation_key"),
+    [
+        pytest.param("Model 250 L Water", f"{ISSUE_VENTILATION_FAULT}_freezing_risk", id="water coil"),
+        pytest.param("Model 250 L Electric", f"{ISSUE_VENTILATION_FAULT}_freezing_risk_no_water_coil", id="electric"),
+        pytest.param(None, f"{ISSUE_VENTILATION_FAULT}_freezing_risk_no_water_coil", id="model unknown"),
+    ],
+)
+async def test_freeze_protection_issue_follows_the_model_over_a_reload(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    issue_registry: ir.IssueRegistry,
+    mock_api: SimpleNamespace,
+    holding_registers: list[int],
+    init_integration: MockConfigEntry,
+    translation_key: str,
+) -> None:
+    """Without a water coil the freeze protection's issue has its own text, and a stop the unit holds keeps it."""
+    inputs = mock_api.get_data.return_value["input_registers"]
+    inputs[EMERGENCY_STOP - 1] = inputs[FREEZING_RISK - 1] = 1
+    await _poll(hass, freezer)
+    await _poll(hass, freezer, UNEXPLAINED_STOP_ISSUE_SECONDS)
+    issue = _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT)
+    assert issue is not None
+    assert issue.translation_key == translation_key
+
+    inputs[FREEZING_RISK - 1] = 0
+    await hass.config_entries.async_reload(init_integration.entry_id)
+    await hass.async_block_till_done()
+    await _poll(hass, freezer, UNEXPLAINED_STOP_ISSUE_SECONDS)
+
+    issue = _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT)
+    assert issue is not None
+    assert issue.translation_key == translation_key

@@ -11,7 +11,7 @@ from pytest_homeassistant.typing import ClientSessionGenerator
 
 from custom_components.airfi_home.binary_sensor.alarms import ERROR_CODES
 from custom_components.airfi_home.binary_sensor.status import ENTITY_DESCRIPTIONS as STATUS_DESCRIPTIONS
-from custom_components.airfi_home.const import CONF_MODEL_NAME, DOMAIN
+from custom_components.airfi_home.const import DOMAIN
 from custom_components.airfi_home.utils.frontend import CARD_PATH, CARD_URL
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
@@ -92,9 +92,6 @@ async def test_every_problem_entity_has_a_notice_on_the_card(
     Defrost and the heat recovery bypass are diagnostic too, but show what the unit does normally, so they have none.
     """
     config_entry.add_to_hass(hass)
-    hass.config_entries.async_update_entry(
-        config_entry, data={**config_entry.data, CONF_MODEL_NAME: "Model 250 L Water"}
-    )
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
     notices = [tuple(notice["entity"]) for notice in json.loads(CARD_NOTICES.read_text(encoding="utf-8"))]

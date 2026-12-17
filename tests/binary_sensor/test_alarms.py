@@ -6,10 +6,12 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.airfi_home.binary_sensor.alarms import ERROR_CODES, WATER_COIL_ERROR_CODES
-from custom_components.airfi_home.const import CONF_MODEL_NAME, DOMAIN
+from custom_components.airfi_home.const import DOMAIN
 from homeassistant.const import STATE_OFF, STATE_ON, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+
+FREEZE_PROTECTION_ALARMS = ("freezing_risk_alarm", "error_e5")
 
 
 async def _set_up(
@@ -58,8 +60,8 @@ async def test_error_codes_follow_their_bits(
     """Each error code is on exactly while its bit of 3x32 is set, and an unpublished higher bit breaks nothing."""
     await _set_up(hass, mock_api, config_entry, {32: error_register})
 
-    for code in ERROR_CODES:
-        expected = None if code in WATER_COIL_ERROR_CODES else STATE_ON if code in active else STATE_OFF
+    for code in (code for code in ERROR_CODES if code not in WATER_COIL_ERROR_CODES):
+        expected = STATE_ON if code in active else STATE_OFF
         assert _state(hass, entity_registry, config_entry, f"error_e{code}") == expected
 
 
@@ -91,34 +93,27 @@ async def test_alarm_follows_its_register(
 
 @pytest.mark.integration
 @pytest.mark.parametrize(
-    ("model_name", "expected"),
+    ("model_name", "disabled_by", "expected"),
     [
-        pytest.param("Model 250 L Water", STATE_ON, id="water"),
-        pytest.param("Model 250 L Electric", None, id="electric"),
-        pytest.param(None, None, id="model unknown"),
+        pytest.param("Model 250 L Water", None, STATE_ON, id="water coil"),
+        pytest.param("Model 250 L Electric", er.RegistryEntryDisabler.INTEGRATION, None, id="electric"),
+        pytest.param(None, er.RegistryEntryDisabler.INTEGRATION, None, id="model unknown"),
     ],
 )
-async def test_water_coil_alarms_only_on_water_models(
+async def test_freeze_protection_alarms_disabled_without_water_coil(
     hass: HomeAssistant,
     entity_registry: er.EntityRegistry,
     mock_api: SimpleNamespace,
     config_entry: MockConfigEntry,
-    model_name: str | None,
+    disabled_by: er.RegistryEntryDisabler | None,
     expected: str | None,
 ) -> None:
-    """The freezing risk alarm and E5 exist only on a model with a water coil."""
-    data = {key: value for key, value in config_entry.data.items() if key != CONF_MODEL_NAME}
-    if model_name is not None:
-        data[CONF_MODEL_NAME] = model_name
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        data=data,
-        unique_id=config_entry.unique_id,
-        title=config_entry.title,
-        minor_version=config_entry.minor_version,
-    )
+    """The freezing risk alarm and E5 exist on every model, enabled by default only on one with a water coil."""
+    await _set_up(hass, mock_api, config_entry, {18: 1, 32: 32})
 
-    await _set_up(hass, mock_api, entry, {18: 1, 32: 32})
-
-    assert _state(hass, entity_registry, entry, "freezing_risk_alarm") == expected
-    assert _state(hass, entity_registry, entry, "error_e5") == expected
+    for key in FREEZE_PROTECTION_ALARMS:
+        registry_entry = entity_registry.async_get(_entity_id(entity_registry, config_entry, key) or "")
+        assert registry_entry is not None
+        assert registry_entry.entity_category is EntityCategory.DIAGNOSTIC
+        assert registry_entry.disabled_by is disabled_by
+        assert getattr(hass.states.get(registry_entry.entity_id), "state", None) == expected

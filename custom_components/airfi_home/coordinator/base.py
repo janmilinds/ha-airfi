@@ -40,8 +40,15 @@ from custom_components.airfi_home.coordinator.feature_manager import (
     AirfiFeatureManager,
     UnsupportedFirmwareError,
 )
-from custom_components.airfi_home.coordinator.ventilation import VentilationMonitor
-from custom_components.airfi_home.utils import masked_serial, register_address, unit_device, unit_name, version_string
+from custom_components.airfi_home.coordinator.ventilation import VentilationMonitor, fault_issue_key
+from custom_components.airfi_home.utils import (
+    has_water_coil,
+    masked_serial,
+    register_address,
+    unit_device,
+    unit_name,
+    version_string,
+)
 from homeassistant.const import CONF_HOST
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers import device_registry as dr, issue_registry as ir
@@ -49,6 +56,9 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 if TYPE_CHECKING:
     from custom_components.airfi_home.data import AirfiConfigEntry
+
+ISSUE_DATA_CAUSE = "cause"
+"""Key of the stop cause in the fault issue's data, which Home Assistant keeps for a persistent issue over a restart."""
 
 
 class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
@@ -84,8 +94,9 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         self._reload_scheduled: bool = False
         self._ventilation = VentilationMonitor()
         fault_issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self._ventilation_fault_issue_id)
-        if fault_issue is not None and fault_issue.translation_key is not None:
-            self._ventilation.restore_alarm(fault_issue.translation_key.removeprefix(f"{ISSUE_VENTILATION_FAULT}_"))
+        cause = fault_issue.data.get(ISSUE_DATA_CAUSE) if fault_issue is not None and fault_issue.data else None
+        if isinstance(cause, str):
+            self._ventilation.restore_alarm(cause)
 
     @property
     def _device_unreachable_issue_id(self) -> str:
@@ -263,16 +274,20 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
             is_fixable=True,
         )
         cause = self._ventilation.unexplained_stop
-        self._follow_stop_issue(
-            self._ventilation_fault_issue_id,
-            None if cause is None else self._ventilation.unexplained_since,
-            UNEXPLAINED_STOP_ISSUE_SECONDS,
-            now,
-            translation_key=f"{ISSUE_VENTILATION_FAULT}_{cause}",
-            is_fixable=False,
-            is_persistent=True,
-            learn_more_url=VENTILATION_FAULT_DOCS_URL,
-        )
+        if cause is None:
+            ir.async_delete_issue(self.hass, DOMAIN, self._ventilation_fault_issue_id)
+        else:
+            self._follow_stop_issue(
+                self._ventilation_fault_issue_id,
+                self._ventilation.unexplained_since,
+                UNEXPLAINED_STOP_ISSUE_SECONDS,
+                now,
+                translation_key=fault_issue_key(cause, water_coil=has_water_coil(self.config_entry)),
+                is_fixable=False,
+                is_persistent=True,
+                learn_more_url=VENTILATION_FAULT_DOCS_URL,
+                extra_data={ISSUE_DATA_CAUSE: cause},
+            )
         return replace(data, ventilation_running=running)
 
     def _follow_stop_issue(
@@ -286,6 +301,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         is_fixable: bool,
         is_persistent: bool = False,
         learn_more_url: str | None = None,
+        extra_data: dict[str, str] | None = None,
     ) -> None:
         """Raise the issue once the stop has lasted for the delay, and resolve it while there is no stop."""
         if since is None:
@@ -301,7 +317,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
                 DOMAIN,
                 issue_id,
                 config_entry_id=self.config_entry.entry_id,
-                data={"entry_id": self.config_entry.entry_id},
+                data={"entry_id": self.config_entry.entry_id, **(extra_data or {})},
                 is_fixable=is_fixable,
                 is_persistent=is_persistent,
                 learn_more_url=learn_more_url,
