@@ -71,7 +71,9 @@ rules:
     comment: The integration provides no service actions. Entity commands raise translated HomeAssistantError.
   config-entry-unloading:
     status: done
-    comment: The client opens a connection per request and holds none between them; platforms and the update listener are released.
+    comment: >-
+      The client opens a connection per request and holds none between them; platforms and the update listener are
+      released.
   docs-configuration-parameters:
     status: exempt
     comment: The integration has no options.
@@ -80,7 +82,9 @@ rules:
     comment: docs/user/CONFIGURATION.md "Connection Settings" and "Modbus ID".
   entity-unavailable:
     status: done
-    comment: A failed read makes every entity unavailable; a register missing from a good read is unknown, as is the newest firmware before a check succeeds.
+    comment: >-
+      A failed read makes every entity unavailable; a register missing from a good read is unknown, as is the newest
+      firmware before a check succeeds.
   integration-owner:
     status: done
   log-when-unavailable:
@@ -88,7 +92,9 @@ rules:
     comment: The coordinator logs the failure once and the recovery once.
   parallel-updates:
     status: done
-    comment: 0 on the read-only sensor, binary sensor and update platforms, 1 on the button, fan, number, select and switch platforms that write.
+    comment: >-
+      0 on the read-only sensor, binary sensor and update platforms, 1 on the button, fan, number, select and switch
+      platforms that write.
   reauthentication-flow:
     status: exempt
     comment: Modbus TCP has no credentials; decision record 20260407-reauthentication-not-applicable.
@@ -139,7 +145,10 @@ rules:
     status: done
   entity-disabled-by-default:
     status: done
-    comment: The diagnostic version sensors, the boost increase and the special function switches; the filter reminder and its reset while the unit's reminder is off.
+    comment: >-
+      The diagnostic version sensors, the boost increase, the special function switches and the Stop ventilation
+      button; the filter reminder and its reset while the unit's reminder is off, and the carbon dioxide reading and
+      its boost settings while the unit reads no carbon dioxide (`entity_utils/enabling.py` enables them once it does).
   entity-translations:
     status: done
   exception-translations:

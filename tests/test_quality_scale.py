@@ -79,7 +79,7 @@ RULES_BY_TIER: dict[str, frozenset[str]] = {
     "platinum": frozenset({"async-dependency", "inject-websession", "strict-typing"}),
 }
 
-# Rules only a dependency's maintainers can close; docs/development/QUALITY_SCALE.md names them next to the tier.
+# Rules only a dependency's maintainers can close; the README names them next to the tier.
 EXTERNAL_GAPS = frozenset({"dependency-transparency"})
 
 

@@ -89,15 +89,13 @@ Please read [`AI_POLICY.md`](./AI_POLICY.md) before submitting AI-assisted contr
 
 ## Code Quality
 
-This blueprint follows Home Assistant's [integration quality standards](https://contributors.home-assistant.io/core/quality-scale/) as best practices. The code includes:
+The integration is measured against Home Assistant's [Integration Quality Scale](https://contributors.home-assistant.io/core/quality-scale/). [`quality_scale.yaml`](./custom_components/airfi_home/quality_scale.yaml) records each rule as `done`, `todo` or `exempt`, with its evidence, and `tests/test_quality_scale.py` fails when a rule is missing, an exemption gives no reason, or `manifest.json` claims a tier the assessment does not back. A change that affects a rule updates its entry.
 
-- ✅ Comprehensive docstrings with links to official documentation
-- ✅ Full type hints for better IDE support
-- ✅ Config flow with reauthentication support
-- ✅ Proper error handling and entity unavailability
-- ✅ Coordinator pattern for efficient data fetching
+Changes keep the bar the code is at:
 
-**Don't worry!** You don't need to maintain all of this. The blueprint gives you a solid, well-documented starting point. Feel free to simplify or adapt anything to your needs - the goal is to help you get started quickly with good patterns, not to overwhelm you with requirements.
+- Full type hints: `script/type-check` runs Pyright and mypy in strict mode
+- Automated tests that run every line of the integration's code, enforced in CI
+- Entity names, errors and repair issues translated, never written into the Python code
 
 ## Test your code modification
 

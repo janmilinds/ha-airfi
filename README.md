@@ -24,6 +24,7 @@ entities that are ready for Apple Home and voice assistants.
 - **Real Home Assistant entities.** The unit appears as a fan with on/off and speed control, where off switches the unit to away mode so the ventilation never stops completely, together with temperature and humidity sensors that carry the right device classes. They work in Apple Home through HomeKit Bridge, and are designed to work with Google Assistant, Alexa and Assist in the same way.
 - **Automatic discovery and address updates.** Home Assistant lists Airfi units on your network under **Discovered** automatically, and setup can also search the network, so you do not need to look up an IP address. If a unit later gets a new IP address, the integration picks it up from the unit's next network announcement and keeps working.
 - **Local control.** Home Assistant reads and controls the unit over your local network using Modbus TCP. No cloud account and no internet connection are needed. The only thing read from the internet is the number of the newest firmware version, once a day, and you can [turn that off](docs/user/CONFIGURATION.md#firmware-updates).
+- **Built to Home Assistant's quality standards.** By its own assessment, the integration reaches the Gold tier of Home Assistant's [Integration Quality Scale](https://contributors.home-assistant.io/core/quality-scale/); the [assessment](custom_components/airfi_home/quality_scale.yaml) names the evidence for each rule. One rule stays open, which only pymodbus, the Modbus library the integration uses, can meet: its releases are not built and published by a public automated pipeline. Home Assistant itself does not check custom integrations against the scale. Automated tests run every line of the integration's code.
 
 Also included: guided repairs when the unit stays unreachable or its fans stay stopped, a notice when a fan stops without a command, a warning for unsupported firmware, switches only for the functions your unit's firmware offers, diagnostics with the host and serial number removed, and translations in English, Finnish, Swedish and Polish.
 
@@ -302,6 +303,8 @@ After the fix, the integration is reloaded.
 **The ventilation is stopped:** if a command has kept the fans stopped for more than 30 minutes, the repair starts them again at the speed you choose. See [Ventilation stopped](docs/user/CONFIGURATION.md#ventilation-stopped).
 
 **The ventilation has stopped unexpectedly:** if a fan has stopped or run below its normal speed for more than 10 minutes and no command stopped it, Home Assistant shows an issue that names the cause (fire risk alarm, freeze protection, emergency stop circuit, fan fault, or a fan that runs below its normal speed with no fault reported) and what to check. See [Ventilation stopped unexpectedly](docs/user/CONFIGURATION.md#ventilation-stopped-unexpectedly).
+
+**The unit needs a software update:** if the unit's software is not supported (register map older than 2.0, or firmware 3.2.0), Home Assistant shows an issue that names the unit's firmware and register map and links to Airfi's software update instructions. After updating, reload the integration. See [Supported Devices](docs/user/CONFIGURATION.md#supported-devices).
 
 ## Troubleshooting
 
