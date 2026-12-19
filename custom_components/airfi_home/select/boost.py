@@ -1,6 +1,7 @@
 """The boost timer: choosing a time starts, extends or stops a boost, and the state is the remaining time."""
 
-from custom_components.airfi_home.utils.boost import BOOST_DURATIONS_MINUTES, HOLDING_REGISTER_BOOST_TIME
+from custom_components.airfi_home.api.registers import BOOST_TIME
+from custom_components.airfi_home.utils.boost import BOOST_DURATIONS_MINUTES
 
 from .register import AirfiSelectEntityDescription
 
@@ -21,7 +22,7 @@ ENTITY_DESCRIPTIONS: tuple[AirfiSelectEntityDescription, ...] = (
     AirfiSelectEntityDescription(
         key="boost_timer",
         translation_key="boost_timer",
-        address=HOLDING_REGISTER_BOOST_TIME,
+        register=BOOST_TIME,
         value_fn=option_for_remaining,
         options=OPTIONS,
     ),

@@ -49,13 +49,21 @@ both), so map names are not entity names. In every language:
 - ✅ Unqualified "speed" is the ventilation's level 0–5. Fan revolutions are "rotation speed" (rpm); a fan's
   percentage is "output" when read, "at speed _n_" or "direct control" when set.
 
+## Registers are defined once
+
+- ✅ A new register-backed entity first adds its register's definition to `api/registers.py` — table, address,
+  conversion both ways, the raw values a write may use — and its description names that definition.
+- ❌ No register address or scale outside `api/registers.py`, in the integration, its tests or the mock unit.
+- ✅ Every write is `coordinator.async_write(definition, value)`; it encodes the value and refuses one outside
+  `accepts`. A write range stays within the one `REGISTER_MAP.md` gives; `tests/api/test_registers.py` checks it.
+
 ## Fan readings are primary
 
 - ✅ Readings of what the fans do — the ventilation speed, a fan's output and rotation speed, whether the ventilation runs — carry no entity
   category: moving air is the unit's job, and Home Assistant's own ventilation integrations treat them the same way.
-- ✅ A register the unit answers on older maps but fills only from a later one goes into
-  `INPUT_REGISTERS_FILLED_FROM_MAP` (`api/register_map.py`): no entity shows a value the unit does not mean, and code
-  that decides on it gets `None` instead of a misleading 0.
+- ✅ A register the unit answers on older maps but fills only from a later one gets `filled_from` on its definition
+  in `api/registers.py`: no entity shows a value the unit does not mean, and code that decides on it gets `None`
+  instead of a misleading 0.
 
 ## Entities enabled when the unit can use them
 

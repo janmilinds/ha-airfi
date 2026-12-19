@@ -7,8 +7,8 @@ from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.airfi_home.api.registers import BOOST_TIME
 from custom_components.airfi_home.const import DOMAIN
-from custom_components.airfi_home.utils.boost import HOLDING_REGISTER_BOOST_TIME
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
 from homeassistant.const import STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
@@ -43,16 +43,16 @@ async def test_boost_end_stays_put_while_the_boost_counts_down(
     entry = init_map_2_9_integration
     entity_id = _end_entity_id(hass, entry)
     freezer.move_to(START)
-    await report_holding_register(HOLDING_REGISTER_BOOST_TIME, 30)
+    await report_holding_register(BOOST_TIME.address, 30)
     expected = (START + timedelta(minutes=30)).isoformat()
     assert hass.states.get(entity_id).state == expected
 
     freezer.tick(timedelta(seconds=15))
-    await report_holding_register(HOLDING_REGISTER_BOOST_TIME, 29)
+    await report_holding_register(BOOST_TIME.address, 29)
     assert hass.states.get(entity_id).state == expected
 
     freezer.tick(timedelta(seconds=50))
-    await report_holding_register(HOLDING_REGISTER_BOOST_TIME, 29)
+    await report_holding_register(BOOST_TIME.address, 29)
     assert hass.states.get(entity_id).state == expected
 
 
@@ -67,13 +67,13 @@ async def test_boost_end_moves_when_the_boost_changes(
     entry = init_map_2_9_integration
     entity_id = _end_entity_id(hass, entry)
     freezer.move_to(START)
-    await report_holding_register(HOLDING_REGISTER_BOOST_TIME, 30)
+    await report_holding_register(BOOST_TIME.address, 30)
 
     freezer.tick(timedelta(minutes=5))
-    await report_holding_register(HOLDING_REGISTER_BOOST_TIME, 60)
+    await report_holding_register(BOOST_TIME.address, 60)
     assert hass.states.get(entity_id).state == (START + timedelta(minutes=65)).isoformat()
 
-    await report_holding_register(HOLDING_REGISTER_BOOST_TIME, 0)
+    await report_holding_register(BOOST_TIME.address, 0)
     assert hass.states.get(entity_id).state == STATE_UNKNOWN
 
 

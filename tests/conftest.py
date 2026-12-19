@@ -12,6 +12,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.airfi_home.api import AirfiApiClient
+from custom_components.airfi_home.api.registers import CARBON_DIOXIDE, CARBON_DIOXIDE_BOOST_LIMIT
 from custom_components.airfi_home.const import (
     CONF_MODBUS_ID,
     CONF_MODEL_NAME,
@@ -21,14 +22,11 @@ from custom_components.airfi_home.const import (
     DISCOVERY_MULTICAST_PORT,
     DOMAIN,
 )
-from custom_components.airfi_home.utils.carbon_dioxide import (
-    CARBON_DIOXIDE_BOOST_LIMIT_DEFAULT,
-    HOLDING_REGISTER_CARBON_DIOXIDE_BOOST_LIMIT,
-    INPUT_REGISTER_CARBON_DIOXIDE,
-)
 from custom_components.airfi_home.utils.discovery import DATA_DISCOVERY_LISTENER
 from homeassistant.const import CONF_HOST, CONF_NAME
 from homeassistant.core import HomeAssistant
+
+CARBON_DIOXIDE_BOOST_LIMIT_DEFAULT = 900
 
 # A unit on firmware 3.1.0 with Modbus register map 2.7.0, which supports every feature.
 LOOKUP_REGISTERS = [100, 310, 270]
@@ -251,8 +249,8 @@ def map_3_4_api(mock_api: SimpleNamespace, carbon_dioxide_reading: int) -> Simpl
         mock_api, "3.4.0", [100, 433, 340], MAP_3_4_INPUT_REGISTER_COUNT, MAP_3_4_HOLDING_REGISTER_COUNT
     )
     data = api.get_data.return_value
-    data["input_registers"][INPUT_REGISTER_CARBON_DIOXIDE - 1] = carbon_dioxide_reading
-    data["holding_registers"][HOLDING_REGISTER_CARBON_DIOXIDE_BOOST_LIMIT - 1] = CARBON_DIOXIDE_BOOST_LIMIT_DEFAULT
+    data["input_registers"][CARBON_DIOXIDE.address - 1] = carbon_dioxide_reading
+    data["holding_registers"][CARBON_DIOXIDE_BOOST_LIMIT.address - 1] = CARBON_DIOXIDE_BOOST_LIMIT_DEFAULT
     return api
 
 

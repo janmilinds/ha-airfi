@@ -3,15 +3,13 @@
 from dataclasses import dataclass
 
 from custom_components.airfi_home.entity import AirfiEntity
-from custom_components.airfi_home.entity_utils.registers import AirfiRegisterDescription, RegisterType
+from custom_components.airfi_home.entity_utils.registers import AirfiRegisterDescription
 from homeassistant.components.select import SelectEntity, SelectEntityDescription
 
 
 @dataclass(frozen=True, kw_only=True)
 class AirfiSelectEntityDescription(SelectEntityDescription, AirfiRegisterDescription[str]):
     """Select description backed by one holding register, with each option the number to write, as text."""
-
-    register_type: RegisterType = RegisterType.HOLDING
 
 
 class AirfiRegisterSelect(SelectEntity, AirfiEntity):
@@ -34,7 +32,7 @@ class AirfiRegisterSelect(SelectEntity, AirfiEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Write the chosen option."""
-        await self.coordinator.async_set_holding_register(self.entity_description.address, int(option))
+        await self.coordinator.async_write(self.entity_description.register, int(option))
         self._optimistic_option = option
         self.async_write_ha_state()
         await self.coordinator.async_request_refresh()

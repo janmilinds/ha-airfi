@@ -4,11 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from custom_components.airfi_home.api.registers import CARBON_DIOXIDE_BOOST_LIMIT
 from custom_components.airfi_home.const import DOMAIN
-from custom_components.airfi_home.utils.carbon_dioxide import (
-    CARBON_DIOXIDE_BOOST_LIMIT_DEFAULT,
-    HOLDING_REGISTER_CARBON_DIOXIDE_BOOST_LIMIT,
-)
 from homeassistant.components.number import ATTR_VALUE, DOMAIN as NUMBER_DOMAIN, SERVICE_SET_VALUE
 from homeassistant.const import ATTR_ENTITY_ID, EntityCategory
 from homeassistant.core import HomeAssistant
@@ -30,7 +27,7 @@ async def test_carbon_dioxide_boost_limit_reads_and_writes_4x60(
     assert registry_entry.entity_category is EntityCategory.CONFIG
     state = hass.states.get(entity_id)
     assert state is not None
-    assert state.state == str(CARBON_DIOXIDE_BOOST_LIMIT_DEFAULT)
+    assert state.state == "900"
     assert state.attributes["unit_of_measurement"] == "ppm"
     assert (state.attributes["min"], state.attributes["max"], state.attributes["step"]) == (200, 3000, 100)
 
@@ -38,4 +35,4 @@ async def test_carbon_dioxide_boost_limit_reads_and_writes_4x60(
         NUMBER_DOMAIN, SERVICE_SET_VALUE, {ATTR_ENTITY_ID: entity_id, ATTR_VALUE: 1200}, blocking=True
     )
 
-    map_3_4_api.write_holding_register.assert_awaited_once_with(HOLDING_REGISTER_CARBON_DIOXIDE_BOOST_LIMIT, 1200)
+    map_3_4_api.write_holding_register.assert_awaited_once_with(CARBON_DIOXIDE_BOOST_LIMIT.address, 1200)

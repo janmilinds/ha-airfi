@@ -2,9 +2,11 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
+from custom_components.airfi_home.api.registers import Register
 from custom_components.airfi_home.entity import AirfiEntity
-from custom_components.airfi_home.entity_utils.registers import AirfiRegisterDescription, RegisterType, is_on
+from custom_components.airfi_home.entity_utils.registers import AirfiRegisterDescription
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
@@ -22,18 +24,17 @@ class AirfiBinarySensorEntityDescription(BinarySensorEntityDescription, AirfiReg
 
 def diagnostic_input_flag(
     key: str,
-    address: int,
+    register: Register[Any],
     device_class: BinarySensorDeviceClass | None = None,
     *,
-    value_fn: Callable[[int], bool] = is_on,
+    value_fn: Callable[[Any], bool] = bool,
     enabled_on_water_models_only: bool = False,
 ) -> AirfiBinarySensorEntityDescription:
     """Describe a diagnostic binary sensor read from an input register, named by its key."""
     return AirfiBinarySensorEntityDescription(
         key=key,
         translation_key=key,
-        register_type=RegisterType.INPUT,
-        address=address,
+        register=register,
         value_fn=value_fn,
         device_class=device_class,
         entity_category=EntityCategory.DIAGNOSTIC,

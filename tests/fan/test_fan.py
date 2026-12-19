@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, call
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.airfi_home.api.registers import AWAY_MODE, FAN_SPEED, FORCED_CONTROL
 from custom_components.airfi_home.const import DOMAIN
 from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
 from custom_components.airfi_home.fan.fan import (
@@ -17,18 +18,18 @@ from custom_components.airfi_home.fan.fan import (
     OPERATING_MODE_STOPPED,
     AirfiFan,
 )
-from custom_components.airfi_home.utils.fan import (
-    DEFAULT_SPEED,
-    FORCED_CONTROL_OFF,
-    FORCED_CONTROL_STOP,
-    HOLDING_REGISTER_FAN_ACTIVE,
-    HOLDING_REGISTER_FAN_SPEED,
-    HOLDING_REGISTER_FORCED_CONTROL,
-)
+from custom_components.airfi_home.utils.fan import DEFAULT_SPEED, FORCED_CONTROL_OFF, FORCED_CONTROL_STOP
 from homeassistant.components.fan import ATTR_PERCENTAGE, DOMAIN as FAN_DOMAIN, SERVICE_SET_PERCENTAGE
 from homeassistant.const import ATTR_ENTITY_ID, ATTR_ICON, SERVICE_TURN_OFF, SERVICE_TURN_ON, STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+
+
+def _writes(coordinator: MagicMock) -> list[tuple[int, int]]:
+    """Return each write as the address and the raw value the unit receives."""
+    return [
+        (call.args[0].address, call.args[0].to_raw(call.args[1])) for call in coordinator.async_write.call_args_list
+    ]
 
 
 def _build_coordinator(holding_registers: list[int]) -> MagicMock:
@@ -40,7 +41,7 @@ def _build_coordinator(holding_registers: list[int]) -> MagicMock:
 
     coordinator = MagicMock()
     coordinator.config_entry = config_entry
-    coordinator.async_set_holding_register = AsyncMock()
+    coordinator.async_write = AsyncMock()
     coordinator.async_request_refresh = AsyncMock()
     coordinator.data = AirfiDeviceData(
         holding_registers=holding_registers,
@@ -125,7 +126,7 @@ async def test_fan_turn_on_writes_0_to_register_12() -> None:
 
     await entity.async_turn_on()
 
-    entity.coordinator.async_set_holding_register.assert_awaited_once_with(12, 0)
+    assert _writes(entity.coordinator) == [(12, 0)]
     # Optimistic state was written to HA
     entity.async_write_ha_state.assert_called_once()
     entity.coordinator.async_request_refresh.assert_awaited_once()
@@ -138,7 +139,7 @@ async def test_fan_turn_off_writes_1_to_register_12() -> None:
 
     await entity.async_turn_off()
 
-    entity.coordinator.async_set_holding_register.assert_awaited_once_with(12, 1)
+    assert _writes(entity.coordinator) == [(12, 1)]
     # Optimistic state was written to HA
     entity.async_write_ha_state.assert_called_once()
     entity.coordinator.async_request_refresh.assert_awaited_once()
@@ -158,12 +159,12 @@ async def test_fan_set_percentage_writes_device_speed(
 
     await entity.async_set_percentage(percentage)
 
-    calls = entity.coordinator.async_set_holding_register.call_args_list
+    calls = _writes(entity.coordinator)
     assert len(calls) == 2
     # First call: ensure on (register 12 = 0)
-    assert calls[0][0] == (12, 0)
+    assert calls[0] == (12, 0)
     # Second call: set speed (register 1 = expected_device_speed)
-    assert calls[1][0] == (1, expected_device_speed)
+    assert calls[1] == (1, expected_device_speed)
     # Optimistic state written and coordinator refresh requested
     entity.async_write_ha_state.assert_called_once()
 
@@ -175,7 +176,7 @@ async def test_fan_set_percentage_0_turns_off() -> None:
 
     await entity.async_set_percentage(0)
 
-    entity.coordinator.async_set_holding_register.assert_awaited_once_with(12, 1)
+    assert _writes(entity.coordinator) == [(12, 1)]
 
     entity.async_write_ha_state.assert_called_once()
 
@@ -187,8 +188,8 @@ async def test_fan_turn_on_with_percentage() -> None:
 
     await entity.async_turn_on(percentage=60)
 
-    calls = entity.coordinator.async_set_holding_register.call_args_list
-    assert [call.args for call in calls] == [(12, 0), (1, 3)]
+    calls = _writes(entity.coordinator)
+    assert calls == [(12, 0), (1, 3)]
     entity.async_write_ha_state.assert_called_once()
     entity.coordinator.async_request_refresh.assert_awaited_once()
 
@@ -200,12 +201,12 @@ async def test_fan_set_percentage_turns_on_if_off() -> None:
 
     await entity.async_set_percentage(60)
 
-    calls = entity.coordinator.async_set_holding_register.call_args_list
+    calls = _writes(entity.coordinator)
     assert len(calls) == 2
     # First call: ensure on (register 12 = 0)
-    assert calls[0][0] == (12, 0)
+    assert calls[0] == (12, 0)
     # Second call: set speed (register 1 = 3)
-    assert calls[1][0] == (1, 3)
+    assert calls[1] == (1, 3)
     entity.async_write_ha_state.assert_called_once()
 
 
@@ -356,9 +357,9 @@ async def test_fan_tells_away_mode_from_a_stop(
 
     The unit's forced stop also sets the speed to 0 (seen on software 4.3.3).
     """
-    await report_holding_register(HOLDING_REGISTER_FAN_ACTIVE, fan_active)
-    await report_holding_register(HOLDING_REGISTER_FAN_SPEED, speed)
-    await report_holding_register(HOLDING_REGISTER_FORCED_CONTROL, forced_control)
+    await report_holding_register(AWAY_MODE.address, fan_active)
+    await report_holding_register(FAN_SPEED.address, speed)
+    await report_holding_register(FORCED_CONTROL.address, forced_control)
 
     fan = hass.states.get(fan_entity_id)
 
@@ -379,13 +380,13 @@ async def test_fan_turned_on_restarts_stopped_fans_at_the_default_speed(
     data: dict[str, int],
 ) -> None:
     """Turning on from anywhere, HomeKit and voice included, ends a stop by speed 0 at speed 3."""
-    await report_holding_register(HOLDING_REGISTER_FAN_SPEED, 0)
+    await report_holding_register(FAN_SPEED.address, 0)
 
     await hass.services.async_call(FAN_DOMAIN, SERVICE_TURN_ON, {ATTR_ENTITY_ID: fan_entity_id, **data}, blocking=True)
 
     assert map_2_9_api.write_holding_register.await_args_list == [
-        call(HOLDING_REGISTER_FAN_ACTIVE, 0),
-        call(HOLDING_REGISTER_FAN_SPEED, DEFAULT_SPEED),
+        call(AWAY_MODE.address, 0),
+        call(FAN_SPEED.address, DEFAULT_SPEED),
     ]
 
 
@@ -397,11 +398,11 @@ async def test_fan_turned_off_writes_away_mode_and_never_a_stop(
     fan_entity_id: str,
 ) -> None:
     """The fan's off is away mode; the never-off decision forbids anything else."""
-    await report_holding_register(HOLDING_REGISTER_FAN_SPEED, 3)
+    await report_holding_register(FAN_SPEED.address, 3)
 
     await hass.services.async_call(FAN_DOMAIN, SERVICE_TURN_OFF, {ATTR_ENTITY_ID: fan_entity_id}, blocking=True)
 
-    assert map_2_9_api.write_holding_register.await_args_list == [call(HOLDING_REGISTER_FAN_ACTIVE, 1)]
+    assert map_2_9_api.write_holding_register.await_args_list == [call(AWAY_MODE.address, 1)]
 
 
 @pytest.mark.integration
@@ -427,8 +428,8 @@ async def test_fan_turned_off_keeps_a_stop(
     forced_control: int,
 ) -> None:
     """Away mode would start stopped fans at speed 1, so turning off during a stop writes nothing."""
-    await report_holding_register(HOLDING_REGISTER_FAN_SPEED, speed)
-    await report_holding_register(HOLDING_REGISTER_FORCED_CONTROL, forced_control)
+    await report_holding_register(FAN_SPEED.address, speed)
+    await report_holding_register(FORCED_CONTROL.address, forced_control)
 
     await hass.services.async_call(FAN_DOMAIN, service, {ATTR_ENTITY_ID: fan_entity_id, **data}, blocking=True)
 

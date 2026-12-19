@@ -1,4 +1,4 @@
-"""Test the conversions register descriptions use, and which register entities are created and enabled."""
+"""Test which register entities are created and enabled."""
 
 from collections.abc import Callable, Coroutine
 from dataclasses import replace
@@ -6,11 +6,11 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from custom_components.airfi_home.api.registers import CARBON_DIOXIDE
 from custom_components.airfi_home.const import DOMAIN
 from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
-from custom_components.airfi_home.entity_utils.registers import async_add_register_entities, bit, is_on, signed_tenths
+from custom_components.airfi_home.entity_utils.registers import async_add_register_entities
 from custom_components.airfi_home.switch.functions import ENTITY_DESCRIPTIONS as SWITCH_DESCRIPTIONS
-from custom_components.airfi_home.utils.carbon_dioxide import INPUT_REGISTER_CARBON_DIOXIDE
 from homeassistant.const import Platform
 from homeassistant.helpers import entity_registry as er
 
@@ -20,40 +20,6 @@ CARBON_DIOXIDE_ENTITIES = (
     ("switch", "carbon_dioxide_boost"),
     ("number", "carbon_dioxide_boost_limit"),
 )
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize(
-    ("raw", "expected"),
-    [
-        pytest.param(215, 21.5, id="positive"),
-        pytest.param(0, 0.0, id="zero"),
-        pytest.param(65534, -0.2, id="just below zero"),
-        pytest.param(62804, -273.2, id="sensor missing"),
-        pytest.param(32768, -3276.8, id="most negative"),
-        pytest.param(32767, 3276.7, id="most positive"),
-    ],
-)
-def test_signed_tenths(raw: int, expected: float) -> None:
-    """A register in tenths is a signed 16-bit value, so the upper half of the range is negative."""
-    assert signed_tenths(raw) == expected
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize(("raw", "expected"), [(0, False), (1, True), (2, False)])
-def test_is_on(raw: int, expected: bool) -> None:
-    """Only 1 is on in a 0/1 register."""
-    assert is_on(raw) is expected
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize(
-    ("n", "raw", "expected"),
-    [(0, 1, True), (1, 10, True), (2, 10, False), (3, 10, True), (10, 1024, True), (9, 1024, False)],
-)
-def test_bit(n: int, raw: int, expected: bool) -> None:
-    """A bitmask register is on for bit n exactly when that bit of the raw value is set."""
-    assert bit(n)(raw) is expected
 
 
 def _carbon_dioxide_entities(entity_registry: er.EntityRegistry) -> list[er.RegistryEntry]:
@@ -90,10 +56,10 @@ async def test_carbon_dioxide_entities_enabled_once_the_sensor_reads(
     """A reading that appears later, as from a sensor fitted afterwards, enables them, and a 0 again leaves them."""
     assert _disabled_by(entity_registry) == [INTEGRATION] * 3
 
-    await report_input_register(INPUT_REGISTER_CARBON_DIOXIDE, 650)
+    await report_input_register(CARBON_DIOXIDE.address, 650)
     assert _disabled_by(entity_registry) == [None] * 3
 
-    await report_input_register(INPUT_REGISTER_CARBON_DIOXIDE, 0)
+    await report_input_register(CARBON_DIOXIDE.address, 0)
     assert _disabled_by(entity_registry) == [None] * 3
 
 

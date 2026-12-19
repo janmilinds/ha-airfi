@@ -6,14 +6,21 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.airfi_home.api.registers import CARBON_DIOXIDE_BOOST
 from custom_components.airfi_home.const import DOMAIN
 from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
 from custom_components.airfi_home.switch.functions import ENTITY_DESCRIPTIONS, AirfiFunctionSwitch
-from custom_components.airfi_home.utils.carbon_dioxide import HOLDING_REGISTER_CARBON_DIOXIDE_BOOST
 from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN
 from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_ON, STATE_OFF, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+
+
+def _writes(coordinator: MagicMock) -> list[tuple[int, int]]:
+    """Return each write as the address and the raw value the unit receives."""
+    return [
+        (call.args[0].address, call.args[0].to_raw(call.args[1])) for call in coordinator.async_write.call_args_list
+    ]
 
 
 def _build_coordinator(holding_registers: list[int]) -> MagicMock:
@@ -25,7 +32,7 @@ def _build_coordinator(holding_registers: list[int]) -> MagicMock:
 
     coordinator = MagicMock()
     coordinator.config_entry = config_entry
-    coordinator.async_set_holding_register = AsyncMock()
+    coordinator.async_write = AsyncMock()
     coordinator.async_request_refresh = AsyncMock()
     coordinator.data = AirfiDeviceData(
         holding_registers=holding_registers,
@@ -87,7 +94,7 @@ async def test_fireplace_turn_on() -> None:
 
     await entity.async_turn_on()
 
-    entity.coordinator.async_set_holding_register.assert_awaited_once_with(58, 1)
+    assert _writes(entity.coordinator) == [(58, 1)]
     # Optimistic write should have been performed
     entity.async_write_ha_state.assert_called_once()
     entity.coordinator.async_request_refresh.assert_awaited_once()
@@ -100,7 +107,7 @@ async def test_fireplace_turn_off() -> None:
 
     await entity.async_turn_off()
 
-    entity.coordinator.async_set_holding_register.assert_awaited_once_with(58, 0)
+    assert _writes(entity.coordinator) == [(58, 0)]
     # Optimistic write should have been performed
     entity.async_write_ha_state.assert_called_once()
     entity.coordinator.async_request_refresh.assert_awaited_once()
@@ -136,7 +143,7 @@ async def test_sauna_turn_on() -> None:
 
     await entity.async_turn_on()
 
-    entity.coordinator.async_set_holding_register.assert_awaited_once_with(57, 1)
+    assert _writes(entity.coordinator) == [(57, 1)]
     entity.async_write_ha_state.assert_called_once()
 
 
@@ -147,7 +154,7 @@ async def test_sauna_turn_off() -> None:
 
     await entity.async_turn_off()
 
-    entity.coordinator.async_set_holding_register.assert_awaited_once_with(57, 0)
+    assert _writes(entity.coordinator) == [(57, 0)]
     entity.async_write_ha_state.assert_called_once()
 
 
@@ -181,7 +188,7 @@ async def test_boosted_cooling_turn_on() -> None:
 
     await entity.async_turn_on()
 
-    entity.coordinator.async_set_holding_register.assert_awaited_once_with(51, 1)
+    assert _writes(entity.coordinator) == [(51, 1)]
     entity.async_write_ha_state.assert_called_once()
 
 
@@ -192,7 +199,7 @@ async def test_boosted_cooling_turn_off() -> None:
 
     await entity.async_turn_off()
 
-    entity.coordinator.async_set_holding_register.assert_awaited_once_with(51, 0)
+    assert _writes(entity.coordinator) == [(51, 0)]
     entity.async_write_ha_state.assert_called_once()
 
 
@@ -291,4 +298,4 @@ async def test_carbon_dioxide_boost_is_a_setting_written_to_4x61(
 
     await hass.services.async_call(SWITCH_DOMAIN, SERVICE_TURN_ON, {ATTR_ENTITY_ID: entity_id}, blocking=True)
 
-    map_3_4_api.write_holding_register.assert_awaited_once_with(HOLDING_REGISTER_CARBON_DIOXIDE_BOOST, 1)
+    map_3_4_api.write_holding_register.assert_awaited_once_with(CARBON_DIOXIDE_BOOST.address, 1)

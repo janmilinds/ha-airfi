@@ -2,8 +2,8 @@
 
 import pytest
 
+from custom_components.airfi_home.api import registers
 from custom_components.airfi_home.const import UNEXPLAINED_STOP_ISSUE_SECONDS
-from custom_components.airfi_home.coordinator import ventilation
 from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
 from custom_components.airfi_home.coordinator.ventilation import FAN_STANDS_SECONDS, StopCause, VentilationMonitor
 
@@ -26,15 +26,15 @@ def _data(
 ) -> AirfiDeviceData:
     inputs = [0] * 47
     inputs[3 - 1] = map_version
-    inputs[ventilation.INPUT_REGISTER_EXTRACT_FAN_OUTPUT - 1] = extract_output
-    inputs[ventilation.INPUT_REGISTER_SUPPLY_FAN_OUTPUT - 1] = supply_output
-    inputs[ventilation.INPUT_REGISTER_OVERPRESSURE - 1] = fireplace
-    inputs[ventilation.INPUT_REGISTER_EMERGENCY_STOP - 1] = emergency_stop
-    inputs[ventilation.INPUT_REGISTER_FREEZING_RISK - 1] = freezing_risk
-    inputs[ventilation.INPUT_REGISTER_FAN_FAULT - 1] = fan_fault
-    inputs[ventilation.INPUT_REGISTER_SUPPLY_FAN_ROTATION - 1] = supply_rpm
-    inputs[ventilation.INPUT_REGISTER_EXTRACT_FAN_ROTATION - 1] = extract_rpm
-    inputs[ventilation.INPUT_REGISTER_FIRE_RISK_ALARM - 1] = fire_risk_alarm
+    inputs[registers.EXTRACT_FAN_OUTPUT.address - 1] = extract_output
+    inputs[registers.SUPPLY_FAN_OUTPUT.address - 1] = supply_output
+    inputs[registers.OVERPRESSURE.address - 1] = fireplace
+    inputs[registers.EMERGENCY_STOP.address - 1] = emergency_stop
+    inputs[registers.FREEZING_RISK_ALARM.address - 1] = freezing_risk
+    inputs[registers.FAN_FAULT.address - 1] = fan_fault
+    inputs[registers.SUPPLY_FAN_ROTATION_SPEED.address - 1] = supply_rpm
+    inputs[registers.EXTRACT_FAN_ROTATION_SPEED.address - 1] = extract_rpm
+    inputs[registers.FIRE_RISK_ALARM.address - 1] = fire_risk_alarm
     holdings = [0] * 65
     holdings[1 - 1] = speed
     return AirfiDeviceData("3.8.1", "3.0.0", holdings, inputs)

@@ -3,13 +3,10 @@
 from dataclasses import dataclass
 from typing import Any
 
-from custom_components.airfi_home.api.register_map import INPUT_REGISTERS_FILLED_FROM_MAP, MapVersion
+from custom_components.airfi_home.api.register_map import MapVersion
+from custom_components.airfi_home.api.registers import FAN_SPEED, FORCED_CONTROL, MAP_VERSION, Register, RegisterTable
 from custom_components.airfi_home.utils import version_tuple
-from custom_components.airfi_home.utils.fan import (
-    FORCED_CONTROL_STOP,
-    HOLDING_REGISTER_FAN_SPEED,
-    HOLDING_REGISTER_FORCED_CONTROL,
-)
+from custom_components.airfi_home.utils.fan import FORCED_CONTROL_STOP
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,12 +23,12 @@ class AirfiDeviceData:
     @property
     def forced_stop(self) -> bool:
         """Return whether the unit's forced emergency stop is on, which a speed alone does not release."""
-        return self.holding_register(HOLDING_REGISTER_FORCED_CONTROL) == FORCED_CONTROL_STOP
+        return self.value(FORCED_CONTROL) == FORCED_CONTROL_STOP
 
     @property
     def stopped_by_speed(self) -> bool:
         """Return whether the fans are stopped by speed 0, which any other speed releases."""
-        return self.holding_register(HOLDING_REGISTER_FAN_SPEED) == 0
+        return self.value(FAN_SPEED) == 0
 
     @property
     def stopped_by_command(self) -> bool:
@@ -41,18 +38,23 @@ class AirfiDeviceData:
     @property
     def map_version(self) -> MapVersion:
         """Return the register map version from 3x00003, as a tuple that compares in version order."""
-        return version_tuple(_register(self.input_registers, 3) or 0)
+        return version_tuple(self.raw(MAP_VERSION) or 0)
 
-    def input_register(self, address: int) -> int | None:
-        """Return input register 3x<address>, or None when the poll did not reach it or the map leaves it at 0."""
-        filled_from = INPUT_REGISTERS_FILLED_FROM_MAP.get(address)
-        if filled_from is not None and self.map_version < filled_from:
+    def raw(self, register: Register[Any]) -> int | None:
+        """Return the register as reported, or None when the poll did not reach it or the map leaves it at 0."""
+        if register.filled_from is not None and self.map_version < register.filled_from:
             return None
-        return _register(self.input_registers, address)
+        registers = self.input_registers if register.table is RegisterTable.INPUT else self.holding_registers
+        return _register(registers, register.address)
 
-    def holding_register(self, address: int) -> int | None:
-        """Return holding register 4x<address>, or None when the poll did not reach it."""
-        return _register(self.holding_registers, address)
+    def value[ValueT](self, register: Register[ValueT]) -> ValueT | None:
+        """Return the value the register stands for, or None when the unit does not report it."""
+        raw = self.raw(register)
+        return None if raw is None else register.decode(raw)
+
+    def is_on(self, register: Register[bool]) -> bool:
+        """Return whether a 0/1 register is on; False when the unit does not report it."""
+        return self.value(register) is True
 
 
 def _register(registers: list[int], address: int) -> int | None:

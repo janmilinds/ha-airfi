@@ -19,6 +19,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from custom_components.airfi_home.api import AirfiApiClientConnectionError, AirfiApiClientError
+from custom_components.airfi_home.api.registers import Register
 from custom_components.airfi_home.const import (
     CONF_SERIAL_NUMBER,
     DOMAIN,
@@ -41,16 +42,9 @@ from custom_components.airfi_home.coordinator.feature_manager import (
     UnsupportedFirmwareError,
 )
 from custom_components.airfi_home.coordinator.ventilation import VentilationMonitor, fault_issue_key
-from custom_components.airfi_home.utils import (
-    has_water_coil,
-    masked_serial,
-    register_address,
-    unit_device,
-    unit_name,
-    version_string,
-)
+from custom_components.airfi_home.utils import has_water_coil, masked_serial, unit_device, unit_name, version_string
 from homeassistant.const import CONF_HOST
-from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady, HomeAssistantError
+from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady, HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr, issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -407,22 +401,25 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         if device is not None and device.sw_version != firmware_version:
             dr.async_get(self.hass).async_update_device(device.id, sw_version=firmware_version)
 
-    async def async_set_holding_register(self, address: int, value: int) -> None:
-        """Write a holding register value via the API client.
+    async def async_write[ValueT](self, register: Register[ValueT], value: ValueT) -> None:
+        """Write a value to a holding register through the API client, as the register's definition encodes it.
 
-        This is the coordinator write bridge — entities call this method
-        instead of the API client directly to maintain the three-layer
-        architecture.
-
-        Args:
-            address: 1-based Modbus holding register address (e.g. 1 for 4x00001).
-            value: Integer value to write.
+        Entities write through this method rather than the API client, which keeps the three-layer architecture.
 
         Raises:
+            ServiceValidationError: Translated, if the unit does not accept the value, before anything is sent.
             HomeAssistantError: Translated, if the unit is unreachable or rejects the write.
         """
         try:
-            await self.config_entry.runtime_data.client.async_write_holding_register(address, value)
+            raw = register.to_raw(value)
+        except ValueError as exception:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="value_not_accepted",
+                translation_placeholders={"value": str(value)},
+            ) from exception
+        try:
+            await self.config_entry.runtime_data.client.async_write_holding_register(register.address, raw)
         except AirfiApiClientConnectionError as exception:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
@@ -430,7 +427,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
                 translation_placeholders={"host": self.config_entry.data[CONF_HOST]},
             ) from exception
         except AirfiApiClientError as exception:
-            log_modbus_failure(exception, f"write of {value} to register {register_address('4x', address)}")
+            log_modbus_failure(exception, f"write of {raw} to register {register}")
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="write_failed",

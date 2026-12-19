@@ -14,15 +14,6 @@ REGISTER_LENGTHS_BY_MAP_VERSION: tuple[tuple[MapVersion, tuple[int, int]], ...] 
 )
 
 
-INPUT_REGISTERS_FILLED_FROM_MAP: dict[int, MapVersion] = {
-    11: (2, 4, 0),
-    12: (2, 4, 0),
-    21: (3, 0, 0),
-    22: (3, 0, 0),
-}
-"""Input registers older maps have but leave at 0, with the first map that fills them."""
-
-
 def register_lengths(map_version: MapVersion) -> tuple[int, int]:
     """Return the input and holding register counts of a unit on this register map.
 
@@ -36,4 +27,4 @@ def register_lengths(map_version: MapVersion) -> tuple[int, int]:
     return REGISTER_LENGTHS_BY_MAP_VERSION[-1][1]
 
 
-__all__ = ["INPUT_REGISTERS_FILLED_FROM_MAP", "REGISTER_LENGTHS_BY_MAP_VERSION", "MapVersion", "register_lengths"]
+__all__ = ["REGISTER_LENGTHS_BY_MAP_VERSION", "MapVersion", "register_lengths"]

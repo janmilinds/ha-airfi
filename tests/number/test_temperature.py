@@ -10,6 +10,13 @@ from custom_components.airfi_home.number.temperature import ENTITY_DESCRIPTIONS,
 from homeassistant.const import UnitOfTemperature
 
 
+def _writes(coordinator: MagicMock) -> list[tuple[int, int]]:
+    """Return each write as the address and the raw value the unit receives."""
+    return [
+        (call.args[0].address, call.args[0].to_raw(call.args[1])) for call in coordinator.async_write.call_args_list
+    ]
+
+
 def _make_data(holding_registers: list[int]) -> AirfiDeviceData:
     """Build an AirfiDeviceData with the given registers."""
     return AirfiDeviceData(
@@ -38,7 +45,7 @@ def _build_coordinator(
 
     coordinator = MagicMock()
     coordinator.config_entry = config_entry
-    coordinator.async_set_holding_register = AsyncMock()
+    coordinator.async_write = AsyncMock()
     coordinator.async_request_refresh = AsyncMock()
     coordinator.feature_manager = feature_manager
     coordinator.data = _make_data(holding_registers)
@@ -90,7 +97,7 @@ async def test_set_value_writes_register_5() -> None:
 
     await entity.async_set_native_value(18.0)
 
-    coordinator.async_set_holding_register.assert_any_await(5, 180)
+    assert (5, 180) in _writes(coordinator)
 
 
 @pytest.mark.unit
@@ -101,8 +108,8 @@ async def test_set_value_does_not_write_minimum_without_feature() -> None:
 
     await entity.async_set_native_value(18.0)
 
-    assert coordinator.async_set_holding_register.await_count == 1
-    coordinator.async_set_holding_register.assert_awaited_once_with(5, 180)
+    assert len(_writes(coordinator)) == 1
+    assert _writes(coordinator) == [(5, 180)]
 
 
 @pytest.mark.unit
@@ -113,12 +120,12 @@ async def test_set_value_writes_minimum_with_feature() -> None:
 
     await entity.async_set_native_value(18.0)
 
-    calls = coordinator.async_set_holding_register.call_args_list
+    calls = _writes(coordinator)
     assert len(calls) == 2
     # First call: register 5 = 180 (18.0 x 10)
-    assert calls[0][0] == (5, 180)
+    assert calls[0] == (5, 180)
     # Second call: register 50 = 18 (raw °C)
-    assert calls[1][0] == (50, 18)
+    assert calls[1] == (50, 18)
 
 
 @pytest.mark.unit

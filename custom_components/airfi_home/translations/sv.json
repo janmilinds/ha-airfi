@@ -131,6 +131,9 @@
     "setup_invalid_device_data": {
       "message": "Enheten skickade oväntade data. Kontrollera att den är påslagen och ansluten till nätverket."
     },
+    "value_not_accepted": {
+      "message": "Airfi-enheten godtar inte värdet {value}."
+    },
     "write_failed": {
       "message": "Airfi-enheten godtog inte kommandot."
     },

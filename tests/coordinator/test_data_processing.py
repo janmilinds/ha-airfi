@@ -2,6 +2,7 @@
 
 import pytest
 
+from custom_components.airfi_home.api.registers import SUPPLY_FAN_ROTATION_SPEED
 from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
 
 
@@ -30,7 +31,7 @@ def _data(map_register: int, register_count: int) -> AirfiDeviceData:
 )
 def test_register_filled_from_a_later_map(map_register: int, register_count: int, expected: int | None) -> None:
     """A register an older map answers but leaves at 0 reads as unreported there."""
-    assert _data(map_register, register_count).input_register(21) == expected
+    assert _data(map_register, register_count).value(SUPPLY_FAN_ROTATION_SPEED) == expected
 
 
 @pytest.mark.unit
@@ -39,4 +40,4 @@ def test_zero_is_a_value_on_a_map_that_fills_the_register() -> None:
     data = _data(360, 40)
     data.input_registers[20] = 0
 
-    assert data.input_register(21) == 0
+    assert data.value(SUPPLY_FAN_ROTATION_SPEED) == 0

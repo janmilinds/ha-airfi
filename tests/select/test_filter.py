@@ -6,8 +6,8 @@ from types import SimpleNamespace
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.airfi_home.api.registers import FILTER_CHANGE_INTERVAL
 from custom_components.airfi_home.const import DOMAIN
-from custom_components.airfi_home.utils.filter import HOLDING_REGISTER_FILTER_INTERVAL
 from homeassistant.components.select import ATTR_OPTION, ATTR_OPTIONS, DOMAIN as SELECT_DOMAIN, SERVICE_SELECT_OPTION
 from homeassistant.const import ATTR_ENTITY_ID, EntityCategory
 from homeassistant.core import HomeAssistant
@@ -33,7 +33,7 @@ async def test_interval_shows_every_value_of_the_register(
     times_per_year: int,
 ) -> None:
     """Every value the unit can hold is an option, 0 (no reminder, the factory default) included."""
-    await report_holding_register(HOLDING_REGISTER_FILTER_INTERVAL, times_per_year)
+    await report_holding_register(FILTER_CHANGE_INTERVAL.address, times_per_year)
 
     state = hass.states.get(entity_id)
     assert state is not None
@@ -55,4 +55,4 @@ async def test_selecting_an_interval_writes_it(
         SELECT_DOMAIN, SERVICE_SELECT_OPTION, {ATTR_ENTITY_ID: entity_id, ATTR_OPTION: "2"}, blocking=True
     )
 
-    mock_api.write_holding_register.assert_awaited_once_with(HOLDING_REGISTER_FILTER_INTERVAL, 2)
+    mock_api.write_holding_register.assert_awaited_once_with(FILTER_CHANGE_INTERVAL.address, 2)

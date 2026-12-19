@@ -1,15 +1,17 @@
 """Switch entities for Airfi special functions (sauna, fireplace, boosted cooling) and the CO2 boost."""
 
-from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from custom_components.airfi_home.entity import AirfiEntity
-from custom_components.airfi_home.entity_utils.registers import AirfiRegisterDescription, RegisterType, is_on
-from custom_components.airfi_home.utils.carbon_dioxide import (
-    HOLDING_REGISTER_CARBON_DIOXIDE_BOOST,
-    INPUT_REGISTER_CARBON_DIOXIDE,
+from custom_components.airfi_home.api.registers import (
+    BOOSTED_COOLING,
+    CARBON_DIOXIDE,
+    CARBON_DIOXIDE_BOOST,
+    FIREPLACE_FUNCTION,
+    SAUNA_FUNCTION,
 )
+from custom_components.airfi_home.entity import AirfiEntity
+from custom_components.airfi_home.entity_utils.registers import AirfiRegisterDescription
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 from homeassistant.const import EntityCategory
 
@@ -21,34 +23,31 @@ if TYPE_CHECKING:
 class AirfiSwitchEntityDescription(SwitchEntityDescription, AirfiRegisterDescription[bool]):
     """Switch description backed by a 0/1 holding register."""
 
-    register_type: RegisterType = RegisterType.HOLDING
-    value_fn: Callable[[int], bool] = is_on
-
 
 ENTITY_DESCRIPTIONS: tuple[AirfiSwitchEntityDescription, ...] = (
     AirfiSwitchEntityDescription(
         key="fireplace_function",
         translation_key="fireplace_function",
-        address=58,
+        register=FIREPLACE_FUNCTION,
         entity_registry_enabled_default=False,
     ),
     AirfiSwitchEntityDescription(
         key="sauna_function",
         translation_key="sauna_function",
-        address=57,
+        register=SAUNA_FUNCTION,
         entity_registry_enabled_default=False,
     ),
     AirfiSwitchEntityDescription(
         key="boosted_cooling",
         translation_key="boosted_cooling",
-        address=51,
+        register=BOOSTED_COOLING,
         entity_registry_enabled_default=False,
     ),
     AirfiSwitchEntityDescription(
         key="carbon_dioxide_boost",
         translation_key="carbon_dioxide_boost",
-        address=HOLDING_REGISTER_CARBON_DIOXIDE_BOOST,
-        needs_reading_of=INPUT_REGISTER_CARBON_DIOXIDE,
+        register=CARBON_DIOXIDE_BOOST,
+        needs_reading_of=CARBON_DIOXIDE,
         entity_category=EntityCategory.CONFIG,
     ),
 )
@@ -90,14 +89,14 @@ class AirfiFunctionSwitch(SwitchEntity, AirfiEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Activate the function."""
-        await self.coordinator.async_set_holding_register(self.entity_description.address, 1)
+        await self.coordinator.async_write(self.entity_description.register, True)
         self._optimistic_state = True
         self.async_write_ha_state()
         await self.coordinator.async_request_refresh()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Deactivate the function."""
-        await self.coordinator.async_set_holding_register(self.entity_description.address, 0)
+        await self.coordinator.async_write(self.entity_description.register, False)
         self._optimistic_state = False
         self.async_write_ha_state()
         await self.coordinator.async_request_refresh()
