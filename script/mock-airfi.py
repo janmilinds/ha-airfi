@@ -138,11 +138,13 @@ HOLDING_REGISTER_BOOST_TIME = registers.BOOST_TIME.address
 HOLDING_REGISTER_BOOST_SPEED = registers.BOOST_SPEED.address
 ERROR_REGISTER = registers.ERROR_INFO.address
 FILTER_INTERVAL_MAX = registers.FILTER_CHANGE_INTERVAL.accepts[-1]
-CARBON_DIOXIDE_BOOST_LIMIT_DEFAULT = 900
+CARBON_DIOXIDE_BOOST_LIMIT_DEFAULT = registers.CARBON_DIOXIDE_BOOST_LIMIT_DEFAULT
 INPUT_REGISTERS_FILLED_FROM_MAP = {
     register.address: register.filled_from
     for register in vars(registers).values()
-    if isinstance(register, registers.Register) and register.filled_from is not None
+    if isinstance(register, registers.Register)
+    and register.table is registers.RegisterTable.INPUT
+    and register.filled_from is not None
 }
 SENSOR_ADDRESSES = {description.key: description.register.address for description in SENSOR_DESCRIPTIONS}
 SENSOR_START_VALUES = {

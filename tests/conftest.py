@@ -12,7 +12,11 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.airfi_home.api import AirfiApiClient
-from custom_components.airfi_home.api.registers import CARBON_DIOXIDE, CARBON_DIOXIDE_BOOST_LIMIT
+from custom_components.airfi_home.api.registers import (
+    CARBON_DIOXIDE,
+    CARBON_DIOXIDE_BOOST_LIMIT,
+    CARBON_DIOXIDE_BOOST_LIMIT_DEFAULT,
+)
 from custom_components.airfi_home.const import (
     CONF_MODBUS_ID,
     CONF_MODEL_NAME,
@@ -25,8 +29,6 @@ from custom_components.airfi_home.const import (
 from custom_components.airfi_home.utils.discovery import DATA_DISCOVERY_LISTENER
 from homeassistant.const import CONF_HOST, CONF_NAME
 from homeassistant.core import HomeAssistant
-
-CARBON_DIOXIDE_BOOST_LIMIT_DEFAULT = 900
 
 # A unit on firmware 3.1.0 with Modbus register map 2.7.0, which supports every feature.
 LOOKUP_REGISTERS = [100, 310, 270]

@@ -166,6 +166,8 @@ SAUNA_FUNCTION = _switch(57)
 FIREPLACE_FUNCTION = _switch(58)
 CARBON_DIOXIDE_BOOST_LIMIT = _number(60, range(200, 3001))
 """The reading in ppm above which the CO2 boost raises both fans."""
+CARBON_DIOXIDE_BOOST_LIMIT_DEFAULT = 900
+"""The CO2 boost limit a new unit comes with."""
 CARBON_DIOXIDE_BOOST = _switch(61)
 BOOST_TIME = _number(62, range(121))
 """Minutes of boost left; writing N starts a boost that counts down once a minute, writing 0 stops it."""
