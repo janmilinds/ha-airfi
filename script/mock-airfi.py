@@ -89,7 +89,6 @@ sys.path.insert(0, str(Path(__file__).parent / ".."))
 
 from custom_components.airfi_home.api import registers
 from custom_components.airfi_home.api.register_map import REGISTER_LENGTHS_BY_MAP_VERSION, MapVersion
-from custom_components.airfi_home.binary_sensor.alarms import ENTITY_DESCRIPTIONS as ALARM_DESCRIPTIONS
 from custom_components.airfi_home.const import (
     AIRFI_MODELS,
     DEFAULT_MODBUS_ID,
@@ -158,7 +157,7 @@ TEMPERATURE_REGISTERS = tuple(
     for description in SENSOR_DESCRIPTIONS
     if description.device_class is SensorDeviceClass.TEMPERATURE
 )
-INPUT_REGISTER_RELATIVE_HUMIDITY = SENSOR_ADDRESSES["relative_humidity"]
+INPUT_REGISTER_RELATIVE_HUMIDITY = registers.RELATIVE_HUMIDITY.address
 DRIFT_INTERVAL_SECONDS = 5.0
 BOOST_TICK_SECONDS = 60.0
 DEFAULT_BOOST_SPEED = 50
@@ -168,18 +167,17 @@ WRITABLE_VALUES = {
     HOLDING_REGISTER_CARBON_DIOXIDE_BOOST: registers.CARBON_DIOXIDE_BOOST.accepts,
 }
 """Holding registers that refuse a write outside these values with exception 3."""
-INPUT_REGISTER_EXHAUST_FAN_CONTROL = SENSOR_ADDRESSES["extract_fan_output"]
-INPUT_REGISTER_SUPPLY_FAN_CONTROL = SENSOR_ADDRESSES["supply_fan_output"]
-INPUT_REGISTER_SUPPLY_FAN_RPM = SENSOR_ADDRESSES["supply_fan_rotation_speed"]
-INPUT_REGISTER_EXHAUST_FAN_RPM = SENSOR_ADDRESSES["extract_fan_rotation_speed"]
-INPUT_REGISTER_FAN_SPEED = SENSOR_ADDRESSES["ventilation_speed"]
+INPUT_REGISTER_EXHAUST_FAN_CONTROL = registers.EXTRACT_FAN_OUTPUT.address
+INPUT_REGISTER_SUPPLY_FAN_CONTROL = registers.SUPPLY_FAN_OUTPUT.address
+INPUT_REGISTER_SUPPLY_FAN_RPM = registers.SUPPLY_FAN_ROTATION_SPEED.address
+INPUT_REGISTER_EXHAUST_FAN_RPM = registers.EXTRACT_FAN_ROTATION_SPEED.address
+INPUT_REGISTER_FAN_SPEED = registers.VENTILATION_SPEED.address
 INPUT_REGISTER_FORCED_CONTROL = 25
 FORCED_CONTROL_AWAY = 2
 AWAY_SPEED = 1
-ALARM_ADDRESSES = {description.key: description.register.address for description in ALARM_DESCRIPTIONS}
-INPUT_REGISTER_EMERGENCY_STOP = ALARM_ADDRESSES["emergency_stop"]
-INPUT_REGISTER_FAN_FAULT = ALARM_ADDRESSES["fan_fault"]
-INPUT_REGISTER_FIRE_RISK_ALARM = ALARM_ADDRESSES["fire_risk_alarm"]
+INPUT_REGISTER_EMERGENCY_STOP = registers.EMERGENCY_STOP.address
+INPUT_REGISTER_FAN_FAULT = registers.FAN_FAULT.address
+INPUT_REGISTER_FIRE_RISK_ALARM = registers.FIRE_RISK_ALARM.address
 ERROR_GENERAL_ALARM = 1 << 0
 ERROR_EXTERNAL_STOP = 1 << 1
 ERROR_SUPPLY_FAN = 1 << 3

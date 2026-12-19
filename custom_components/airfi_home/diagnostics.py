@@ -11,6 +11,7 @@ from homeassistant.const import CONF_HOST
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.redact import REDACTED, async_redact_data
 
+from .api.registers import RegisterTable
 from .const import CONF_MODBUS_ID, CONF_SERIAL_NUMBER, DEFAULT_MODBUS_PORT
 from .utils import register_address
 
@@ -26,9 +27,9 @@ TO_REDACT = {
 }
 
 
-def _registers_by_address(prefix: str, registers: list[int]) -> dict[str, int]:
+def _registers_by_address(table: RegisterTable, registers: list[int]) -> dict[str, int]:
     """Key each raw register value by its Modbus address, such as 3x00004."""
-    return {register_address(prefix, address): value for address, value in enumerate(registers, start=1)}
+    return {register_address(table.prefix, address): value for address, value in enumerate(registers, start=1)}
 
 
 async def async_get_config_entry_diagnostics(
@@ -125,8 +126,8 @@ async def async_get_config_entry_diagnostics(
             "firmware_version": coordinator.data.firmware_version,
             "modbus_register_version": coordinator.data.modbus_register_version,
             "ventilation_running": coordinator.data.ventilation_running,
-            "input_registers": _registers_by_address("3x", coordinator.data.input_registers),
-            "holding_registers": _registers_by_address("4x", coordinator.data.holding_registers),
+            "input_registers": _registers_by_address(RegisterTable.INPUT, coordinator.data.input_registers),
+            "holding_registers": _registers_by_address(RegisterTable.HOLDING, coordinator.data.holding_registers),
         }
 
     firmware_coordinator = entry.runtime_data.firmware_coordinator

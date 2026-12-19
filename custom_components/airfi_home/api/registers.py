@@ -8,6 +8,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 
+from custom_components.airfi_home.utils import register_address
+
 from .register_map import MapVersion
 
 
@@ -42,7 +44,7 @@ class Register[ValueT]:
 
     def __str__(self) -> str:
         """Return the register as the register map writes it, such as 4x00012."""
-        return f"{self.table.prefix}{self.address:05d}"
+        return register_address(self.table.prefix, self.address)
 
     def to_raw(self, value: ValueT) -> int:
         """Return the raw value to write for a value.
@@ -101,10 +103,14 @@ def _holding[ValueT](
     address: int,
     decode: Callable[[int], ValueT],
     *,
-    encode: Callable[[ValueT], int] | None = None,
-    accepts: range = ANY_REGISTER_VALUE,
+    encode: Callable[[ValueT], int],
+    accepts: range,
 ) -> Register[ValueT]:
     return Register(table=RegisterTable.HOLDING, address=address, decode=decode, encode=encode, accepts=accepts)
+
+
+def _number(address: int, accepts: range) -> Register[int]:
+    return _holding(address, int, encode=int, accepts=accepts)
 
 
 def _switch(address: int) -> Register[bool]:
@@ -138,14 +144,14 @@ CARBON_DIOXIDE = _input(50, unless_zero)
 None while the unit has no sensor. A transmitter on AUX3 or AUX4 never shows here.
 """
 
-FAN_SPEED = _holding(1, int, encode=int, accepts=range(6))
+FAN_SPEED = _number(1, range(6))
 """1 slowest to 5 fastest; 0 stops both fans."""
-FORCED_CONTROL = _holding(2, int, encode=int, accepts=range(3))
+FORCED_CONTROL = _number(2, range(3))
 """0 off, 1 emergency stop, 2 away; away mode also sets it to 2."""
 SUPPLY_AIR_TEMPERATURE_SETPOINT = _holding(5, signed_tenths, encode=tenths, accepts=range(50, 261))
-FILTER_CHANGE_INTERVAL = _holding(8, int, encode=int, accepts=range(7))
+FILTER_CHANGE_INTERVAL = _number(8, range(7))
 """Reminders a year, 0 for none; the unit stores a higher number as 6."""
-AWAY_MODE = _holding(12, is_on, encode=int, accepts=range(2))
+AWAY_MODE = _switch(12)
 """On in away mode, which runs the fans at speed 1; off at home, which restores the speed before it."""
 FILTER_CHANGE_REMINDER = _holding(34, is_on, encode=int, accepts=range(1))
 """On when the filters are due.
@@ -153,15 +159,15 @@ FILTER_CHANGE_REMINDER = _holding(34, is_on, encode=int, accepts=range(1))
 Writing 0 restarts the unit's count to the next reminder, also before the filters are due, so nothing but the user's
 own button press may write it. The unit refuses every other value.
 """
-SUPPLY_AIR_MINIMUM = _holding(50, int, encode=int, accepts=range(10, 26))
+SUPPLY_AIR_MINIMUM = _number(50, range(10, 26))
 """Whole °C, not scaled."""
 BOOSTED_COOLING = _switch(51)
 SAUNA_FUNCTION = _switch(57)
 FIREPLACE_FUNCTION = _switch(58)
-CARBON_DIOXIDE_BOOST_LIMIT = _holding(60, int, encode=int, accepts=range(200, 3001))
+CARBON_DIOXIDE_BOOST_LIMIT = _number(60, range(200, 3001))
 """The reading in ppm above which the CO2 boost raises both fans."""
 CARBON_DIOXIDE_BOOST = _switch(61)
-BOOST_TIME = _holding(62, int, encode=int, accepts=range(121))
+BOOST_TIME = _number(62, range(121))
 """Minutes of boost left; writing N starts a boost that counts down once a minute, writing 0 stops it."""
-BOOST_SPEED = _holding(63, int, encode=int, accepts=range(101))
+BOOST_SPEED = _number(63, range(101))
 """How many percent a boost raises the fans."""
