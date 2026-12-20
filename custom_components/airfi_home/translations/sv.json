@@ -318,14 +318,14 @@
       }
     },
     "number": {
-      "supply_air_away_temperature_setting": {
-        "name": "Inställd tilluftstemperatur i borta-läge"
-      },
       "boost_increase": {
         "name": "Forceringstillägg"
       },
       "carbon_dioxide_boost_limit": {
         "name": "Gräns för koldioxidforcering"
+      },
+      "supply_air_away_temperature_setting": {
+        "name": "Inställd tilluftstemperatur i borta-läge"
       },
       "supply_air_minimum_temperature_setting": {
         "name": "Inställd lägsta tilluftstemperatur"
@@ -400,17 +400,17 @@
       }
     },
     "switch": {
-      "fireplace_function": {
-        "name": "Braständningsfunktion"
-      },
-      "sauna_function": {
-        "name": "Bastufunktion"
-      },
       "boosted_cooling": {
         "name": "Forcerad kylning"
       },
       "carbon_dioxide_boost": {
         "name": "Koldioxidforcering"
+      },
+      "fireplace_function": {
+        "name": "Braständningsfunktion"
+      },
+      "sauna_function": {
+        "name": "Bastufunktion"
       }
     }
   },
