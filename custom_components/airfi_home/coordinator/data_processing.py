@@ -5,7 +5,7 @@ from typing import Any
 
 from custom_components.airfi_home.api.register_map import MapVersion
 from custom_components.airfi_home.api.registers import FAN_SPEED, FORCED_CONTROL, MAP_VERSION, Register, RegisterTable
-from custom_components.airfi_home.utils import version_tuple
+from custom_components.airfi_home.api.version import version_tuple
 from custom_components.airfi_home.utils.fan import FORCED_CONTROL_STOP
 
 

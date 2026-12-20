@@ -7,8 +7,8 @@ capability detection based on the Modbus map version.
 from packaging import version
 
 from custom_components.airfi_home.api.register_map import MapVersion, register_lengths
+from custom_components.airfi_home.api.version import version_string, version_tuple
 from custom_components.airfi_home.const import LOGGER
-from custom_components.airfi_home.utils import version_string, version_tuple
 
 
 class AirfiDeviceError(Exception):

@@ -90,10 +90,11 @@ from typing import Self
 sys.path.insert(0, str(Path(__file__).parent / ".."))
 
 from custom_components.airfi_home.api import registers
+from custom_components.airfi_home.api.client import DEFAULT_MODBUS_ID
 from custom_components.airfi_home.api.register_map import REGISTER_LENGTHS_BY_MAP_VERSION, MapVersion
+from custom_components.airfi_home.api.version import version_tuple
 from custom_components.airfi_home.const import (
     AIRFI_MODELS,
-    DEFAULT_MODBUS_ID,
     DEFAULT_MODBUS_PORT,
     DISCOVERY_DEVICE_PORT,
     DISCOVERY_MULTICAST_GROUP,
@@ -102,7 +103,6 @@ from custom_components.airfi_home.const import (
     MODBUS_ID_MIN,
 )
 from custom_components.airfi_home.sensor.register import ENTITY_DESCRIPTIONS as SENSOR_DESCRIPTIONS
-from custom_components.airfi_home.utils import version_tuple
 from custom_components.airfi_home.utils.discovery import get_model_name
 from custom_components.airfi_home.utils.fan import FORCED_CONTROL_STOP
 from homeassistant.components.sensor import SensorDeviceClass

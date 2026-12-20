@@ -17,7 +17,6 @@ CONF_SPEED = "speed"
 SECTION_ADVANCED = "advanced"
 
 DEFAULT_MODBUS_PORT = 502
-DEFAULT_MODBUS_ID = 1
 # Zero is the broadcast address, which every unit responds to, so it would accept any unit.
 MODBUS_ID_MIN = 1
 MODBUS_ID_MAX = 247
@@ -26,8 +25,7 @@ UPDATE_INTERVAL = timedelta(seconds=10)
 # another Modbus client's and collide with them every time. Two in a row would do the same with a client's 3 s interval.
 POLL_RETRY_SECONDS = 3
 
-# Firmware check: the only connection to anything but the unit. The certificate is for the name, not the IP address.
-FIRMWARE_LIST_URL = "https://cloud.airfi.fi:16000/v1/firmwares"
+# Firmware check: the only connection to anything but the unit.
 FIRMWARE_CHECK_INTERVAL = timedelta(days=1)
 FIRMWARE_CHECK_RETRY_SECONDS = 3600
 

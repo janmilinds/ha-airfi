@@ -10,17 +10,17 @@ import weakref
 from pymodbus.client import AsyncModbusTcpClient
 from pymodbus.exceptions import ConnectionException, ModbusException, ModbusIOException
 
-from custom_components.airfi_home.const import DEFAULT_MODBUS_ID, LOGGER
-from custom_components.airfi_home.utils import version_string
-
 from .registers import RegisterTable
+from .version import version_string
 
 _LOGGER = logging.getLogger(__name__)
-_MODBUS_DUMP_LOGGER = LOGGER.getChild("modbus")
+# Keeps the name custom_components.airfi_home.modbus, which logger settings use to quiet the register dump.
+_MODBUS_DUMP_LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0]).getChild("modbus")
 
 _DEVICE_LOCKS: weakref.WeakValueDictionary[tuple[str, int], asyncio.Lock] = weakref.WeakValueDictionary()
 _WRITE_LOCKS: weakref.WeakValueDictionary[tuple[str, int], asyncio.Lock] = weakref.WeakValueDictionary()
 
+DEFAULT_MODBUS_ID = 1
 DEVICE_LOCK_TIMEOUT_SECONDS = 10
 MODBUS_READ_LIMIT = 30
 WRITE_RETRY_DELAY_SECONDS = 1

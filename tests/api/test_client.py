@@ -20,7 +20,7 @@ from custom_components.airfi_home.api.client import (
     AirfiApiClientModbusError,
     AirfiApiClientNoResponseError,
 )
-from custom_components.airfi_home.utils import version_string, version_tuple
+from custom_components.airfi_home.api.version import version_string, version_tuple
 
 HOLDING = list(range(100, 159))
 INPUTS = [100, 381, 270, *range(4, 43)]

@@ -2,15 +2,15 @@
 
 import asyncio
 from dataclasses import dataclass
+import json
 from typing import Any
 
 import aiohttp
 
-from custom_components.airfi_home.const import FIRMWARE_LIST_URL
-from homeassistant.util.json import json_loads
-
 from .client import AirfiApiClientError
 
+# The certificate is for the name, not the IP address.
+FIRMWARE_LIST_URL = "https://cloud.airfi.fi:16000/v1/firmwares"
 REQUEST_TIMEOUT_SECONDS = 10
 
 
@@ -47,7 +47,7 @@ def parse_firmware_list(body: str, model_id: int | None = None) -> AirfiFirmware
         AirfiFirmwareListError: If the text is not a list naming at least one stable firmware for the model.
     """
     try:
-        entries = json_loads(body)
+        entries = json.loads(body)
     except ValueError:
         entries = None
     if not isinstance(entries, list):

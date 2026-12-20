@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any
 
 from custom_components.airfi_home.api import AirfiApiClientConnectionError, AirfiApiClientError
 from custom_components.airfi_home.api.registers import Register
+from custom_components.airfi_home.api.version import version_string
 from custom_components.airfi_home.const import (
     CONF_SERIAL_NUMBER,
     DOMAIN,
@@ -42,7 +43,7 @@ from custom_components.airfi_home.coordinator.feature_manager import (
     UnsupportedFirmwareError,
 )
 from custom_components.airfi_home.coordinator.ventilation import VentilationMonitor, fault_issue_key
-from custom_components.airfi_home.utils import has_water_coil, masked_serial, unit_device, unit_name, version_string
+from custom_components.airfi_home.utils import has_water_coil, masked_serial, unit_device, unit_name
 from homeassistant.const import CONF_HOST
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady, HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr, issue_registry as ir

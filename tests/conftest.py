@@ -12,6 +12,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.airfi_home.api import AirfiApiClient, AirfiFirmwareRelease
+from custom_components.airfi_home.api.client import DEFAULT_MODBUS_ID
 from custom_components.airfi_home.api.registers import (
     CARBON_DIOXIDE,
     CARBON_DIOXIDE_BOOST_LIMIT,
@@ -21,7 +22,6 @@ from custom_components.airfi_home.const import (
     CONF_MODBUS_ID,
     CONF_MODEL_NAME,
     CONF_SERIAL_NUMBER,
-    DEFAULT_MODBUS_ID,
     DISCOVERY_DEVICE_PORT,
     DISCOVERY_MULTICAST_PORT,
     DOMAIN,

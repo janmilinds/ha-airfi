@@ -9,7 +9,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from syrupy.assertion import SnapshotAssertion
 
 from custom_components.airfi_home.api.register_map import register_lengths
-from custom_components.airfi_home.utils import version_tuple
+from custom_components.airfi_home.api.version import version_tuple
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 

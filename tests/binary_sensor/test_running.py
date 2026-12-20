@@ -9,9 +9,9 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.airfi_home.api.client import AirfiApiClientConnectionError
+from custom_components.airfi_home.api.version import version_string
 from custom_components.airfi_home.const import DOMAIN, UPDATE_INTERVAL
 from custom_components.airfi_home.coordinator.ventilation import FAN_STANDS_SECONDS
-from custom_components.airfi_home.utils import version_string
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er

@@ -13,6 +13,7 @@ from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant.typing import WebSocketGenerator
 
 from custom_components.airfi_home.api import AirfiApiClientConnectionError, AirfiFirmwareListError, AirfiFirmwareRelease
+from custom_components.airfi_home.api.version import version_string
 from custom_components.airfi_home.const import (
     DOMAIN,
     FIRMWARE_CHECK_INTERVAL,
@@ -20,7 +21,6 @@ from custom_components.airfi_home.const import (
     UPDATE_INTERVAL,
 )
 from custom_components.airfi_home.update.firmware import SUPPORT_URLS
-from custom_components.airfi_home.utils import version_string
 from homeassistant.components.homeassistant import DOMAIN as HOMEASSISTANT_DOMAIN, SERVICE_UPDATE_ENTITY
 from homeassistant.components.update import (
     ATTR_INSTALLED_VERSION,
