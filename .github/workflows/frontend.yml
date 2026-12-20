@@ -8,6 +8,7 @@ on:
       - "frontend/**"
       - ".github/workflows/frontend.yml"
       - "script/hooks/build.post.sh"
+      - "script/hooks/.lib/panel-card-deps.sh"
       - ".config/mise/conf.d/project.toml"
   pull_request:
     branches:
@@ -16,6 +17,7 @@ on:
       - "frontend/**"
       - ".github/workflows/frontend.yml"
       - "script/hooks/build.post.sh"
+      - "script/hooks/.lib/panel-card-deps.sh"
       - ".config/mise/conf.d/project.toml"
     # A draft spends no minutes; marking it ready for review runs everything.
     types: [opened, synchronize, reopened, ready_for_review]
