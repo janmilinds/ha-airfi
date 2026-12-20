@@ -112,7 +112,8 @@ An entity backed by one register names its definition in its `EntityDescription`
 something other than the register's value, such as one bit of it. A platform adds these entities with
 `async_add_register_entities()`, which creates one only when the unit reports its register, so adding one is a
 description entry. A description with `needs_reading_of` names the input register of a sensor the unit may lack:
-the entity starts disabled while that register reads 0 and is enabled once it reads more. The fan, the boost
+the entity starts disabled while that register's decoded value is None, as a missing sensor's is (0 from the carbon
+dioxide sensor, below −55 °C from a temperature input), and is enabled once it has a value. The fan, the boost
 end sensor and the supply air setpoint's write keep their own logic and read registers through
 `AirfiDeviceData.value()`.
 

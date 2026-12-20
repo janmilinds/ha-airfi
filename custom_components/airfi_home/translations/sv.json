@@ -386,6 +386,9 @@
       "relative_humidity": {
         "name": "Relativ fuktighet"
       },
+      "supply_air_after_heat_recovery_temperature": {
+        "name": "Tilluftstemperatur efter värmeåtervinningen"
+      },
       "supply_air_temperature": {
         "name": "Tilluftstemperatur"
       },
@@ -397,6 +400,9 @@
       },
       "ventilation_speed": {
         "name": "Ventilationshastighet"
+      },
+      "water_coil_temperature": {
+        "name": "Vattenbatteriets temperatur"
       }
     },
     "switch": {

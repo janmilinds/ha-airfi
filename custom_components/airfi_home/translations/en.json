@@ -386,6 +386,9 @@
       "relative_humidity": {
         "name": "Relative humidity"
       },
+      "supply_air_after_heat_recovery_temperature": {
+        "name": "Supply air after heat recovery temperature"
+      },
       "supply_air_temperature": {
         "name": "Supply air temperature"
       },
@@ -397,6 +400,9 @@
       },
       "ventilation_speed": {
         "name": "Ventilation speed"
+      },
+      "water_coil_temperature": {
+        "name": "Water coil temperature"
       }
     },
     "switch": {

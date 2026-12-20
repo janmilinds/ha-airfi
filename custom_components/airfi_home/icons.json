@@ -186,6 +186,9 @@
       "relative_humidity": {
         "default": "mdi:water-percent"
       },
+      "supply_air_after_heat_recovery_temperature": {
+        "default": "mdi:thermometer-lines"
+      },
       "supply_air_temperature": {
         "default": "mdi:thermometer-chevron-down"
       },
@@ -209,6 +212,9 @@
           "3": "mdi:speedometer-medium",
           "4": "mdi:speedometer"
         }
+      },
+      "water_coil_temperature": {
+        "default": "mdi:water-thermometer"
       }
     },
     "switch": {

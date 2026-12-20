@@ -1,6 +1,6 @@
 """Test the fault, alarm and error code binary sensors."""
 
-from types import SimpleNamespace
+from collections.abc import Callable, Coroutine
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
@@ -12,17 +12,6 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
 FREEZE_PROTECTION_ALARMS = ("freezing_risk_alarm", "error_e5")
-
-
-async def _set_up(
-    hass: HomeAssistant, mock_api: SimpleNamespace, config_entry: MockConfigEntry, input_values: dict[int, int]
-) -> None:
-    registers = mock_api.get_data.return_value["input_registers"]
-    for address, value in input_values.items():
-        registers[address - 1] = value
-    config_entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(config_entry.entry_id)
-    await hass.async_block_till_done()
 
 
 def _entity_id(entity_registry: er.EntityRegistry, entry: MockConfigEntry, key: str) -> str | None:
@@ -52,13 +41,13 @@ def _state(hass: HomeAssistant, entity_registry: er.EntityRegistry, entry: MockC
 async def test_error_codes_follow_their_bits(
     hass: HomeAssistant,
     entity_registry: er.EntityRegistry,
-    mock_api: SimpleNamespace,
+    set_up_with_input_registers: Callable[[dict[int, int]], Coroutine[None, None, None]],
     config_entry: MockConfigEntry,
     error_register: int,
     active: set[int],
 ) -> None:
     """Each error code is on exactly while its bit of 3x32 is set, and an unpublished higher bit breaks nothing."""
-    await _set_up(hass, mock_api, config_entry, {32: error_register})
+    await set_up_with_input_registers({32: error_register})
 
     for code in (code for code in ERROR_CODES if code not in WATER_COIL_ERROR_CODES):
         expected = STATE_ON if code in active else STATE_OFF
@@ -74,7 +63,7 @@ async def test_error_codes_follow_their_bits(
 async def test_alarm_follows_its_register(
     hass: HomeAssistant,
     entity_registry: er.EntityRegistry,
-    mock_api: SimpleNamespace,
+    set_up_with_input_registers: Callable[[dict[int, int]], Coroutine[None, None, None]],
     config_entry: MockConfigEntry,
     address: int,
     key: str,
@@ -82,7 +71,7 @@ async def test_alarm_follows_its_register(
     expected: str,
 ) -> None:
     """The alarms are diagnostic, enabled by default and show their register's 0/1 state."""
-    await _set_up(hass, mock_api, config_entry, {address: raw})
+    await set_up_with_input_registers({address: raw})
 
     assert _state(hass, entity_registry, config_entry, key) == expected
     registry_entry = entity_registry.async_get(_entity_id(entity_registry, config_entry, key) or "")
@@ -103,13 +92,13 @@ async def test_alarm_follows_its_register(
 async def test_freeze_protection_alarms_disabled_without_water_coil(
     hass: HomeAssistant,
     entity_registry: er.EntityRegistry,
-    mock_api: SimpleNamespace,
+    set_up_with_input_registers: Callable[[dict[int, int]], Coroutine[None, None, None]],
     config_entry: MockConfigEntry,
     disabled_by: er.RegistryEntryDisabler | None,
     expected: str | None,
 ) -> None:
     """The freezing risk alarm and E5 exist on every model, enabled by default only on one with a water coil."""
-    await _set_up(hass, mock_api, config_entry, {18: 1, 32: 32})
+    await set_up_with_input_registers({18: 1, 32: 32})
 
     for key in FREEZE_PROTECTION_ALARMS:
         registry_entry = entity_registry.async_get(_entity_id(entity_registry, config_entry, key) or "")

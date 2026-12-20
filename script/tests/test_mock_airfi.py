@@ -214,7 +214,7 @@ def test_invalid_ip_is_refused(text: str) -> None:
 
 
 def test_sensor_values_drift_only_after_the_interval(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Temperatures move by up to 2 and humidity by up to 1 per drift, no sooner than every 5 s."""
+    """Temperatures move by up to 2 and humidity by up to 1 per drift, no sooner than every 5 s; missing sensors stay."""
     monkeypatch.setattr(mock_airfi.random, "randint", lambda _low, high: high)
     now = [0.0]
     unit = _unit(clock=lambda: now[0])
@@ -226,7 +226,14 @@ def test_sensor_values_drift_only_after_the_interval(monkeypatch: pytest.MonkeyP
 
     now[0] = 5.0
     unit.handle(_request(4, 1, 30))
-    assert all(unit.input_registers[r - 1] == before[r - 1] + 2 for r in mock_airfi.TEMPERATURE_REGISTERS)
+    missing = {
+        mock_airfi.registers.SUPPLY_AIR_AFTER_HEAT_RECOVERY_TEMPERATURE.address,
+        mock_airfi.registers.WATER_COIL_TEMPERATURE.address,
+    }
+    fitted = set(mock_airfi.TEMPERATURE_REGISTERS) - missing
+    assert fitted
+    assert all(unit.input_registers[r - 1] == before[r - 1] + 2 for r in fitted)
+    assert all(unit.input_registers[r - 1] == before[r - 1] for r in missing)
     assert unit.input_registers[humidity] == before[humidity] + 1
 
 

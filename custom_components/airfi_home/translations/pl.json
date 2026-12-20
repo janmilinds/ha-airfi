@@ -386,6 +386,9 @@
       "relative_humidity": {
         "name": "Wilgotność względna"
       },
+      "supply_air_after_heat_recovery_temperature": {
+        "name": "Temperatura powietrza nawiewanego za odzyskiem ciepła"
+      },
       "supply_air_temperature": {
         "name": "Temperatura powietrza nawiewanego"
       },
@@ -397,6 +400,9 @@
       },
       "ventilation_speed": {
         "name": "Prędkość wentylacji"
+      },
+      "water_coil_temperature": {
+        "name": "Temperatura nagrzewnicy wodnej"
       }
     },
     "switch": {

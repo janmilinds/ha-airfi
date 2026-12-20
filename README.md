@@ -30,7 +30,7 @@ Also included: guided repairs when the unit stays unreachable or its fans stay s
 
 ## Features
 
-- Outdoor, extract, exhaust and supply air temperature sensors
+- Outdoor, extract, exhaust and supply air temperature sensors; the supply air after heat recovery where the unit has that sensor, and the water coil temperature on water coil models
 - Relative humidity sensor
 - Carbon dioxide sensor, with the CO2 boost and its limit, on units with a built-in sensor (register map 3.4 or newer)
 - Ventilation speed, and each fan's output (%) and rotation speed (rpm), depending on the register map
@@ -182,6 +182,8 @@ The integration reads the unit's values every 10 seconds. The interval cannot be
 ### Sensors
 
 - Outdoor air, extract air, exhaust air and supply air temperature
+- Supply air after heat recovery temperature: the supply air between the heat recovery cell and the heater; disabled on a unit without the sensor until the sensor reports a reading
+- Water coil temperature (diagnostic): the water coil's freeze protection sensor; disabled by default on models without a water coil
 - Relative humidity
 - Carbon dioxide (register map 3.4 or newer): the reading of the unit's built-in sensor, in ppm; disabled on a unit without the sensor until the sensor reports a reading
 - Ventilation speed: the speed 0–5 the unit runs at, 1 in away mode

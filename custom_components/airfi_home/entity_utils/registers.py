@@ -1,11 +1,12 @@
 """Describe an entity by the Modbus register behind it and how the register's value becomes the entity's value."""
 
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
 from custom_components.airfi_home.api.registers import Register
 from custom_components.airfi_home.entity_utils.enabling import async_add_entities_enabled_when_ready
+from custom_components.airfi_home.utils import has_water_coil
 from homeassistant.core import callback
 from homeassistant.helpers.entity import EntityDescription
 
@@ -32,9 +33,11 @@ class AirfiRegisterDescription[ValueT](EntityDescription):
     needs_reading_of: Register[Any] | None = None
     """Input register of a sensor the unit may not have, which the entity is no use without.
 
-    The entity is created only where the unit reports that register, starts disabled while it reads 0, and is enabled
-    once it reads more, as a fitted sensor does. A description disabled by default stays so.
+    The entity is created only where the unit reports that register, starts disabled while its decoded value is None,
+    as a missing sensor's is, and is enabled once it has one. A description disabled by default stays so.
     """
+    enabled_on_water_models_only: bool = False
+    """Disable the entity by default on a model without a water coil."""
 
     def value(self, data: AirfiDeviceData) -> ValueT | None:
         """Return the entity's value from the register, or None when the unit does not report it."""
@@ -48,8 +51,8 @@ class AirfiRegisterDescription[ValueT](EntityDescription):
         return data.raw(self.register) is not None
 
     def has_reading(self, data: AirfiDeviceData) -> bool:
-        """Return whether the sensor the entity needs reads more than 0; always True for an entity that needs none."""
-        return self.needs_reading_of is None or bool(data.raw(self.needs_reading_of))
+        """Return whether the sensor the entity needs has a value; always True for an entity that needs none."""
+        return self.needs_reading_of is None or data.value(self.needs_reading_of) is not None
 
 
 @callback
@@ -62,11 +65,17 @@ def async_add_register_entities[DescriptionT: AirfiRegisterDescription[Any]](
 ) -> None:
     """Add an entity for each register the unit reports; one that needs a sensor is enabled once the sensor reads."""
     data = coordinator.data
+    water_coil = has_water_coil(coordinator.config_entry)
     always: list[DescriptionT] = []
     with_reading: list[tuple[DescriptionT, Callable[[AirfiDeviceData], bool]]] = []
-    for description in descriptions:
-        if not description.is_read(data):
+    for listed in descriptions:
+        if not listed.is_read(data):
             continue
+        description = (
+            replace(listed, entity_registry_enabled_default=False)
+            if listed.enabled_on_water_models_only and not water_coil
+            else listed
+        )
         if description.needs_reading_of is None or not description.entity_registry_enabled_default:
             always.append(description)
         else:

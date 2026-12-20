@@ -96,6 +96,16 @@ def tenths(value: float) -> int:
     return round(value * 10) & 0xFFFF
 
 
+TEMPERATURE_SENSOR_MISSING_BELOW = -55.0
+"""The unit's own limit: a temperature input reading below it has no sensor, or a broken one, which raises E6."""
+
+
+def unless_no_sensor(raw: int) -> float | None:
+    """Return a temperature register as signed_tenths does, or None below the unit's limit for a missing sensor."""
+    value = signed_tenths(raw)
+    return None if value < TEMPERATURE_SENSOR_MISSING_BELOW else value
+
+
 def _input[ValueT](
     address: int, decode: Callable[[int], ValueT], *, filled_from: MapVersion | None = None
 ) -> Register[ValueT]:
@@ -122,9 +132,11 @@ def _switch(address: int) -> Register[bool]:
 
 MAP_VERSION = _input(3, int)
 OUTDOOR_AIR_TEMPERATURE = _input(4, signed_tenths)
+SUPPLY_AIR_AFTER_HEAT_RECOVERY_TEMPERATURE = _input(5, unless_no_sensor)
 EXTRACT_AIR_TEMPERATURE = _input(6, signed_tenths)
 EXHAUST_AIR_TEMPERATURE = _input(7, signed_tenths)
 SUPPLY_AIR_TEMPERATURE = _input(8, signed_tenths)
+WATER_COIL_TEMPERATURE = _input(9, unless_no_sensor)
 EXTRACT_FAN_OUTPUT = _input(11, int, filled_from=(2, 4, 0))
 SUPPLY_FAN_OUTPUT = _input(12, int, filled_from=(2, 4, 0))
 OVERPRESSURE = _input(15, is_on)
