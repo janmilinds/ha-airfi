@@ -261,8 +261,8 @@
           dict({
             'disabled': False,
             'disabled_by': None,
-            'entity_id': 'number.airfi_model_60_l_supply_air_temperature',
-            'original_name': 'Supply air temperature',
+            'entity_id': 'number.airfi_model_60_l_supply_air_temperature_setting',
+            'original_name': 'Supply air temperature setting',
             'platform': 'airfi_home',
           }),
           dict({
@@ -275,15 +275,15 @@
           dict({
             'disabled': False,
             'disabled_by': None,
-            'entity_id': 'sensor.airfi_model_60_l_exhaust_air',
-            'original_name': 'Exhaust air',
+            'entity_id': 'sensor.airfi_model_60_l_exhaust_air_temperature',
+            'original_name': 'Exhaust air temperature',
             'platform': 'airfi_home',
           }),
           dict({
             'disabled': False,
             'disabled_by': None,
-            'entity_id': 'sensor.airfi_model_60_l_extract_air',
-            'original_name': 'Extract air',
+            'entity_id': 'sensor.airfi_model_60_l_extract_air_temperature',
+            'original_name': 'Extract air temperature',
             'platform': 'airfi_home',
           }),
           dict({
@@ -310,8 +310,8 @@
           dict({
             'disabled': False,
             'disabled_by': None,
-            'entity_id': 'sensor.airfi_model_60_l_outdoor_air',
-            'original_name': 'Outdoor air',
+            'entity_id': 'sensor.airfi_model_60_l_outdoor_air_temperature',
+            'original_name': 'Outdoor air temperature',
             'platform': 'airfi_home',
           }),
           dict({
@@ -324,8 +324,8 @@
           dict({
             'disabled': False,
             'disabled_by': None,
-            'entity_id': 'sensor.airfi_model_60_l_supply_air',
-            'original_name': 'Supply air',
+            'entity_id': 'sensor.airfi_model_60_l_supply_air_temperature',
+            'original_name': 'Supply air temperature',
             'platform': 'airfi_home',
           }),
           dict({

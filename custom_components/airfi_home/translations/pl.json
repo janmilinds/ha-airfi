@@ -325,7 +325,7 @@
         "name": "Próg wzmocnienia CO2"
       },
       "supply_air_temperature_setting": {
-        "name": "Temperatura nawiewu"
+        "name": "Nastawa temperatury nawiewu"
       }
     },
     "select": {
@@ -357,10 +357,10 @@
         "name": "Koniec wzmocnienia"
       },
       "exhaust_air_temperature": {
-        "name": "Powietrze wyrzucane"
+        "name": "Temperatura powietrza wyrzucanego"
       },
       "extract_air_temperature": {
-        "name": "Powietrze wywiewane"
+        "name": "Temperatura powietrza wywiewanego"
       },
       "extract_fan_output": {
         "name": "Wydajność wentylatora wyciągowego"
@@ -375,13 +375,13 @@
         "name": "Wersja rejestru Modbus"
       },
       "outdoor_air_temperature": {
-        "name": "Powietrze zewnętrzne"
+        "name": "Temperatura powietrza zewnętrznego"
       },
       "relative_humidity": {
         "name": "Wilgotność względna"
       },
       "supply_air_temperature": {
-        "name": "Powietrze nawiewane"
+        "name": "Temperatura powietrza nawiewanego"
       },
       "supply_fan_output": {
         "name": "Wydajność wentylatora nawiewnego"

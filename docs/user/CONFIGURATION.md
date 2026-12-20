@@ -154,13 +154,21 @@ actions:
 
 Replace `input_boolean.hazard_warning` with whatever tells you about the warning: a toggle helper you turn on yourself, or an entity of an integration that reports public warnings in your area. `fan.turn_on` starts the fans at speed 3; to start them at another speed, use `fan.set_percentage` instead, at 20 % per speed step.
 
-### Controls
+### Temperature settings
 
 | Entity                             | Type   | Range    | Description                   |
 | ---------------------------------- | ------ | -------- | ----------------------------- |
 | **Supply air temperature setting** | number | 13–25 °C | Target supply air temperature |
 
-The supply air temperature setting controls the target temperature for air delivered into the rooms. When the device supports minimum temperature parity (Modbus map version ≥ 2.1.0), the minimum temperature setting is also updated automatically to keep both values in sync.
+The supply air temperature setting is the temperature the unit heats the supply air to, the air it brings into the rooms. It is a setting rather than an everyday control, so Home Assistant shows it under **Configuration** on the device page and leaves it out of the dashboard it creates on its own.
+
+The unit keeps three temperature settings, and changing one of them on the unit never changes the others:
+
+- **Supply air temperature setting**: the target while the unit is in at-home mode. The unit's heater warms the supply air up to it. Factory setting 17 °C.
+- **Away temperature**: the target while away mode is on, set on the unit's control panel. Factory setting 17 °C.
+- **Supply air minimum**: the lowest temperature the supply air may cool to through the heat recovery bypass, set on the unit's control panel. Factory setting 14 °C. In warm weather the bypass lets outdoor air pass the heat recovery cell to cool the home; when the supply air falls below the minimum, the unit turns the bypass back towards heat recovery. Boosted cooling also runs only while the supply air is warmer than the minimum. The heater does not use the minimum.
+
+While the bypass cools, the supply air therefore stays at about the minimum even when the target is lower. So that a lower supply air temperature setting takes effect, Home Assistant also sets the supply air minimum to the same value whenever you change the setting (register map 2.1 or newer). The away temperature does not change the minimum, so an away temperature lower than the supply air temperature setting is not reached while the bypass cools.
 
 ### Boost
 
@@ -197,10 +205,10 @@ actions:
 
 | Entity                                                        | Device Class | Unit | State Class | Description                                                 |
 | ------------------------------------------------------------- | ------------ | ---- | ----------- | ----------------------------------------------------------- |
-| **Supply air**                                                | temperature  | °C   | measurement | Air temperature after heat exchanger                        |
-| **Extract air**                                               | temperature  | °C   | measurement | Air drawn from rooms                                        |
-| **Outdoor air**                                               | temperature  | °C   | measurement | Outside air intake                                          |
-| **Exhaust air**                                               | temperature  | °C   | measurement | Air exhausted outside                                       |
+| **Supply air temperature**                                    | temperature  | °C   | measurement | Air temperature after heat exchanger                        |
+| **Extract air temperature**                                   | temperature  | °C   | measurement | Air drawn from rooms                                        |
+| **Outdoor air temperature**                                   | temperature  | °C   | measurement | Outside air intake                                          |
+| **Exhaust air temperature**                                   | temperature  | °C   | measurement | Air exhausted outside                                       |
 | **Relative humidity**                                         | humidity     | %    | measurement | Relative humidity                                           |
 | **Ventilation speed**                                         | —            | —    | measurement | The speed 0–5 the unit reports                              |
 | **Supply fan output**, **Extract fan output**                 | —            | %    | measurement | How hard the unit drives the fan; register map 2.4 or newer |

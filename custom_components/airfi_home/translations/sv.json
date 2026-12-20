@@ -325,7 +325,7 @@
         "name": "Gräns för koldioxidforcering"
       },
       "supply_air_temperature_setting": {
-        "name": "Tilluftstemperatur"
+        "name": "Inställd tilluftstemperatur"
       }
     },
     "select": {
@@ -357,10 +357,10 @@
         "name": "Forcering slutar"
       },
       "exhaust_air_temperature": {
-        "name": "Avluft"
+        "name": "Avluftstemperatur"
       },
       "extract_air_temperature": {
-        "name": "Frånluft"
+        "name": "Frånluftstemperatur"
       },
       "extract_fan_output": {
         "name": "Frånluftsfläktens utstyrning"
@@ -375,13 +375,13 @@
         "name": "Modbus-registerversion"
       },
       "outdoor_air_temperature": {
-        "name": "Uteluft"
+        "name": "Uteluftstemperatur"
       },
       "relative_humidity": {
         "name": "Relativ fuktighet"
       },
       "supply_air_temperature": {
-        "name": "Tilluft"
+        "name": "Tilluftstemperatur"
       },
       "supply_fan_output": {
         "name": "Tilluftsfläktens utstyrning"
