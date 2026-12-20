@@ -82,7 +82,7 @@ async def test_state_compares_the_unit_with_the_newest_firmware(
     state: str,
 ) -> None:
     """The entity is on only when a newer firmware than the unit's has been released, and offers no install."""
-    latest_firmware.return_value = AirfiFirmwareRelease(latest, "")
+    latest_firmware.return_value = AirfiFirmwareRelease(latest)
 
     await _set_up(hass, config_entry)
 
@@ -114,7 +114,7 @@ async def test_two_digit_version_parts_do_not_leave_the_entity_on(
 ) -> None:
     """A two-digit part carries over in the unit's number, which below 1000 reads as a higher version, not a lower."""
     mock_api.get_data.return_value["firmware_version"] = version_string(register_value)
-    latest_firmware.return_value = AirfiFirmwareRelease(latest, "")
+    latest_firmware.return_value = AirfiFirmwareRelease(latest)
 
     await _set_up(hass, config_entry)
 
@@ -130,7 +130,7 @@ async def test_updating_the_unit_turns_the_entity_off(
     config_entry: MockConfigEntry,
 ) -> None:
     """The unit's own report of its new firmware is enough; no new check is needed."""
-    latest_firmware.return_value = AirfiFirmwareRelease("4.3.3", "")
+    latest_firmware.return_value = AirfiFirmwareRelease("4.3.3")
     await _set_up(hass, config_entry)
     assert _state(hass).state == STATE_ON
 
@@ -151,7 +151,7 @@ async def test_checks_once_a_day(
 ) -> None:
     """After the check at setup, the next one is a day later."""
     await _set_up(hass, config_entry)
-    latest_firmware.return_value = AirfiFirmwareRelease("4.3.3", "")
+    latest_firmware.return_value = AirfiFirmwareRelease("4.3.3")
 
     await _advance(hass, freezer, FIRMWARE_CHECK_INTERVAL - timedelta(minutes=1))
     latest_firmware.assert_awaited_once()
@@ -195,7 +195,7 @@ async def test_failed_later_check_keeps_the_known_version(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """An available update stays available through a server outage, which is logged once."""
-    latest_firmware.return_value = AirfiFirmwareRelease("4.3.3", "")
+    latest_firmware.return_value = AirfiFirmwareRelease("4.3.3")
     await _set_up(hass, config_entry)
 
     latest_firmware.side_effect = AirfiFirmwareListError("unreachable")
@@ -298,7 +298,7 @@ async def test_update_entity_action_checks_now(
     """Checking for updates in Home Assistant's settings sends a new request at once."""
     assert await async_setup_component(hass, HOMEASSISTANT_DOMAIN, {})
     await _set_up(hass, config_entry)
-    latest_firmware.return_value = AirfiFirmwareRelease("4.3.3", "")
+    latest_firmware.return_value = AirfiFirmwareRelease("4.3.3")
 
     await hass.services.async_call(
         HOMEASSISTANT_DOMAIN, SERVICE_UPDATE_ENTITY, {ATTR_ENTITY_ID: ENTITY_ID}, blocking=True
@@ -339,7 +339,7 @@ async def test_available_update_says_how_to_install_it(
     wording: str,
 ) -> None:
     """The instructions come in Home Assistant's language, or English, with Airfi's page in the same language."""
-    latest_firmware.return_value = AirfiFirmwareRelease("4.3.3", "")
+    latest_firmware.return_value = AirfiFirmwareRelease("4.3.3")
     await _set_up(hass, config_entry)
     # Set afterwards: the entity ID is made from the entity's name in the language of the moment it is created.
     hass.config.language = language

@@ -132,7 +132,7 @@ async def test_diagnostics_drop_the_error_of_an_earlier_firmware_check(
     assert config_entry.runtime_data.firmware_coordinator.last_update_success is False
 
     latest_firmware.side_effect = None
-    latest_firmware.return_value = AirfiFirmwareRelease("4.3.3", "")
+    latest_firmware.return_value = AirfiFirmwareRelease("4.3.3")
     await config_entry.runtime_data.firmware_coordinator.async_refresh()
 
     result = await get_diagnostics_for_config_entry(hass, hass_client, config_entry)

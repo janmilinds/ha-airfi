@@ -22,7 +22,7 @@ class AirfiFirmwareRelease:
     """The newest firmware Airfi has released, and Airfi's own description of it."""
 
     version: str
-    description: str
+    description: str = ""
 
 
 def _unpack_version(packed: int) -> str:
@@ -51,9 +51,10 @@ def parse_firmware_list(body: str) -> AirfiFirmwareRelease:
         if not isinstance(entry, dict) or entry.get("type") != "stable":
             continue
         version = entry.get("version")
-        if isinstance(version, int) and not isinstance(version, bool) and version >= 0:
-            description = entry.get("description")
-            releases.append((version, description if isinstance(description, str) else ""))
+        if not isinstance(version, int) or isinstance(version, bool) or version < 0:
+            continue
+        description = entry.get("description")
+        releases.append((version, description if isinstance(description, str) else ""))
     if not releases:
         msg = "The firmware list names no stable firmware"
         raise AirfiFirmwareListError(msg)

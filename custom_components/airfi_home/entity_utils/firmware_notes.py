@@ -1,29 +1,24 @@
 """Airfi's description of a firmware, rewritten as Markdown for Home Assistant's update dialog."""
 
 from dataclasses import dataclass
+from itertools import groupby
+from operator import itemgetter
 import re
+
+from awesomeversion import AwesomeVersion
 
 RELEASE_NOTES_MAX_LENGTH = 4000
 
-_HEADING_PATTERN = re.compile(r"version\s+(\d+)\.(\d+)\.(\d+)", re.ASCII | re.IGNORECASE)
-_DASH_ITEM_PATTERN = re.compile(r"\s*-+\s*(.*)")
+_HEADING_PATTERN = re.compile(r"version\s+(\d+\.\d+\.\d+)", re.ASCII | re.IGNORECASE)
+_DASH_ITEM_PATTERN = re.compile(r"\s*-+(.*)")
 _MARKDOWN_PATTERN = re.compile(r"([\\`*_\[\]<>#|~])")
 _LIST_MARKER_PATTERN = re.compile(r"^(\d*)([.)+])")
-
-type _Version = tuple[int, int, int]
 
 
 @dataclass(slots=True)
 class _Section:
-    version: _Version | None
+    version: str | None
     lines: list[tuple[bool, str]]
-
-
-def _parse_version(version: str | None) -> _Version | None:
-    parts = (version or "").split(".")
-    if len(parts) != 3 or not all(part.isdecimal() for part in parts):
-        return None
-    return int(parts[0]), int(parts[1]), int(parts[2])
 
 
 def _escape(text: str) -> str:
@@ -38,7 +33,7 @@ def _sections(description: str) -> list[_Section]:
         if not line.strip():
             continue
         if heading := _HEADING_PATTERN.fullmatch(line.strip()):
-            sections.append(_Section((int(heading[1]), int(heading[2]), int(heading[3])), []))
+            sections.append(_Section(heading[1], []))
         elif dash_item := _DASH_ITEM_PATTERN.fullmatch(line):
             if text := dash_item[1].strip():
                 sections[-1].lines.append((True, _escape(text)))
@@ -49,36 +44,36 @@ def _sections(description: str) -> list[_Section]:
 
 
 def _markdown(section: _Section) -> str:
-    blocks = [f"**{'.'.join(str(part) for part in section.version)}**"] if section.version else []
-    previous_is_item = False
-    for is_item, text in section.lines:
-        if is_item and previous_is_item:
-            blocks[-1] += f"\n- {text}"
+    blocks = [f"**{section.version}**"] if section.version else []
+    for is_item, lines in groupby(section.lines, key=itemgetter(0)):
+        texts = [text for _, text in lines]
+        if is_item:
+            blocks.append("\n".join(f"- {text}" for text in texts))
         else:
-            blocks.append(f"- {text}" if is_item else text)
-        previous_is_item = is_item
+            blocks.extend(texts)
     return "\n\n".join(blocks)
 
 
-def release_notes(description: str, installed_version: str | None) -> str | None:
+def release_notes(description: str, installed_version: str) -> str | None:
     """Return Airfi's description of what changed since the installed firmware, as Markdown.
 
     A description in sections ("Version 4.3.3" followed by "-Bugfixes" lines) keeps the sections newer than the
-    installed version; any other text, or an unknown installed version, keeps all of it. The result stops before the
-    section that would take it past RELEASE_NOTES_MAX_LENGTH, and is None when what is kept lists no change.
+    installed version, compared as Home Assistant compares the update's versions; any other text is kept whole. The
+    result stops before the section that would take it past RELEASE_NOTES_MAX_LENGTH, and is None when what is kept
+    lists no change.
     """
     sections = _sections(description)
-    installed = _parse_version(installed_version)
-    if installed and any(section.version for section in sections):
-        sections = [section for section in sections if section.version and section.version > installed]
+    if any(section.version for section in sections):
+        sections = [
+            section for section in sections if section.version and AwesomeVersion(section.version) > installed_version
+        ]
     if not any(is_item for section in sections for is_item, _ in section.lines):
         return None
     notes = ""
     for section in sections:
         text = _markdown(section)
-        if notes and len(notes) + len(text) + 2 > RELEASE_NOTES_MAX_LENGTH:
-            return f"{notes}\n\n…"
-        if len(text) > RELEASE_NOTES_MAX_LENGTH:
-            return f"{text[: text.rfind(chr(10), 0, RELEASE_NOTES_MAX_LENGTH)]}\n\n…"
-        notes = f"{notes}\n\n{text}" if notes else text
+        candidate = f"{notes}\n\n{text}" if notes else text
+        if len(candidate) > RELEASE_NOTES_MAX_LENGTH:
+            return f"{notes or text[: text.rfind('\n', 0, RELEASE_NOTES_MAX_LENGTH)]}\n\n…"
+        notes = candidate
     return notes

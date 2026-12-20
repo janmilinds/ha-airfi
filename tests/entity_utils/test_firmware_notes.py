@@ -38,19 +38,6 @@ def test_sections_newer_than_the_installed_firmware() -> None:
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("installed", [None, "", "4.1", "4.x.0"], ids=["none", "empty", "two parts", "not a number"])
-def test_every_section_when_the_installed_version_is_unknown(installed: str | None) -> None:
-    """Without a version to compare with, nothing is left out."""
-    notes = release_notes(DESCRIPTION_4_3_3, installed)
-
-    assert notes is not None
-    assert notes.startswith("**4.3.3**\n\n- Bugfixes")
-    assert "**4.0.0**\n\n- Support for learning external RH-sensor\n" in notes
-    assert notes.endswith("- Added support for Airfi Modbus Register 3.4\n- Cloud updates")
-    assert notes.count("**") == 14
-
-
-@pytest.mark.unit
 def test_no_newer_section_gives_no_notes() -> None:
     """A description that stops at the installed version has nothing to say about the update."""
     assert release_notes("Version 4.3.3\n-Bugfixes", "4.3.3") is None

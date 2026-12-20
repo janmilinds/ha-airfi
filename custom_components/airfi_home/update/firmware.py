@@ -65,7 +65,8 @@ class AirfiFirmwareUpdateEntity(UpdateEntity, AirfiEntity):
 
     async def async_release_notes(self) -> str | None:
         """Return Airfi's description of the available update, then how to install it, in Home Assistant's language."""
-        if not self.has_update or (release := self._firmware_coordinator.data) is None:
+        release = self._firmware_coordinator.data
+        if not self.has_update or release is None or (installed := self.installed_version) is None:
             return None
         language = self.hass.config.language
         # Home Assistant has no translation category for release notes; selector options are the closest free text.
@@ -75,7 +76,7 @@ class AirfiFirmwareUpdateEntity(UpdateEntity, AirfiEntity):
             version=release.version,
             support_url=SUPPORT_URLS.get(language, SUPPORT_URLS["en"]),
         )
-        if (changes := release_notes(release.description, self.installed_version)) is None:
+        if (changes := release_notes(release.description, installed)) is None:
             return instructions
         return (
             f"### {translations[f'{options}.changes_heading']}\n\n{changes}\n\n"
