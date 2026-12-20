@@ -34,13 +34,17 @@ from homeassistant.const import (
     ATTR_ICON,
     ATTR_SUPPORTED_FEATURES,
     ATTR_UNIT_OF_MEASUREMENT,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.translation import async_get_translations, recursive_flatten
 
-TRANSLATIONS = Path(__file__).parent.parent / "custom_components" / DOMAIN / "translations"
+INTEGRATION = Path(__file__).parent.parent / "custom_components" / DOMAIN
+ICONS = INTEGRATION / "icons.json"
+TRANSLATIONS = INTEGRATION / "translations"
 
 # Attributes every entity can carry; the frontend names them itself.
 GENERIC_ATTRIBUTES = frozenset(
@@ -136,6 +140,36 @@ async def test_every_attribute_has_a_display_name(
     ]
 
     assert not missing, f"missing in en.json: {missing}"
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "path",
+    [ICONS, *sorted(TRANSLATIONS.glob("*.json"))],
+    ids=lambda path: path.name,
+)
+def test_entity_keys_are_in_alphabetical_order(path: Path) -> None:
+    """Each platform's entities are listed alphabetically, so a new one has one place to go."""
+    unsorted = {
+        platform: list(entities)
+        for platform, entities in _load(path)["entity"].items()
+        if list(entities) != sorted(entities)
+    }
+
+    assert not unsorted
+
+
+@pytest.mark.unit
+def test_no_icon_for_unavailable_or_unknown() -> None:
+    """An entity keeps its own icon when it has no value; the frontend already shows that state."""
+    no_value_icons = {
+        f"{platform}.{key}"
+        for platform, entities in _load(ICONS)["entity"].items()
+        for key, icons in entities.items()
+        if {STATE_UNAVAILABLE, STATE_UNKNOWN} & icons.get("state", {}).keys()
+    }
+
+    assert not no_value_icons
 
 
 def test_language_files_keep_no_stale_keys() -> None:

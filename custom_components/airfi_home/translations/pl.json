@@ -318,14 +318,14 @@
       }
     },
     "number": {
-      "supply_air_away_temperature_setting": {
-        "name": "Nastawa temperatury nawiewu w trybie poza domem"
-      },
       "boost_increase": {
         "name": "Przyrost wzmocnienia"
       },
       "carbon_dioxide_boost_limit": {
         "name": "Próg wzmocnienia CO2"
+      },
+      "supply_air_away_temperature_setting": {
+        "name": "Nastawa temperatury nawiewu w trybie poza domem"
       },
       "supply_air_minimum_temperature_setting": {
         "name": "Nastawa minimalnej temperatury nawiewu"
@@ -400,17 +400,17 @@
       }
     },
     "switch": {
-      "fireplace_function": {
-        "name": "Funkcja kominka"
-      },
-      "sauna_function": {
-        "name": "Funkcja sauny"
-      },
       "boosted_cooling": {
         "name": "Wzmocnione chłodzenie"
       },
       "carbon_dioxide_boost": {
         "name": "Wzmocnienie CO2"
+      },
+      "fireplace_function": {
+        "name": "Funkcja kominka"
+      },
+      "sauna_function": {
+        "name": "Funkcja sauny"
       }
     }
   },

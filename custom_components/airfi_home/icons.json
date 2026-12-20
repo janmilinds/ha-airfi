@@ -128,14 +128,14 @@
       }
     },
     "number": {
-      "supply_air_away_temperature_setting": {
-        "default": "mdi:home-thermometer-outline"
-      },
       "boost_increase": {
         "default": "mdi:fan-plus"
       },
       "carbon_dioxide_boost_limit": {
         "default": "mdi:molecule-co2"
+      },
+      "supply_air_away_temperature_setting": {
+        "default": "mdi:home-thermometer-outline"
       },
       "supply_air_minimum_temperature_setting": {
         "default": "mdi:thermometer-low"
@@ -157,16 +157,10 @@
         "default": "mdi:timer-outline"
       },
       "exhaust_air_temperature": {
-        "default": "mdi:thermometer-chevron-up",
-        "state": {
-          "unavailable": "mdi:thermometer-off"
-        }
+        "default": "mdi:thermometer-chevron-up"
       },
       "extract_air_temperature": {
-        "default": "mdi:home-thermometer",
-        "state": {
-          "unavailable": "mdi:thermometer-off"
-        }
+        "default": "mdi:home-thermometer"
       },
       "extract_fan_output": {
         "default": "mdi:gauge",
@@ -181,34 +175,19 @@
         "default": "mdi:rotate-left"
       },
       "firmware_version": {
-        "default": "mdi:information-outline",
-        "state": {
-          "unavailable": "mdi:information-off-outline"
-        }
+        "default": "mdi:information-outline"
       },
       "modbus_register_version": {
-        "default": "mdi:table",
-        "state": {
-          "unavailable": "mdi:table-off"
-        }
+        "default": "mdi:table"
       },
       "outdoor_air_temperature": {
-        "default": "mdi:sun-thermometer",
-        "state": {
-          "unavailable": "mdi:thermometer-off"
-        }
+        "default": "mdi:sun-thermometer"
       },
       "relative_humidity": {
-        "default": "mdi:water-percent",
-        "state": {
-          "unavailable": "mdi:water-off"
-        }
+        "default": "mdi:water-percent"
       },
       "supply_air_temperature": {
-        "default": "mdi:thermometer-chevron-down",
-        "state": {
-          "unavailable": "mdi:thermometer-off"
-        }
+        "default": "mdi:thermometer-chevron-down"
       },
       "supply_fan_output": {
         "default": "mdi:gauge",
@@ -233,6 +212,12 @@
       }
     },
     "switch": {
+      "boosted_cooling": {
+        "default": "mdi:snowflake-thermometer"
+      },
+      "carbon_dioxide_boost": {
+        "default": "mdi:molecule-co2"
+      },
       "fireplace_function": {
         "default": "mdi:fireplace-off",
         "state": {
@@ -241,12 +226,6 @@
       },
       "sauna_function": {
         "default": "mdi:hot-tub"
-      },
-      "boosted_cooling": {
-        "default": "mdi:snowflake-thermometer"
-      },
-      "carbon_dioxide_boost": {
-        "default": "mdi:molecule-co2"
       }
     }
   }
