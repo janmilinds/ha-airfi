@@ -11,9 +11,8 @@ from homeassistant.const import CONF_HOST
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.redact import REDACTED, async_redact_data
 
-from .api.registers import RegisterTable
+from .api.registers import RegisterTable, register_address
 from .const import CONF_MODBUS_ID, CONF_SERIAL_NUMBER, DEFAULT_MODBUS_PORT
-from .utils import register_address
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

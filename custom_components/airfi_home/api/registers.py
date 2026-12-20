@@ -11,9 +11,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 
-from custom_components.airfi_home.utils import register_address
-
 from .register_map import MapVersion
+
+
+def register_address(prefix: str, address: int) -> str:
+    """Return a Modbus register address in the form the unit's register map uses, such as 4x00012."""
+    return f"{prefix}{address:05d}"
 
 
 class RegisterTable(StrEnum):

@@ -14,6 +14,7 @@ https://developers.home-assistant.io/docs/config_entries_config_flow_handler
 import asyncio
 from typing import TYPE_CHECKING, Any, NamedTuple
 
+from custom_components.airfi_home.api.client import DEFAULT_MODBUS_ID
 from custom_components.airfi_home.config_flow_handler.schemas import (
     get_confirm_schema,
     get_discovery_confirm_schema,
@@ -32,7 +33,6 @@ from custom_components.airfi_home.const import (
     CONF_MODBUS_ID,
     CONF_MODEL_NAME,
     CONF_SERIAL_NUMBER,
-    DEFAULT_MODBUS_ID,
     DISCOVERY_INITIAL_SCAN_TIMEOUT_SECONDS,
     DISCOVERY_OPTION_MANUAL,
     DISCOVERY_OPTION_SCAN_MORE,

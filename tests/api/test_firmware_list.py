@@ -8,8 +8,7 @@ import pytest
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.airfi_home.api import AirfiFirmwareListError, AirfiFirmwareRelease, async_get_latest_firmware
-from custom_components.airfi_home.api.firmware_list import parse_firmware_list
-from custom_components.airfi_home.const import FIRMWARE_LIST_URL
+from custom_components.airfi_home.api.firmware_list import FIRMWARE_LIST_URL, parse_firmware_list
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
