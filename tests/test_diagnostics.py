@@ -11,7 +11,7 @@ from pytest_homeassistant.typing import ClientSessionGenerator
 from syrupy.assertion import SnapshotAssertion
 from syrupy.filters import paths
 
-from custom_components.airfi_home.api import AirfiApiClientModbusError, AirfiFirmwareIndexError
+from custom_components.airfi_home.api import AirfiApiClientModbusError, AirfiFirmwareListError, AirfiFirmwareRelease
 from custom_components.airfi_home.const import DOMAIN
 from homeassistant.components.homeassistant import DOMAIN as HOMEASSISTANT_DOMAIN, SERVICE_UPDATE_ENTITY
 from homeassistant.config_entries import ConfigEntryState
@@ -99,8 +99,8 @@ async def test_diagnostics_name_the_cause_of_a_failed_firmware_check(
     latest_firmware: AsyncMock,
     config_entry: MockConfigEntry,
 ) -> None:
-    """An unreachable server and a changed index are told apart, not both reported as a failed check."""
-    latest_firmware.side_effect = AirfiFirmwareIndexError("The response is not a firmware index")
+    """An unreachable server and a changed list are told apart, not both reported as a failed check."""
+    latest_firmware.side_effect = AirfiFirmwareListError("The response is not a firmware list")
     assert await async_setup_component(hass, "diagnostics", {})
     config_entry.add_to_hass(hass)
     await hass.config_entries.async_setup(config_entry.entry_id)
@@ -111,7 +111,7 @@ async def test_diagnostics_name_the_cause_of_a_failed_firmware_check(
     assert result["firmware_check"] == {
         "latest_version": None,
         "last_check_success": False,
-        "last_exception": "The response is not a firmware index",
+        "last_exception": "The response is not a firmware list",
     }
 
 
@@ -124,7 +124,7 @@ async def test_diagnostics_drop_the_error_of_an_earlier_firmware_check(
     config_entry: MockConfigEntry,
 ) -> None:
     """After a check that succeeds, the failure before it is no longer reported beside the success."""
-    latest_firmware.side_effect = AirfiFirmwareIndexError("unreachable")
+    latest_firmware.side_effect = AirfiFirmwareListError("unreachable")
     assert await async_setup_component(hass, "diagnostics", {})
     config_entry.add_to_hass(hass)
     await hass.config_entries.async_setup(config_entry.entry_id)
@@ -132,7 +132,7 @@ async def test_diagnostics_drop_the_error_of_an_earlier_firmware_check(
     assert config_entry.runtime_data.firmware_coordinator.last_update_success is False
 
     latest_firmware.side_effect = None
-    latest_firmware.return_value = "4.3.3"
+    latest_firmware.return_value = AirfiFirmwareRelease("4.3.3", "")
     await config_entry.runtime_data.firmware_coordinator.async_refresh()
 
     result = await get_diagnostics_for_config_entry(hass, hass_client, config_entry)

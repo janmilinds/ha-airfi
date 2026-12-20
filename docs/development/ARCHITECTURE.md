@@ -14,10 +14,10 @@ custom_components/airfi_home/
 ├── icons.json               # Entity icon definitions and translations
 ├── manifest.json            # Integration metadata
 ├── repairs.py               # Repair flows (device_unreachable, ventilation_stopped)
-├── api/                     # Modbus TCP communication, and the firmware index request
+├── api/                     # Modbus TCP communication, and the firmware list request
 │   ├── __init__.py          # Exports AirfiApiClient, exceptions
 │   ├── client.py            # Modbus TCP client (pymodbus)
-│   ├── firmware_index.py    # Newest firmware version from Airfi's server (HTTPS)
+│   ├── firmware_list.py     # Newest firmware and Airfi's description of it, from Airfi's server (HTTPS)
 │   ├── register_map.py      # Register counts per map version
 │   └── registers.py         # One definition per register the integration reads or writes
 ├── binary_sensor/           # Binary sensor platform
@@ -44,7 +44,7 @@ custom_components/airfi_home/
 │   ├── data_processing.py   # Data validation and transformation
 │   ├── error_handling.py    # Logging of connection and Modbus failures
 │   ├── feature_manager.py   # Feature flags based on firmware version
-│   ├── firmware.py          # Daily check of the newest firmware version
+│   ├── firmware.py          # Daily check of the newest firmware
 │   └── ventilation.py       # Whether both fans turn, and how long a command has stopped them
 ├── entity/                  # Base entity package
 │   ├── __init__.py          # Exports AirfiEntity
@@ -53,6 +53,7 @@ custom_components/airfi_home/
 │   ├── __init__.py
 │   ├── enabling.py          # Enables entities registered disabled once the unit reports what they need
 │   ├── filter_reminder.py   # Adds the filter reminder's entities, enabled while the reminder is on
+│   ├── firmware_notes.py    # Airfi's description of a firmware as Markdown for the update dialog
 │   └── registers.py         # Register description mixin and value conversions
 ├── fan/                     # Fan platform
 │   ├── __init__.py          # Platform setup

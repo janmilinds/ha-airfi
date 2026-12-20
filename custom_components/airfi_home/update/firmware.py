@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 from custom_components.airfi_home.const import DOMAIN
 from custom_components.airfi_home.entity import AirfiEntity
+from custom_components.airfi_home.entity_utils.firmware_notes import release_notes
 from homeassistant.components.update import (
     UpdateDeviceClass,
     UpdateEntity,
@@ -63,15 +64,22 @@ class AirfiFirmwareUpdateEntity(UpdateEntity, AirfiEntity):
         await self._firmware_coordinator.async_request_refresh()
 
     async def async_release_notes(self) -> str | None:
-        """Return how to install the available update, in Home Assistant's language; Airfi publishes no release notes."""
-        if not self.has_update:
+        """Return Airfi's description of the available update, then how to install it, in Home Assistant's language."""
+        if not self.has_update or (release := self._firmware_coordinator.data) is None:
             return None
         language = self.hass.config.language
-        # Home Assistant has no translation category for release notes; a selector option is the closest free text.
+        # Home Assistant has no translation category for release notes; selector options are the closest free text.
         translations = await async_get_translations(self.hass, language, "selector", [DOMAIN])
-        return translations[f"component.{DOMAIN}.selector.firmware_update.options.install_instructions"].format(
-            version=self.latest_version,
+        options = f"component.{DOMAIN}.selector.firmware_update.options"
+        instructions = translations[f"{options}.install_instructions"].format(
+            version=release.version,
             support_url=SUPPORT_URLS.get(language, SUPPORT_URLS["en"]),
+        )
+        if (changes := release_notes(release.description, self.installed_version)) is None:
+            return instructions
+        return (
+            f"### {translations[f'{options}.changes_heading']}\n\n{changes}\n\n"
+            f"### {translations[f'{options}.install_heading']}\n\n{instructions}"
         )
 
     @property
@@ -82,4 +90,4 @@ class AirfiFirmwareUpdateEntity(UpdateEntity, AirfiEntity):
     @property
     def latest_version(self) -> str | None:
         """Return the newest released firmware version, or None until a check has succeeded."""
-        return self._firmware_coordinator.data
+        return release.version if (release := self._firmware_coordinator.data) else None

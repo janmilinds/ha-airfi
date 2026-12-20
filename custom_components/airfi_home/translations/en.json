@@ -429,6 +429,8 @@
     },
     "firmware_update": {
       "options": {
+        "changes_heading": "Changes described by Airfi",
+        "install_heading": "How to install",
         "install_instructions": "Install firmware {version} with a USB flash drive. The download and the full instructions are on [Airfi's support page]({support_url}).\n\n1. Download the latest software from the support page and extract the .zip file.\n2. Copy the file `airfi-sw.bin` to a USB flash drive formatted as FAT16 or FAT32. Do not rename the file.\n3. Open the device's front panel and switch the device off.\n4. Plug the flash drive into the device's USB port and switch the device on again.\n5. Check that the green light next to the flash drive flashes. If it does not, the update did not start: try another flash drive.\n6. Wait for the buzzer. Then remove the flash drive and close the front panel."
       }
     }
