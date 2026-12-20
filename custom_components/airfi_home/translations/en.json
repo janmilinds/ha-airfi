@@ -318,11 +318,17 @@
       }
     },
     "number": {
+      "supply_air_away_temperature_setting": {
+        "name": "Supply air away temperature setting"
+      },
       "boost_increase": {
         "name": "Boost increase"
       },
       "carbon_dioxide_boost_limit": {
         "name": "Carbon dioxide boost limit"
+      },
+      "supply_air_minimum_temperature_setting": {
+        "name": "Supply air minimum temperature setting"
       },
       "supply_air_temperature_setting": {
         "name": "Supply air temperature setting"

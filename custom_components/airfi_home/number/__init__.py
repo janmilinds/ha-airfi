@@ -7,7 +7,11 @@ from homeassistant.const import Platform
 
 from .boost import ENTITY_DESCRIPTIONS as BOOST_DESCRIPTIONS
 from .register import ENTITY_DESCRIPTIONS as REGISTER_DESCRIPTIONS, AirfiNumberEntityDescription, AirfiRegisterNumber
-from .temperature import ENTITY_DESCRIPTIONS as TEMPERATURE_DESCRIPTIONS, AirfiTemperatureNumber
+from .temperature import (
+    ENTITY_DESCRIPTIONS as TEMPERATURE_DESCRIPTIONS,
+    SETTING_DESCRIPTIONS as TEMPERATURE_SETTING_DESCRIPTIONS,
+    AirfiTemperatureNumber,
+)
 
 if TYPE_CHECKING:
     from custom_components.airfi_home.data import AirfiConfigEntry
@@ -20,6 +24,7 @@ ENTITY_DESCRIPTIONS: tuple[AirfiNumberEntityDescription, ...] = (
     *BOOST_DESCRIPTIONS,
     *REGISTER_DESCRIPTIONS,
     *TEMPERATURE_DESCRIPTIONS,
+    *TEMPERATURE_SETTING_DESCRIPTIONS,
 )
 
 
@@ -39,5 +44,5 @@ async def async_setup_entry(
         async_add_entities,
         Platform.NUMBER,
         AirfiRegisterNumber,
-        (*boost_descriptions, *REGISTER_DESCRIPTIONS),
+        (*boost_descriptions, *REGISTER_DESCRIPTIONS, *TEMPERATURE_SETTING_DESCRIPTIONS),
     )

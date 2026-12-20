@@ -128,11 +128,17 @@
       }
     },
     "number": {
+      "supply_air_away_temperature_setting": {
+        "default": "mdi:home-thermometer-outline"
+      },
       "boost_increase": {
         "default": "mdi:fan-plus"
       },
       "carbon_dioxide_boost_limit": {
         "default": "mdi:molecule-co2"
+      },
+      "supply_air_minimum_temperature_setting": {
+        "default": "mdi:thermometer-low"
       },
       "supply_air_temperature_setting": {
         "default": "mdi:thermometer-chevron-down"

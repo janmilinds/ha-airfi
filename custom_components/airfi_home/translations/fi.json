@@ -318,11 +318,17 @@
       }
     },
     "number": {
+      "supply_air_away_temperature_setting": {
+        "name": "Tuloilman poissa-tilan lämpötila-asetus"
+      },
       "boost_increase": {
         "name": "Tehostuksen lisäys"
       },
       "carbon_dioxide_boost_limit": {
         "name": "Hiilidioksiditehostuksen raja"
+      },
+      "supply_air_minimum_temperature_setting": {
+        "name": "Tuloilman minimilämpötila-asetus"
       },
       "supply_air_temperature_setting": {
         "name": "Tuloilman lämpötila-asetus"

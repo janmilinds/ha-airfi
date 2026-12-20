@@ -168,6 +168,8 @@ own button press may write it. The unit refuses every other value.
 SUPPLY_AIR_MINIMUM = _number(50, range(10, 26))
 """Whole °C, not scaled."""
 BOOSTED_COOLING = _switch(51)
+AWAY_MODE_TEMPERATURE_SETPOINT = _holding(52, signed_tenths, encode=tenths, accepts=range(50, 261))
+"""Whole °C only, like `SUPPLY_AIR_TEMPERATURE_SETPOINT`; on every model, also one with a water coil."""
 SAUNA_FUNCTION = _switch(57)
 FIREPLACE_FUNCTION = _switch(58)
 CARBON_DIOXIDE_BOOST_LIMIT = _number(60, range(200, 3001))

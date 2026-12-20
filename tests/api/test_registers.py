@@ -56,6 +56,7 @@ DOCUMENTED_NAMES = {
     "FILTER_CHANGE_REMINDER": "Filter change reminder",
     "SUPPLY_AIR_MINIMUM": "Supply air minimum",
     "BOOSTED_COOLING": "Enhanced cooling allowed",
+    "AWAY_MODE_TEMPERATURE_SETPOINT": "Away temperature setpoint",
     "SAUNA_FUNCTION": "Sauna mode",
     "FIREPLACE_FUNCTION": "Pressure equalization / fireplace",
     "CARBON_DIOXIDE_BOOST_LIMIT": "CO2 boost setpoint",

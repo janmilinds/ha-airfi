@@ -318,11 +318,17 @@
       }
     },
     "number": {
+      "supply_air_away_temperature_setting": {
+        "name": "Inställd tilluftstemperatur i borta-läge"
+      },
       "boost_increase": {
         "name": "Forceringstillägg"
       },
       "carbon_dioxide_boost_limit": {
         "name": "Gräns för koldioxidforcering"
+      },
+      "supply_air_minimum_temperature_setting": {
+        "name": "Inställd lägsta tilluftstemperatur"
       },
       "supply_air_temperature_setting": {
         "name": "Inställd tilluftstemperatur"

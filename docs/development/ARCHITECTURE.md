@@ -63,7 +63,7 @@ custom_components/airfi_home/
 │   ├── __init__.py          # Platform setup
 │   ├── boost.py             # Boost increase setting
 │   ├── register.py          # Register-backed number entity, CO2 boost limit
-│   └── temperature.py       # Supply air temperature setting entity
+│   └── temperature.py       # Temperature settings: supply air, away and minimum
 ├── select/                  # Select platform
 │   ├── __init__.py          # Platform setup
 │   ├── boost.py             # Boost timer

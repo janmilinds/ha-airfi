@@ -156,19 +156,21 @@ Replace `input_boolean.hazard_warning` with whatever tells you about the warning
 
 ### Temperature settings
 
-| Entity                             | Type   | Range    | Description                   |
-| ---------------------------------- | ------ | -------- | ----------------------------- |
-| **Supply air temperature setting** | number | 10–26 °C | Target supply air temperature |
+| Entity                                     | Type   | Range    | Description                                                     |
+| ------------------------------------------ | ------ | -------- | --------------------------------------------------------------- |
+| **Supply air temperature setting**         | number | 5–26 °C  | Target supply air temperature in at-home mode                   |
+| **Supply air away temperature setting**    | number | 5–26 °C  | Target supply air temperature in away mode                      |
+| **Supply air minimum temperature setting** | number | 10–25 °C | Lowest supply air temperature the heat recovery bypass cools to |
 
-The supply air temperature setting is the temperature the unit heats the supply air to, the air it brings into the rooms. It is a setting rather than an everyday control, so Home Assistant shows it under **Configuration** on the device page and leaves it out of the dashboard it creates on its own.
+These are settings rather than everyday controls, so Home Assistant shows them under **Configuration** on the device page and leaves them out of the dashboard it creates on its own. They are the unit's own three temperature settings, the same ones its control panel sets, and changing one of them never changes the others:
 
-The unit keeps three temperature settings, and changing one of them on the unit never changes the others:
+- **Supply air temperature setting**: the temperature the unit's heater warms the supply air to, the air it brings into the rooms, while the unit is in at-home mode. Factory setting 17 °C. On a unit with a water coil, the setting starts at 13 °C, the lowest the unit accepts there.
+- **Supply air away temperature setting**: the same target while away mode is on (register map 2.3 or newer). Factory setting 17 °C.
+- **Supply air minimum temperature setting**: the lowest temperature the supply air may cool to through the heat recovery bypass (register map 2.1 or newer). Factory setting 14 °C. In warm weather the bypass lets outdoor air pass the heat recovery cell to cool the home; when the supply air falls below the minimum, the unit turns the bypass back towards heat recovery. Boosted cooling also runs only while the supply air is warmer than the minimum. The heater does not use the minimum.
 
-- **Supply air temperature setting**: the target while the unit is in at-home mode. The unit's heater warms the supply air up to it. Factory setting 17 °C.
-- **Away temperature**: the target while away mode is on, set on the unit's control panel. Factory setting 17 °C.
-- **Supply air minimum**: the lowest temperature the supply air may cool to through the heat recovery bypass, set on the unit's control panel. Factory setting 14 °C. In warm weather the bypass lets outdoor air pass the heat recovery cell to cool the home; when the supply air falls below the minimum, the unit turns the bypass back towards heat recovery. Boosted cooling also runs only while the supply air is warmer than the minimum. The heater does not use the minimum.
+While the bypass cools, the supply air therefore stays at about the minimum, even when the target is lower. For a lower supply air or away mode temperature to take effect in warm weather, set the minimum no higher than that temperature. Cool supply air can make moisture condense in the ducts, which is why the minimum is 14 °C from the factory: lower it only when the ducts are insulated against condensation.
 
-While the bypass cools, the supply air therefore stays at about the minimum even when the target is lower. So that a lower supply air temperature setting takes effect, Home Assistant also sets the supply air minimum to the same value whenever you change the setting (register map 2.1 or newer). The minimum goes no higher than 25 °C, so a setting of 26 °C sets it to 25 °C. For the same reason the setting starts at 10 °C, the lowest minimum, although the unit would accept 5 °C. On a unit with a water coil, the setting starts at 13 °C, the lowest the unit accepts there. The away temperature does not change the minimum, so an away temperature lower than the supply air temperature setting is not reached while the bypass cools.
+Earlier versions of the integration set the minimum to the supply air temperature setting whenever that setting changed. The unit keeps the minimum they last set until you change it.
 
 ### Boost
 
@@ -696,7 +698,7 @@ The newest firmware version is read separately, once a day: see [Firmware update
 ## Known Limitations
 
 - **One unit at a time** — Multiple units are supported, but each unit is added separately.
-- **Not every unit setting** — The integration controls the speed, away mode, the supply air temperature setting, the fireplace, sauna and boosted cooling functions, the boost, and the CO2 boost and its limit. Other settings are made on the unit's own panel or interface.
+- **Not every unit setting** — The integration controls the speed, away mode, the three temperature settings, the fireplace, sauna and boosted cooling functions, the boost, and the CO2 boost and its limit. Other settings are made on the unit's own panel or interface.
 - **Boost at high fan settings** — A boost multiplies the fan speeds of the current speed step by the boost increase. If either fan would go above 100 %, the unit does not boost at all and the fans keep their speed. Whether that happens depends on the fan settings of the unit's speed steps: with a boost increase of 50 %, any step whose fan setting is above about 66 % is affected. If a boost seems to do nothing, lower the **Boost increase** or use a lower speed.
 - **A stopped fan on older units** — Before register map 3.0 the unit does not report how fast its fans turn. **Ventilation running** then turns off only for a stop, an alarm or a fan fault the unit itself reports.
 - **Defrost may not show all of it** — During part of an automatic defrost, only **Heat recovery bypass** may show it, and only on register map 3.4 or newer. See [Defrost and heat recovery bypass](#defrost-and-heat-recovery-bypass).
