@@ -131,11 +131,11 @@ def _switch(address: int) -> Register[bool]:
 
 
 MAP_VERSION = _input(3, int)
-OUTDOOR_AIR_TEMPERATURE = _input(4, signed_tenths)
+OUTDOOR_AIR_TEMPERATURE = _input(4, unless_no_sensor)
 SUPPLY_AIR_AFTER_HEAT_RECOVERY_TEMPERATURE = _input(5, unless_no_sensor)
-EXTRACT_AIR_TEMPERATURE = _input(6, signed_tenths)
-EXHAUST_AIR_TEMPERATURE = _input(7, signed_tenths)
-SUPPLY_AIR_TEMPERATURE = _input(8, signed_tenths)
+EXTRACT_AIR_TEMPERATURE = _input(6, unless_no_sensor)
+EXHAUST_AIR_TEMPERATURE = _input(7, unless_no_sensor)
+SUPPLY_AIR_TEMPERATURE = _input(8, unless_no_sensor)
 WATER_COIL_TEMPERATURE = _input(9, unless_no_sensor)
 EXTRACT_FAN_OUTPUT = _input(11, int, filled_from=(2, 4, 0))
 SUPPLY_FAN_OUTPUT = _input(12, int, filled_from=(2, 4, 0))

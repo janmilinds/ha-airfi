@@ -91,7 +91,7 @@ DOCUMENTED = _documented_rows()
         pytest.param(215, 21.5, id="positive"),
         pytest.param(0, 0.0, id="zero"),
         pytest.param(65534, -0.2, id="just below zero"),
-        pytest.param(62804, -273.2, id="sensor missing"),
+        pytest.param(62804, -273.2, id="far below zero"),
         pytest.param(32768, -3276.8, id="most negative"),
         pytest.param(32767, 3276.7, id="most positive"),
     ],
