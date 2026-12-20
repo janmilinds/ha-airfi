@@ -424,7 +424,7 @@ Until you reset the reminder, the notification comes again after each restart an
 | ------------ | ------ | ---------- | ------- | ------------------------------------------------------------------ |
 | **Firmware** | update | diagnostic | yes     | The unit's firmware version, and the newest one Airfi has released |
 
-The entity is on when Airfi has released a newer firmware than the one in the unit. Home Assistant cannot install it: the update is installed with a USB flash drive. Select the entity to see what the new firmware changes, as Airfi describes it in English, and the installation steps, or follow the instructions on [Airfi's support page](https://airfi.fi/en/support/). The entity goes off once the unit reports its new version.
+The entity is on when Airfi has released a newer firmware than the one in the unit. Home Assistant cannot install it: the update is installed with a USB flash drive. Select the entity to see what the new firmware changes, as Airfi describes it (usually in English), and the installation steps, or follow the instructions on [Airfi's support page](https://airfi.fi/en/support/). The entity goes off once the unit reports its new version.
 
 **Where an available update shows:** on the device page, and on the updates page (**Settings** > **System** > **Updates**) under the updates that cannot be installed from Home Assistant. The front page of the settings and the number in the sidebar count only updates Home Assistant can install, so use a notification such as the one below if you do not want to miss one.
 

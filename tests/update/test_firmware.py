@@ -375,7 +375,7 @@ def test_every_translation_links_to_its_own_support_page() -> None:
     ("language", "changes_heading", "install_heading", "wording"),
     [
         ("en", "Changes described by Airfi", "How to install", "Install firmware 4.3.3"),
-        ("fi", "Airfin kuvaamat muutokset (englanniksi)", "Näin asennat päivityksen", "Asenna laiteohjelmisto 4.3.3"),
+        ("fi", "Airfin kuvaamat muutokset", "Näin asennat päivityksen", "Asenna laiteohjelmisto 4.3.3"),
     ],
 )
 async def test_airfi_description_comes_before_the_instructions(
