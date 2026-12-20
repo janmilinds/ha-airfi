@@ -349,7 +349,7 @@ class MockAirfiUnit:
         self.holding_registers = holding_registers
         self.hidden_input_registers = hidden_input_registers
         self.fixed_input_registers = dict(fixed_input_registers or {})
-        self.map_version = version_tuple(input_registers[2])
+        self.map_version = version_tuple(input_registers[registers.MAP_VERSION.address - 1])
         self._home_speed = self._holding(HOLDING_REGISTER_FAN_SPEED)
         self.unit_id = unit_id
         self._clock = clock

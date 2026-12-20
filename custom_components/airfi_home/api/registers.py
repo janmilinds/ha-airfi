@@ -1,5 +1,7 @@
 """Every Modbus register the integration reads or writes, each defined once: its table, address, value and range.
 
+The version lookup at setup is the exception: it reads 3x00001-3x00003 by position, before the unit's map is known.
+
 `docs/development/REGISTER_MAP.md` describes every register of the unit; `tests/api/test_registers.py` keeps the
 definitions here in step with it.
 """
