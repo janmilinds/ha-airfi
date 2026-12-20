@@ -152,6 +152,9 @@ FAN_SPEED = _number(1, range(6))
 FORCED_CONTROL = _number(2, range(3))
 """0 off, 1 emergency stop, 2 away; away mode also sets it to 2."""
 SUPPLY_AIR_TEMPERATURE_SETPOINT = _holding(5, signed_tenths, encode=tenths, accepts=range(50, 261))
+"""Whole °C only: the unit drops the tenths, so 215 sets 21 °C."""
+WATER_COIL_SETPOINTS = range(130, 261)
+"""The raw values a unit with a water coil accepts in `SUPPLY_AIR_TEMPERATURE_SETPOINT`; it refuses lower ones."""
 FILTER_CHANGE_INTERVAL = _number(8, range(7))
 """Reminders a year, 0 for none; the unit stores a higher number as 6."""
 AWAY_MODE = _switch(12)
