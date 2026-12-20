@@ -178,6 +178,9 @@ Handles all communication with the Airfi ventilation unit via Modbus TCP. Implem
 - Modbus register writing (fan speed, settings)
 - Connection management and error translation to custom exceptions
 
+It imports nothing from `homeassistant` or the rest of the integration, so it can become a library unchanged
+([Moving code into a library](#moving-code-into-a-library)).
+
 **Key class:** `AirfiApiClient`
 
 ### Config Flow
@@ -303,6 +306,13 @@ To add new functionality:
 1. Create service action handler in `service_actions/<service_name>.py`
 2. Define service action in `services.yaml` (legacy filename) with schema
 3. Register service action in `__init__.py:async_setup()` (NOT `async_setup_entry`)
+
+### Moving code into a library
+
+Nothing here has to be a separate package from the start. When it should be — Home Assistant Core accepts only
+integrations whose device communication is a PyPI library — `api/` moves out as it is, since it imports nothing
+from Home Assistant. The integration then lists the library in `manifest.json` → `requirements` and imports it in
+place of the package.
 
 ### Modifying Data Structure
 

@@ -1,3 +1,5 @@
+<!-- ha-marketplace:exclude-start -->
+
 # Airfi Home Assistant
 
 <picture>
@@ -8,8 +10,9 @@
 [![GitHub Release][releases-shield]][releases]
 [![GitHub Activity][commits-shield]][commits]
 [![License][license-shield]](LICENSE)
-[![hacs][hacsbadge]][hacs]
 ![Project Maintenance][maintenance-shield]
+
+<!-- ha-marketplace:exclude-end -->
 
 A user-friendly Home Assistant integration for Airfi ventilation units: local control, with native Home Assistant
 entities that are ready for Apple Home and voice assistants.
@@ -64,14 +67,32 @@ The unit's software needs Modbus register map 2.0 or newer; map 1.5 and firmware
 - Arctic variants (60/100/130)
 - ReFit 10
 
+<!-- ha-marketplace:exclude-start -->
+
 ## Installation
 
 > [!IMPORTANT]
 > Airfi needs Home Assistant 2026.11 or newer, which has the Marketplace built in (**Settings** > **Marketplace**).
 
-In the Marketplace, open this repository and select **Download**.
+In the Marketplace, open this repository and select **Download**, or open Airfi there straight from here:
 
-### Moving from version 1.x
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=janmilinds&repository=ha-airfi&category=integration)
+
+> [!NOTE]
+> On Home Assistant 2026.4 to 2026.10, the last release that works is [Airfi 1.0.0](https://github.com/janmilinds/ha-airfi/releases/tag/v1.0.0), but it is not recommended: version 2.0.0 moved the integration to a new domain, so a 1.x install has to be set up again later. Update Home Assistant first and install the current version instead.
+
+<details>
+<summary><strong>Manual installation</strong></summary>
+
+1. Download `airfi_home.zip` from the [latest release](https://github.com/janmilinds/ha-airfi/releases/latest).
+2. Extract it into `custom_components/airfi_home/` in your Home Assistant configuration directory.
+3. Restart Home Assistant.
+
+</details>
+
+<!-- ha-marketplace:exclude-end -->
+
+## Moving from version 1.x
 
 > [!CAUTION]
 > Version 2.0.0 changes the integration's domain from `airfi` to `airfi_home`, and the Marketplace cannot update it in
@@ -102,26 +123,6 @@ The move takes a few steps:
 Once the entity IDs are the same as before, history, automations and dashboards carry on. Areas, custom names and
 icons, labels and hidden entities are set again. The full steps are in
 [Getting Started](docs/user/GETTING_STARTED.md#moving-from-version-1x).
-
-<!-- ha-marketplace:exclude-start -->
-
-Or open Airfi in the Marketplace straight from here:
-
-[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=janmilinds&repository=ha-airfi&category=integration)
-
-> [!NOTE]
-> On Home Assistant 2026.4 to 2026.10, the last release that works is [Airfi 1.0.0](https://github.com/janmilinds/ha-airfi/releases/tag/v1.0.0), but it is not recommended: version 2.0.0 moved the integration to a new domain, so a 1.x install has to be set up again later. Update Home Assistant first and install the current version instead.
-
-<details>
-<summary><strong>Manual installation</strong></summary>
-
-1. Download `airfi_home.zip` from the [latest release](https://github.com/janmilinds/ha-airfi/releases/latest).
-2. Extract it into `custom_components/airfi_home/` in your Home Assistant configuration directory.
-3. Restart Home Assistant.
-
-</details>
-
-<!-- ha-marketplace:exclude-end -->
 
 ## Setup
 
@@ -344,8 +345,6 @@ This project is licensed under the MIT License. See [LICENSE](LICENSE).
 
 [commits-shield]: https://img.shields.io/github/commit-activity/y/janmilinds/ha-airfi.svg?style=for-the-badge
 [commits]: https://github.com/janmilinds/ha-airfi/commits/main
-[hacs]: https://github.com/hacs/default
-[hacsbadge]: https://img.shields.io/badge/HACS-Default-41BDF5.svg?style=for-the-badge
 [license-shield]: https://img.shields.io/github/license/janmilinds/ha-airfi.svg?style=for-the-badge
 [maintenance-shield]: https://img.shields.io/badge/maintainer-%40janmilinds-blue.svg?style=for-the-badge
 [releases-shield]: https://img.shields.io/github/release/janmilinds/ha-airfi.svg?style=for-the-badge
