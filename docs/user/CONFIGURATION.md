@@ -424,13 +424,13 @@ Until you reset the reminder, the notification comes again after each restart an
 | ------------ | ------ | ---------- | ------- | ------------------------------------------------------------------ |
 | **Firmware** | update | diagnostic | yes     | The unit's firmware version, and the newest one Airfi has released |
 
-The entity is on when Airfi has released a newer firmware than the one in the unit. Home Assistant cannot install it: the update is installed with a USB flash drive. Select the entity to see the steps, or follow the instructions on [Airfi's support page](https://airfi.fi/en/support/). The entity goes off once the unit reports its new version.
+The entity is on when Airfi has released a newer firmware than the one in the unit. Home Assistant cannot install it: the update is installed with a USB flash drive. Select the entity to see what the new firmware changes, as Airfi describes it (usually in English), and the installation steps, or follow the instructions on [Airfi's support page](https://airfi.fi/en/support/). The entity goes off once the unit reports its new version.
 
 **Where an available update shows:** on the device page, and on the updates page (**Settings** > **System** > **Updates**) under the updates that cannot be installed from Home Assistant. The front page of the settings and the number in the sidebar count only updates Home Assistant can install, so use a notification such as the one below if you do not want to miss one.
 
 **After you install an update:** once the unit responds again, the integration reloads by itself when the new software comes with a different register map, and adds the entities a newer one brings. There is nothing to restart.
 
-**What is sent where:** Home Assistant requests the number of the newest version from Airfi's server `cloud.airfi.fi` (HTTPS, port 16000) when the integration starts and once a day after that. The request contains nothing about you or your unit; as with any web request, the server sees your IP address and that the request comes from Home Assistant. Airfi has not documented this service, so it may change or stop working without notice.
+**What is sent where:** Home Assistant requests the list of released firmware versions, with Airfi's description of each, from Airfi's server `cloud.airfi.fi` (HTTPS, port 16000) when the integration starts and once a day after that. The request contains nothing about you or your unit: Home Assistant picks the newest version made for your model from the response. As with any web request, the server sees your IP address and that the request comes from Home Assistant. Airfi has not documented this service, so it may change or stop working without notice.
 
 **Turning the check off:** [disable the entity](#disabling-entities). Home Assistant then sends nothing to Airfi's server.
 

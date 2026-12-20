@@ -27,7 +27,7 @@ UPDATE_INTERVAL = timedelta(seconds=10)
 POLL_RETRY_SECONDS = 3
 
 # Firmware check: the only connection to anything but the unit. The certificate is for the name, not the IP address.
-FIRMWARE_INDEX_URL = "https://cloud.airfi.fi:16000/v1/firmwares/index"
+FIRMWARE_LIST_URL = "https://cloud.airfi.fi:16000/v1/firmwares"
 FIRMWARE_CHECK_INTERVAL = timedelta(days=1)
 FIRMWARE_CHECK_RETRY_SECONDS = 3600
 

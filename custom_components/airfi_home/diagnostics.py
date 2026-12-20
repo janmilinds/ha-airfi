@@ -135,7 +135,7 @@ async def async_get_config_entry_diagnostics(
     firmware_error = None if firmware_coordinator.last_update_success else firmware_coordinator.last_exception
     never_checked = firmware_coordinator.data is None and firmware_error is None
     firmware_check = {
-        "latest_version": firmware_coordinator.data,
+        "latest_version": firmware_coordinator.data.version if firmware_coordinator.data else None,
         "last_check_success": None if never_checked else firmware_coordinator.last_update_success,
         "last_exception": str(firmware_error.__cause__ or firmware_error) if firmware_error else None,
     }

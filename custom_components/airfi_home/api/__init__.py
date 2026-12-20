@@ -11,13 +11,13 @@ Exception hierarchy:
     ├── AirfiApiClientConnectionError (TCP unreachable / timeout)
     │   └── AirfiApiClientNoResponseError (connected, no response: e.g. a wrong Modbus ID)
     ├── AirfiApiClientModbusError (Modbus protocol failure)
-    └── AirfiFirmwareIndexError (the newest firmware version cannot be read from Airfi's server)
+    └── AirfiFirmwareListError (the newest firmware cannot be read from Airfi's server)
 
 Coordinator exception mapping:
     AirfiApiClientConnectionError → UpdateFailed; counts towards the unreachable repair issue
     AirfiApiClientModbusError     → UpdateFailed
     AirfiApiClientError           → UpdateFailed
-    AirfiFirmwareIndexError       → UpdateFailed of the firmware coordinator only; tried again in an hour
+    AirfiFirmwareListError        → UpdateFailed of the firmware coordinator only; tried again in an hour
 """
 
 from .client import (
@@ -27,7 +27,7 @@ from .client import (
     AirfiApiClientModbusError,
     AirfiApiClientNoResponseError,
 )
-from .firmware_index import AirfiFirmwareIndexError, async_get_latest_firmware
+from .firmware_list import AirfiFirmwareListError, AirfiFirmwareRelease, async_get_latest_firmware
 
 __all__ = [
     "AirfiApiClient",
@@ -35,6 +35,7 @@ __all__ = [
     "AirfiApiClientError",
     "AirfiApiClientModbusError",
     "AirfiApiClientNoResponseError",
-    "AirfiFirmwareIndexError",
+    "AirfiFirmwareListError",
+    "AirfiFirmwareRelease",
     "async_get_latest_firmware",
 ]

@@ -12,13 +12,13 @@ Readings and commands go to the unit over the local network. The daily firmware 
 
 - ❌ No other request leaves the local network without the developer's decision and a decision record.
 - ❌ The check sends nothing about the unit or its owner: no serial number, model, installed version or identifier of
-  the installation.
+  the installation. The unit's model and version are matched in the response.
 - ✅ Only the firmware update entity listens to `AirfiFirmwareCoordinator`, so disabling that entity stops every
   request. A second listener, or a first refresh in `async_setup_entry()`, would break that.
 - ✅ A failed check stays inside that coordinator: it never delays or fails setup, makes no other entity unavailable and
   raises no repair issue.
 
-Source: docs/development/decisions/20261214-firmware-check-on-by-default.md
+Source: docs/development/decisions/20261220-firmware-list-with-release-notes.md
 
 ## Modbus connection to the unit
 

@@ -429,6 +429,8 @@
     },
     "firmware_update": {
       "options": {
+        "changes_heading": "Airfin kuvaamat muutokset",
+        "install_heading": "Näin asennat päivityksen",
         "install_instructions": "Asenna laiteohjelmisto {version} USB-muistitikulla. Ladattava tiedosto ja täydelliset ohjeet ovat [Airfin tukisivulla]({support_url}).\n\n1. Lataa uusin ohjelmistopäivitys tukisivulta ja pura .zip-tiedosto.\n2. Kopioi tiedosto `airfi-sw.bin` USB-muistitikulle, jonka tiedostojärjestelmä on FAT16 tai FAT32. Älä muuta tiedoston nimeä.\n3. Avaa laitteen etupaneeli ja kytke laite pois päältä.\n4. Liitä muistitikku laitteen USB-porttiin ja käynnistä laite uudelleen.\n5. Tarkista, että vihreä valo vilkkuu muistitikun vieressä. Jos valo ei vilku, päivitys ei käynnistynyt: kokeile toista muistitikkua.\n6. Odota summerin ääntä. Irrota sitten muistitikku ja sulje etupaneeli."
       }
     }

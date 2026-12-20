@@ -12,7 +12,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant.typing import WebSocketGenerator
 
-from custom_components.airfi_home.api import AirfiApiClientConnectionError, AirfiFirmwareIndexError
+from custom_components.airfi_home.api import AirfiApiClientConnectionError, AirfiFirmwareListError, AirfiFirmwareRelease
 from custom_components.airfi_home.const import (
     DOMAIN,
     FIRMWARE_CHECK_INTERVAL,
@@ -82,7 +82,7 @@ async def test_state_compares_the_unit_with_the_newest_firmware(
     state: str,
 ) -> None:
     """The entity is on only when a newer firmware than the unit's has been released, and offers no install."""
-    latest_firmware.return_value = latest
+    latest_firmware.return_value = AirfiFirmwareRelease(latest)
 
     await _set_up(hass, config_entry)
 
@@ -114,7 +114,7 @@ async def test_two_digit_version_parts_do_not_leave_the_entity_on(
 ) -> None:
     """A two-digit part carries over in the unit's number, which below 1000 reads as a higher version, not a lower."""
     mock_api.get_data.return_value["firmware_version"] = version_string(register_value)
-    latest_firmware.return_value = latest
+    latest_firmware.return_value = AirfiFirmwareRelease(latest)
 
     await _set_up(hass, config_entry)
 
@@ -130,7 +130,7 @@ async def test_updating_the_unit_turns_the_entity_off(
     config_entry: MockConfigEntry,
 ) -> None:
     """The unit's own report of its new firmware is enough; no new check is needed."""
-    latest_firmware.return_value = "4.3.3"
+    latest_firmware.return_value = AirfiFirmwareRelease("4.3.3")
     await _set_up(hass, config_entry)
     assert _state(hass).state == STATE_ON
 
@@ -139,6 +139,22 @@ async def test_updating_the_unit_turns_the_entity_off(
 
     assert _state(hass).state == STATE_OFF
     latest_firmware.assert_awaited_once()
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(("model_name", "model_id"), [("Model 60 R", 2), (None, None)], ids=["known", "unknown"])
+async def test_check_matches_the_unit_model(
+    hass: HomeAssistant,
+    mock_api: SimpleNamespace,
+    latest_firmware: AsyncMock,
+    config_entry: MockConfigEntry,
+    model_id: int | None,
+) -> None:
+    """The model is matched in the response, so the unit gets the newest firmware made for it."""
+    await _set_up(hass, config_entry)
+
+    assert latest_firmware.await_args is not None
+    assert latest_firmware.await_args.args[1] == model_id
 
 
 @pytest.mark.integration
@@ -151,7 +167,7 @@ async def test_checks_once_a_day(
 ) -> None:
     """After the check at setup, the next one is a day later."""
     await _set_up(hass, config_entry)
-    latest_firmware.return_value = "4.3.3"
+    latest_firmware.return_value = AirfiFirmwareRelease("4.3.3")
 
     await _advance(hass, freezer, FIRMWARE_CHECK_INTERVAL - timedelta(minutes=1))
     latest_firmware.assert_awaited_once()
@@ -170,7 +186,7 @@ async def test_failed_first_check_is_unknown_and_retried_within_the_hour(
     config_entry: MockConfigEntry,
 ) -> None:
     """Without internet the unit's entities work, and the check does not wait a day to recover."""
-    latest_firmware.side_effect = AirfiFirmwareIndexError("unreachable")
+    latest_firmware.side_effect = AirfiFirmwareListError("unreachable")
     await _set_up(hass, config_entry)
 
     assert config_entry.state is ConfigEntryState.LOADED
@@ -195,10 +211,10 @@ async def test_failed_later_check_keeps_the_known_version(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """An available update stays available through a server outage, which is logged once."""
-    latest_firmware.return_value = "4.3.3"
+    latest_firmware.return_value = AirfiFirmwareRelease("4.3.3")
     await _set_up(hass, config_entry)
 
-    latest_firmware.side_effect = AirfiFirmwareIndexError("unreachable")
+    latest_firmware.side_effect = AirfiFirmwareListError("unreachable")
     await _advance(hass, freezer, FIRMWARE_CHECK_INTERVAL + timedelta(seconds=2))
     await _advance(hass, freezer, timedelta(seconds=FIRMWARE_CHECK_RETRY_SECONDS + 2))
 
@@ -298,7 +314,7 @@ async def test_update_entity_action_checks_now(
     """Checking for updates in Home Assistant's settings sends a new request at once."""
     assert await async_setup_component(hass, HOMEASSISTANT_DOMAIN, {})
     await _set_up(hass, config_entry)
-    latest_firmware.return_value = "4.3.3"
+    latest_firmware.return_value = AirfiFirmwareRelease("4.3.3")
 
     await hass.services.async_call(
         HOMEASSISTANT_DOMAIN, SERVICE_UPDATE_ENTITY, {ATTR_ENTITY_ID: ENTITY_ID}, blocking=True
@@ -339,7 +355,7 @@ async def test_available_update_says_how_to_install_it(
     wording: str,
 ) -> None:
     """The instructions come in Home Assistant's language, or English, with Airfi's page in the same language."""
-    latest_firmware.return_value = "4.3.3"
+    latest_firmware.return_value = AirfiFirmwareRelease("4.3.3")
     await _set_up(hass, config_entry)
     # Set afterwards: the entity ID is made from the entity's name in the language of the moment it is created.
     hass.config.language = language
@@ -368,3 +384,38 @@ async def test_no_instructions_without_an_update(
 def test_every_translation_links_to_its_own_support_page() -> None:
     """A language added to the translations needs its page here, or its instructions link to the English one."""
     assert set(SUPPORT_URLS) == {path.stem for path in TRANSLATIONS.glob("*.json")}
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("language", "changes_heading", "install_heading", "wording"),
+    [
+        ("en", "Changes described by Airfi", "How to install", "Install firmware 4.3.3"),
+        ("fi", "Airfin kuvaamat muutokset", "Näin asennat päivityksen", "Asenna laiteohjelmisto 4.3.3"),
+    ],
+)
+async def test_airfi_description_comes_before_the_instructions(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    mock_api: SimpleNamespace,
+    latest_firmware: AsyncMock,
+    config_entry: MockConfigEntry,
+    language: str,
+    changes_heading: str,
+    install_heading: str,
+    wording: str,
+) -> None:
+    """Airfi's own text, limited to what is newer than the unit's 3.1.0, stays English under a translated heading."""
+    latest_firmware.return_value = AirfiFirmwareRelease(
+        "4.3.3", "Version 4.3.3\n-Bugfixes\n-Communication improvements\n\nVersion 3.1.0\n-Older change"
+    )
+    await _set_up(hass, config_entry)
+    hass.config.language = language
+
+    notes = await _release_notes(hass, hass_ws_client)
+
+    assert notes is not None
+    assert notes.startswith(
+        f"### {changes_heading}\n\n**4.3.3**\n\n- Bugfixes\n- Communication improvements\n\n### {install_heading}\n\n{wording}"
+    )
+    assert "Older change" not in notes

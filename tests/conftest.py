@@ -11,7 +11,7 @@ from pymodbus.exceptions import ModbusIOException
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.airfi_home.api import AirfiApiClient
+from custom_components.airfi_home.api import AirfiApiClient, AirfiFirmwareRelease
 from custom_components.airfi_home.api.registers import (
     CARBON_DIOXIDE,
     CARBON_DIOXIDE_BOOST_LIMIT,
@@ -81,7 +81,7 @@ def latest_firmware() -> Generator[AsyncMock]:
     """Keep the firmware check off the network; the newest firmware is the one the patched unit runs."""
     with patch(
         "custom_components.airfi_home.coordinator.firmware.async_get_latest_firmware",
-        AsyncMock(return_value="3.1.0"),
+        AsyncMock(return_value=AirfiFirmwareRelease("3.1.0")),
     ) as get_latest_firmware:
         yield get_latest_firmware
 
