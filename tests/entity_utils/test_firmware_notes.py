@@ -38,6 +38,12 @@ def test_sections_newer_than_the_installed_firmware() -> None:
 
 
 @pytest.mark.unit
+def test_a_section_in_sentences_is_shown() -> None:
+    """Under a version line, plain text describes a change as well as a list does."""
+    assert release_notes("Version 4.4.0\nImproves boost mode.", "4.3.3") == "**4.4.0**\n\nImproves boost mode."
+
+
+@pytest.mark.unit
 def test_no_newer_section_gives_no_notes() -> None:
     """A description that stops at the installed version has nothing to say about the update."""
     assert release_notes("Version 4.3.3\n-Bugfixes", "4.3.3") is None
@@ -77,9 +83,11 @@ def test_text_before_the_first_section_is_left_out_with_a_known_version() -> Non
         ("-1. first", r"- 1\. first"),
         ("-+ plus", r"- \+ plus"),
         ("--double dash", "- double dash"),
+        ("- -nested", r"- \-nested"),
+        ("- ---", r"- \---"),
         ("  -   spaced  ", "- spaced"),
     ],
-    ids=["emphasis and link", "html and symbols", "number", "plus", "double dash", "spaces"],
+    ids=["emphasis and link", "html and symbols", "number", "plus", "double dash", "nested dash", "rule", "spaces"],
 )
 def test_airfi_text_is_shown_as_written(item: str, shown: str) -> None:
     """Characters Markdown would turn into formatting, links or a nested list are escaped."""
@@ -115,3 +123,29 @@ def test_a_section_longer_than_the_limit_is_cut_at_a_line() -> None:
     assert notes.endswith("\n\n…")
     assert notes.splitlines()[-3].startswith("- change ")
     assert len(notes.splitlines()[-3]) == len("- change 0000")
+
+
+@pytest.mark.unit
+def test_a_heading_may_end_in_a_colon() -> None:
+    """A colon after the version still starts a section, so its changes are not dropped with the older ones."""
+    assert release_notes("Version 5.0.0:\n-Fix\nVersion 4.9.0\n-Old", "4.9.0") == "**5.0.0**\n\n- Fix"
+
+
+@pytest.mark.unit
+def test_text_without_a_line_break_within_the_limit_is_cut_at_the_limit() -> None:
+    """A long paragraph with no line break to stop at still stays within the limit."""
+    notes = release_notes("Intro " + "word " * 1200 + "\n\tBugfix", "4.0.0")
+
+    assert notes is not None
+    assert len(notes) <= RELEASE_NOTES_MAX_LENGTH + 3
+    assert notes.endswith("\n\n…")
+
+
+@pytest.mark.unit
+def test_a_first_item_longer_than_the_limit_is_shown_in_part() -> None:
+    """The dialog never shows a version heading alone."""
+    notes = release_notes("Version 5.0.0\n-" + "x" * 5000, "4.0.0")
+
+    assert notes is not None
+    assert notes.startswith("**5.0.0**\n\n- xxx")
+    assert len(notes) <= RELEASE_NOTES_MAX_LENGTH + 3

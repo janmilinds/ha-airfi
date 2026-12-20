@@ -9,10 +9,10 @@ from awesomeversion import AwesomeVersion
 
 RELEASE_NOTES_MAX_LENGTH = 4000
 
-_HEADING_PATTERN = re.compile(r"version\s+(\d+\.\d+\.\d+)", re.ASCII | re.IGNORECASE)
+_HEADING_PATTERN = re.compile(r"version\s+(\d+\.\d+\.\d+):?", re.ASCII | re.IGNORECASE)
 _DASH_ITEM_PATTERN = re.compile(r"\s*-+(.*)")
 _MARKDOWN_PATTERN = re.compile(r"([\\`*_\[\]<>#|~])")
-_LIST_MARKER_PATTERN = re.compile(r"^(\d*)([.)+])")
+_LIST_MARKER_PATTERN = re.compile(r"^(\d*)([.)+-])")
 
 
 @dataclass(slots=True)
@@ -43,6 +43,11 @@ def _sections(description: str) -> list[_Section]:
     return [section for section in sections if section.version or section.lines]
 
 
+def _lists_changes(section: _Section) -> bool:
+    """Return whether the section describes a change: any text under a version, a list item in text without one."""
+    return bool(section.lines) if section.version else any(is_item for is_item, _ in section.lines)
+
+
 def _markdown(section: _Section) -> str:
     blocks = [f"**{section.version}**"] if section.version else []
     for is_item, lines in groupby(section.lines, key=itemgetter(0)):
@@ -54,26 +59,35 @@ def _markdown(section: _Section) -> str:
     return "\n\n".join(blocks)
 
 
+def _shortened(text: str) -> str:
+    """Return a section too long to show whole, up to its last line that fits, or cut at the limit when none does."""
+    end = text.rfind("\n", 0, RELEASE_NOTES_MAX_LENGTH)
+    kept = text[:end].rstrip() if end > 0 else ""
+    if not kept or (kept.startswith("**") and "\n" not in kept):
+        kept = text[:RELEASE_NOTES_MAX_LENGTH].rstrip()
+    return kept
+
+
 def release_notes(description: str, installed_version: str) -> str | None:
     """Return Airfi's description of what changed since the installed firmware, as Markdown.
 
     A description in sections ("Version 4.3.3" followed by "-Bugfixes" lines) keeps the sections newer than the
     installed version, compared as Home Assistant compares the update's versions; any other text is kept whole. The
     result stops before the section that would take it past RELEASE_NOTES_MAX_LENGTH, and is None when what is kept
-    lists no change.
+    describes no change.
     """
     sections = _sections(description)
     if any(section.version for section in sections):
         sections = [
             section for section in sections if section.version and AwesomeVersion(section.version) > installed_version
         ]
-    if not any(is_item for section in sections for is_item, _ in section.lines):
+    if not any(_lists_changes(section) for section in sections):
         return None
     notes = ""
     for section in sections:
         text = _markdown(section)
         candidate = f"{notes}\n\n{text}" if notes else text
         if len(candidate) > RELEASE_NOTES_MAX_LENGTH:
-            return f"{notes or text[: text.rfind('\n', 0, RELEASE_NOTES_MAX_LENGTH)]}\n\n…"
+            return f"{notes or _shortened(text)}\n\n…"
         notes = candidate
     return notes

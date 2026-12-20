@@ -40,9 +40,8 @@ def parse_firmware_list(body: str) -> AirfiFirmwareRelease:
     """
     try:
         entries = json_loads(body)
-    except ValueError as exception:
-        msg = "The response is not a firmware list"
-        raise AirfiFirmwareListError(msg) from exception
+    except ValueError:
+        entries = None
     if not isinstance(entries, list):
         msg = "The response is not a firmware list"
         raise AirfiFirmwareListError(msg)
