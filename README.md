@@ -227,7 +227,7 @@ The last two are enabled when the reminder is in use. See [Filter change reminde
 
 ### Number
 
-- Supply air temperature setting (configuration; target temperature, 13–25 °C)
+- Supply air temperature setting (configuration; target temperature, 10–26 °C, 13–26 °C on units with a water coil)
 
 ### Boost (register map 2.9 or newer)
 

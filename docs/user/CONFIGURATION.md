@@ -158,7 +158,7 @@ Replace `input_boolean.hazard_warning` with whatever tells you about the warning
 
 | Entity                             | Type   | Range    | Description                   |
 | ---------------------------------- | ------ | -------- | ----------------------------- |
-| **Supply air temperature setting** | number | 13–25 °C | Target supply air temperature |
+| **Supply air temperature setting** | number | 10–26 °C | Target supply air temperature |
 
 The supply air temperature setting is the temperature the unit heats the supply air to, the air it brings into the rooms. It is a setting rather than an everyday control, so Home Assistant shows it under **Configuration** on the device page and leaves it out of the dashboard it creates on its own.
 
@@ -168,7 +168,7 @@ The unit keeps three temperature settings, and changing one of them on the unit 
 - **Away temperature**: the target while away mode is on, set on the unit's control panel. Factory setting 17 °C.
 - **Supply air minimum**: the lowest temperature the supply air may cool to through the heat recovery bypass, set on the unit's control panel. Factory setting 14 °C. In warm weather the bypass lets outdoor air pass the heat recovery cell to cool the home; when the supply air falls below the minimum, the unit turns the bypass back towards heat recovery. Boosted cooling also runs only while the supply air is warmer than the minimum. The heater does not use the minimum.
 
-While the bypass cools, the supply air therefore stays at about the minimum even when the target is lower. So that a lower supply air temperature setting takes effect, Home Assistant also sets the supply air minimum to the same value whenever you change the setting (register map 2.1 or newer). The away temperature does not change the minimum, so an away temperature lower than the supply air temperature setting is not reached while the bypass cools.
+While the bypass cools, the supply air therefore stays at about the minimum even when the target is lower. So that a lower supply air temperature setting takes effect, Home Assistant also sets the supply air minimum to the same value whenever you change the setting (register map 2.1 or newer). The minimum goes no higher than 25 °C, so a setting of 26 °C sets it to 25 °C. For the same reason the setting starts at 10 °C, the lowest minimum, although the unit would accept 5 °C. On a unit with a water coil, the setting starts at 13 °C, the lowest the unit accepts there. The away temperature does not change the minimum, so an away temperature lower than the supply air temperature setting is not reached while the bypass cools.
 
 ### Boost
 

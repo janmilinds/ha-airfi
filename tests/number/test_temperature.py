@@ -31,12 +31,13 @@ def _build_coordinator(
     holding_registers: list[int],
     *,
     has_minimum_temperature: bool = False,
+    model_name: str = "60 L",
 ) -> MagicMock:
     """Build a coordinator mock with holding register data."""
     config_entry = MagicMock()
     config_entry.entry_id = "entry-1"
     config_entry.domain = DOMAIN
-    config_entry.data = {"host": "192.168.1.10", "name": "Airfi Unit"}
+    config_entry.data = {"host": "192.168.1.10", "name": "Airfi Unit", "model_name": model_name}
 
     feature_manager = MagicMock()
     feature_manager.has_feature = MagicMock(
@@ -141,9 +142,45 @@ async def test_set_value_triggers_refresh() -> None:
 
 @pytest.mark.unit
 def test_entity_description_constraints() -> None:
-    """Test that the entity description has correct min/max/step/mode."""
+    """The setting runs from the supply air minimum's floor to the unit's ceiling, in whole degrees."""
     desc = ENTITY_DESCRIPTIONS[0]
     assert desc.key == "supply_air_temperature_setting"
-    assert desc.native_min_value == 13.0
-    assert desc.native_max_value == 25.0
+    assert desc.native_min_value == 10.0
+    assert desc.native_max_value == 26.0
     assert desc.native_step == 1.0
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("model_name", "expected"),
+    [
+        pytest.param("60 L", 10.0, id="without-water-coil"),
+        pytest.param("250 L Water", 13.0, id="with-water-coil"),
+    ],
+)
+def test_lowest_setting_follows_the_model(model_name: str, expected: float) -> None:
+    """A unit with a water coil accepts no setting below 13 °C."""
+    coordinator = _build_coordinator([0, 0, 0, 0, 200], model_name=model_name)
+    entity = AirfiTemperatureNumber(coordinator, ENTITY_DESCRIPTIONS[0])
+
+    assert entity.native_min_value == expected
+    assert entity.native_max_value == 26.0
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        pytest.param(10.0, [(5, 100), (50, 10)], id="lowest"),
+        pytest.param(25.0, [(5, 250), (50, 25)], id="highest-minimum"),
+        pytest.param(26.0, [(5, 260), (50, 25)], id="above-the-minimum-range"),
+    ],
+)
+async def test_minimum_stays_within_its_range(value: float, expected: list[tuple[int, int]]) -> None:
+    """The supply air minimum follows the setting but never leaves 10-25 °C, so 26 °C writes 25."""
+    coordinator = _build_coordinator([0, 0, 0, 0, 200], has_minimum_temperature=True)
+    entity = AirfiTemperatureNumber(coordinator, ENTITY_DESCRIPTIONS[0])
+
+    await entity.async_set_native_value(value)
+
+    assert _writes(coordinator) == expected
