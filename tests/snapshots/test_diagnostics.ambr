@@ -357,8 +357,8 @@
             'platform': 'airfi_home',
           }),
           dict({
-            'disabled': True,
-            'disabled_by': 'integration',
+            'disabled': False,
+            'disabled_by': None,
             'entity_id': 'switch.airfi_model_60_l_boosted_cooling',
             'original_name': 'Boosted cooling',
             'platform': 'airfi_home',

@@ -217,13 +217,6 @@ def test_is_on_returns_none_when_register_missing() -> None:
 
 
 @pytest.mark.unit
-def test_special_functions_disabled_by_default() -> None:
-    """The sauna, fireplace and boosted cooling switches start disabled; the CO2 boost follows the reading instead."""
-    for key in ("fireplace_function", "sauna_function", "boosted_cooling"):
-        assert _description_for(key).entity_registry_enabled_default is False, f"{key} should be disabled by default"
-
-
-@pytest.mark.unit
 async def test_optimistic_state_set_and_cleared() -> None:
     """Test optimistic state is applied after write and cleared on coordinator update."""
     entity = _build_switch("boosted_cooling", _registers_with(51, 0))
@@ -277,6 +270,37 @@ async def test_unit_gets_the_switches_its_register_map_has(
     }
 
     assert switches == expected
+
+
+@pytest.mark.integration
+async def test_boosted_cooling_is_an_enabled_setting_and_the_special_functions_start_disabled(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    mock_api: SimpleNamespace,
+    config_entry: MockConfigEntry,
+) -> None:
+    """Boosted cooling is a setting enabled like the temperature settings; sauna and fireplace stay disabled controls."""
+    lookup_registers = [100, 310, 250]
+    mock_api.get_lookup_registers.return_value = lookup_registers
+    data = mock_api.get_data.return_value
+    data["modbus_register_version"] = "2.5.0"
+    data["input_registers"] = [*lookup_registers, *[0] * 37]
+    data["holding_registers"] = [0] * 58
+    config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    switches = {
+        entry.translation_key: (entry.entity_category, entry.disabled_by)
+        for entry in er.async_entries_for_config_entry(entity_registry, config_entry.entry_id)
+        if entry.domain == SWITCH_DOMAIN
+    }
+
+    assert switches == {
+        "boosted_cooling": (EntityCategory.CONFIG, None),
+        "fireplace_function": (None, er.RegistryEntryDisabler.INTEGRATION),
+        "sauna_function": (None, er.RegistryEntryDisabler.INTEGRATION),
+    }
 
 
 @pytest.mark.integration

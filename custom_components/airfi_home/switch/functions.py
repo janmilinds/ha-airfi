@@ -41,7 +41,7 @@ ENTITY_DESCRIPTIONS: tuple[AirfiSwitchEntityDescription, ...] = (
         key="boosted_cooling",
         translation_key="boosted_cooling",
         register=BOOSTED_COOLING,
-        entity_registry_enabled_default=False,
+        entity_category=EntityCategory.CONFIG,
     ),
     AirfiSwitchEntityDescription(
         key="carbon_dioxide_boost",

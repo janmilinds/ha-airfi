@@ -407,7 +407,7 @@
         "name": "Bastufunktion"
       },
       "boosted_cooling": {
-        "name": "Förbättrad kylning"
+        "name": "Forcerad kylning"
       },
       "carbon_dioxide_boost": {
         "name": "Koldioxidforcering"
