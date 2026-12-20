@@ -430,7 +430,7 @@ The entity is on when Airfi has released a newer firmware than the one in the un
 
 **After you install an update:** once the unit responds again, the integration reloads by itself when the new software comes with a different register map, and adds the entities a newer one brings. There is nothing to restart.
 
-**What is sent where:** Home Assistant requests the list of released firmware versions, with Airfi's description of each, from Airfi's server `cloud.airfi.fi` (HTTPS, port 16000) when the integration starts and once a day after that. The request contains nothing about you or your unit; as with any web request, the server sees your IP address and that the request comes from Home Assistant. Airfi has not documented this service, so it may change or stop working without notice.
+**What is sent where:** Home Assistant requests the list of released firmware versions, with Airfi's description of each, from Airfi's server `cloud.airfi.fi` (HTTPS, port 16000) when the integration starts and once a day after that. The request contains nothing about you or your unit: Home Assistant picks the newest version made for your model from the response. As with any web request, the server sees your IP address and that the request comes from Home Assistant. Airfi has not documented this service, so it may change or stop working without notice.
 
 **Turning the check off:** [disable the entity](#disabling-entities). Home Assistant then sends nothing to Airfi's server.
 

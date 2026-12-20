@@ -20,7 +20,7 @@ def _entry(version: int, description: str = "", **fields: Any) -> dict[str, Any]
         "version": version,
         "description": description,
         "date": "2026-11-18 15:51",
-        "compatible": [0, 1],
+        "compatible": list(range(47)),
         "type": "stable",
     } | fields
 
@@ -69,6 +69,34 @@ def test_parse_skips_what_is_not_a_stable_release(entry: object) -> None:
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize(
+    ("compatible", "version"),
+    [([1, 2], "5.0.0"), ([3, 4], "4.3.3"), ([], "5.0.0"), (None, "5.0.0")],
+    ids=["lists the model", "lists other models", "empty list", "no list"],
+)
+def test_parse_takes_the_newest_firmware_for_the_model(compatible: list[int] | None, version: str) -> None:
+    """A firmware whose list of models leaves the unit's out is not offered to it; an empty or missing list fits all."""
+    entries = [*LIST, _entry(0x050000) | {"compatible": compatible}]
+
+    assert parse_firmware_list(json.dumps(entries), model_id=2).version == version
+
+
+@pytest.mark.unit
+def test_parse_without_a_model_takes_the_newest_for_any() -> None:
+    """A unit whose model is not known is offered the newest firmware, as the unit's own check does."""
+    entries = [*LIST, _entry(0x050000, compatible=[3, 4])]
+
+    assert parse_firmware_list(json.dumps(entries)).version == "5.0.0"
+
+
+@pytest.mark.unit
+def test_parse_rejects_a_list_with_nothing_for_the_model() -> None:
+    """No firmware for the model is an error, not another model's version."""
+    with pytest.raises(AirfiFirmwareListError):
+        parse_firmware_list(json.dumps([_entry(262915, compatible=[3, 4])]), model_id=1)
+
+
+@pytest.mark.unit
 @pytest.mark.parametrize("description", [None, 5], ids=["null", "number"])
 def test_parse_reads_a_missing_description_as_empty(description: object) -> None:
     """The version is still worth showing without Airfi's text."""
@@ -94,7 +122,7 @@ async def test_get_latest_firmware(hass: HomeAssistant, aioclient_mock: AiohttpC
     """The request is a plain GET that carries nothing about the unit."""
     aioclient_mock.get(FIRMWARE_LIST_URL, text=json.dumps(LIST))
 
-    release = await async_get_latest_firmware(async_get_clientsession(hass))
+    release = await async_get_latest_firmware(async_get_clientsession(hass), 1)
 
     assert release.version == "4.3.3"
     [(method, url, data, headers)] = aioclient_mock.mock_calls
@@ -110,7 +138,7 @@ async def test_get_latest_firmware_http_error(
     aioclient_mock.get(FIRMWARE_LIST_URL, status=status)
 
     with pytest.raises(AirfiFirmwareListError):
-        await async_get_latest_firmware(async_get_clientsession(hass))
+        await async_get_latest_firmware(async_get_clientsession(hass), None)
 
 
 @pytest.mark.unit
@@ -122,4 +150,4 @@ async def test_get_latest_firmware_unreachable(
     aioclient_mock.get(FIRMWARE_LIST_URL, exc=error)
 
     with pytest.raises(AirfiFirmwareListError):
-        await async_get_latest_firmware(async_get_clientsession(hass))
+        await async_get_latest_firmware(async_get_clientsession(hass), None)

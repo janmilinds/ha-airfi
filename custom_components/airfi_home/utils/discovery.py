@@ -34,6 +34,14 @@ def get_model_name(model_id: int) -> str | None:
     return f"Model {AIRFI_MODELS[index].replace('{}', 'R' if right_handed else 'L')}"
 
 
+def get_model_id(model_name: str | None) -> int | None:
+    """Return the model ID a model name was made from, or None for a name not in the table."""
+    return next(
+        (model_id for model_id in range(1, len(AIRFI_MODELS) * 2 + 1) if get_model_name(model_id) == model_name),
+        None,
+    )
+
+
 def unit_title(model_name: str | None) -> str:
     """Return the name a unit gets unless the user gives one: Airfi and its model, when known."""
     return f"Airfi {model_name}" if model_name else "Airfi"

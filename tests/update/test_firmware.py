@@ -142,6 +142,22 @@ async def test_updating_the_unit_turns_the_entity_off(
 
 
 @pytest.mark.integration
+@pytest.mark.parametrize(("model_name", "model_id"), [("Model 60 R", 2), (None, None)], ids=["known", "unknown"])
+async def test_check_matches_the_unit_model(
+    hass: HomeAssistant,
+    mock_api: SimpleNamespace,
+    latest_firmware: AsyncMock,
+    config_entry: MockConfigEntry,
+    model_id: int | None,
+) -> None:
+    """The model is matched in the response, so the unit gets the newest firmware made for it."""
+    await _set_up(hass, config_entry)
+
+    assert latest_firmware.await_args is not None
+    assert latest_firmware.await_args.args[1] == model_id
+
+
+@pytest.mark.integration
 async def test_checks_once_a_day(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,

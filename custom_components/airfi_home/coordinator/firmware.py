@@ -3,7 +3,14 @@
 from typing import TYPE_CHECKING
 
 from custom_components.airfi_home.api import AirfiFirmwareListError, AirfiFirmwareRelease, async_get_latest_firmware
-from custom_components.airfi_home.const import DOMAIN, FIRMWARE_CHECK_INTERVAL, FIRMWARE_CHECK_RETRY_SECONDS, LOGGER
+from custom_components.airfi_home.const import (
+    CONF_MODEL_NAME,
+    DOMAIN,
+    FIRMWARE_CHECK_INTERVAL,
+    FIRMWARE_CHECK_RETRY_SECONDS,
+    LOGGER,
+)
+from custom_components.airfi_home.utils.discovery import get_model_id
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 if TYPE_CHECKING:
@@ -37,7 +44,9 @@ class AirfiFirmwareCoordinator(DataUpdateCoordinator[AirfiFirmwareRelease | None
     async def _async_update_data(self) -> AirfiFirmwareRelease:
         """Fetch the newest firmware and Airfi's description of it."""
         try:
-            return await async_get_latest_firmware(self._session)
+            return await async_get_latest_firmware(
+                self._session, get_model_id(self.config_entry.data.get(CONF_MODEL_NAME))
+            )
         except AirfiFirmwareListError as exception:
             raise UpdateFailed(
                 translation_domain=DOMAIN,

@@ -23,6 +23,7 @@ from custom_components.airfi_home.utils.discovery import (
     AirfiDiscoveryService,
     announced_device_at,
     create_discovery_socket,
+    get_model_id,
     get_model_name,
     parse_announcement,
 )
@@ -63,6 +64,20 @@ def test_get_model_name_valid(model_id: int, expected: str) -> None:
 def test_get_model_name_is_none_for_a_model_not_in_the_table(model_id: int) -> None:
     """A model ID the table lacks has no name, rather than an English placeholder."""
     assert get_model_name(model_id) is None
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("model_id", range(1, 47))
+def test_get_model_id_reverses_the_name(model_id: int) -> None:
+    """Every name the table gives leads back to its own model ID."""
+    assert get_model_id(get_model_name(model_id)) == model_id
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("model_name", [None, "", "Model 60", "Airfi"])
+def test_get_model_id_is_none_for_another_name(model_name: str | None) -> None:
+    """An entry without a model, or with a name the table does not give, has no model ID."""
+    assert get_model_id(model_name) is None
 
 
 # ---------------------------------------------------------------------------
