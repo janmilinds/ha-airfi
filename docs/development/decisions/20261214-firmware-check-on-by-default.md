@@ -1,7 +1,7 @@
 ---
 id: 20261214-firmware-check-on-by-default
-status: accepted
-rule: .agents/instructions/airfi.network.instructions.md
+status: superseded
+superseded-by: 20261220-firmware-list-with-release-notes
 ---
 
 # Check Airfi's server for new firmware, on by default

@@ -158,7 +158,7 @@ and distributes updates to all entities. It is organized as a package with separ
 
 `AirfiFirmwareCoordinator` is separate so that a failed check of Airfi's server touches none of the unit's entities. It
 is the integration's only connection beyond the unit, and runs only while the firmware update entity is enabled:
-[decision record 20261214](decisions/20261214-firmware-check-on-by-default.md).
+[decision record 20261220](decisions/20261220-firmware-list-with-release-notes.md).
 
 ### API Client
 
