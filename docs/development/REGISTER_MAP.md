@@ -185,7 +185,7 @@ and readings from a unit.
 
 [^reported]: Software 3.0.0, 3.0.2 and 3.2.0 report the previous map version, 2.4.5, 2.5 and 2.6. Software 3.0.2 and 3.2.0 still have the registers of the map in this row.
 
-[^no-sensor]: About −60 to −63 °C (64906–64936) when no sensor is fitted; `3x00009` reads 0 instead on some software. Below −55 °C the unit treats a temperature input as missing or broken (E6), and so does the integration.
+[^no-sensor]: About −60 to −63 °C (64906–64936) when no sensor is fitted; `3x00009` reads 0 instead on some software. Below −55 °C the unit treats a temperature input as missing or broken (E6), and the integration shows T2 and T6 as unknown.
 
 [^fan-percent]: The control percentage the unit commands, equal to the fan's speed setting (`4x00035`–`44`), raised by a running boost; 0 at speed 0. Filled from map 2.4 on; reads 0 on 2.1.
 

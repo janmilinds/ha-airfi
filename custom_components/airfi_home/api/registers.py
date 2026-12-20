@@ -101,7 +101,7 @@ TEMPERATURE_SENSOR_MISSING_BELOW = -55.0
 
 
 def unless_no_sensor(raw: int) -> float | None:
-    """Return a temperature in tenths, or None below the unit's missing-sensor limit, as an input with no sensor reads."""
+    """Return a temperature register as signed_tenths does, or None below the unit's limit for a missing sensor."""
     value = signed_tenths(raw)
     return None if value < TEMPERATURE_SENSOR_MISSING_BELOW else value
 
