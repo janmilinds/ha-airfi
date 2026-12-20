@@ -87,6 +87,8 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         self._next_poll_moved: bool = False
         self._reload_scheduled: bool = False
         self._ventilation = VentilationMonitor()
+        self.writes_completed: int = 0
+        """How many writes have succeeded, so a poll's data tells whether it read the unit after a given write."""
         fault_issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self._ventilation_fault_issue_id)
         cause = fault_issue.data.get(ISSUE_DATA_CAUSE) if fault_issue is not None and fault_issue.data else None
         if isinstance(cause, str):
@@ -182,6 +184,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
                 the next poll forward.
         """
         retry_after: int | None = None
+        writes_before = self.writes_completed
         try:
             raw_data = await self.config_entry.runtime_data.client.async_get_data()
             self._async_on_connection_restored()
@@ -207,7 +210,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
                 retry_after=retry_after,
             ) from exception
         else:
-            return payload
+            return replace(payload, writes_before=writes_before)
 
     def _async_on_connection_lost(self) -> None:
         """Start the outage timer, and raise the repairs issue once the outage has lasted long enough."""
@@ -432,3 +435,4 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
                 translation_domain=DOMAIN,
                 translation_key="write_failed",
             ) from exception
+        self.writes_completed += 1

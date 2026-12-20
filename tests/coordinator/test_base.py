@@ -182,6 +182,13 @@ async def test_rejected_write_logs_the_register(
     ("domain", "service", "service_data", "error", "translation_key"),
     [
         (FAN_DOMAIN, SERVICE_TURN_ON, {}, AirfiApiClientModbusError("illegal data value"), "write_failed"),
+        (
+            FAN_DOMAIN,
+            SERVICE_SET_PERCENTAGE,
+            {ATTR_PERCENTAGE: 100},
+            AirfiApiClientConnectionError("lost"),
+            "write_failed_unreachable",
+        ),
         (SWITCH_DOMAIN, SERVICE_TURN_ON, {}, AirfiApiClientConnectionError("timeout"), "write_failed_unreachable"),
         (NUMBER_DOMAIN, SERVICE_SET_VALUE, {ATTR_VALUE: 20.0}, AirfiApiClientModbusError("illegal"), "write_failed"),
     ],
@@ -197,7 +204,7 @@ async def test_failed_write_reaches_service_caller_and_keeps_state(
     error: AirfiApiClientError,
     translation_key: str,
 ) -> None:
-    """Test that a write the unit does not take reaches a service caller as a translated error."""
+    """Test that a write the unit does not take reaches a service caller as a translated error, and the state returns."""
     entity_id = next(
         entry.entity_id
         for entry in er.async_entries_for_config_entry(entity_registry, init_integration.entry_id)
@@ -210,7 +217,10 @@ async def test_failed_write_reaches_service_caller_and_keeps_state(
         await hass.services.async_call(domain, service, {ATTR_ENTITY_ID: entity_id, **service_data}, blocking=True)
 
     assert exc_info.value.translation_key == translation_key
-    assert hass.states.get(entity_id) == state_before
+    state_after = hass.states.get(entity_id)
+    assert state_before is not None
+    assert state_after is not None
+    assert (state_after.state, state_after.attributes) == (state_before.state, state_before.attributes)
 
 
 @pytest.mark.integration
@@ -249,12 +259,17 @@ async def test_write_that_reached_the_unit_is_confirmed_at_once(
     write_results: list[Exception | None],
     outcome: contextlib.AbstractContextManager[object],
 ) -> None:
-    """Test that the unit is read again right after a command, even when only its first register was written."""
+    """Test that the unit is read again right after a command, even when only its first register was written.
+
+    The unit is in away mode, so a fan command writes both away mode and the speed.
+    """
     entity_id = next(
         entry.entity_id
         for entry in er.async_entries_for_config_entry(entity_registry, init_integration.entry_id)
         if entry.domain == domain
     )
+    mock_api.get_data.return_value["holding_registers"][AWAY_MODE.address - 1] = 1
+    await init_integration.runtime_data.coordinator.async_refresh()
     mock_api.write_holding_register.side_effect = write_results
     polls_before = mock_api.get_data.await_count
 

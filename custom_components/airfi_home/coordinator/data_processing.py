@@ -19,6 +19,8 @@ class AirfiDeviceData:
     input_registers: list[int]
     ventilation_running: bool = True
     """Whether both fans turn, which takes more than one poll to tell; the coordinator fills it in."""
+    writes_before: int = 0
+    """How many writes the coordinator had completed when this poll started; the coordinator fills it in."""
 
     @property
     def forced_stop(self) -> bool:
