@@ -31,7 +31,7 @@ function deviceEntities(hass: HomeAssistant, device: string, domains: string[]):
   return Object.values(hass.entities).flatMap((entry) =>
     entry?.device_id === device && entry.platform === DOMAIN && domains.includes(entityDomain(entry.entity_id))
       ? [entry.entity_id]
-      : [],
+      : []
   );
 }
 
@@ -98,7 +98,7 @@ function counterpart(hass: HomeAssistant, entityId: string, device: string): str
       other?.device_id === device &&
       other.platform === DOMAIN &&
       other.translation_key === entry.translation_key &&
-      entityDomain(other.entity_id) === domain,
+      entityDomain(other.entity_id) === domain
   )?.entity_id;
 }
 

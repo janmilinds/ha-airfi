@@ -28,7 +28,7 @@ export const NOTICE_ENTITY_KEYS: readonly string[] = NOTICES.map(({ entity }) =>
  */
 export function activeNotices(
   states: Record<string, HassEntity | undefined>,
-  entityIds: ReadonlyMap<string, string>,
+  entityIds: ReadonlyMap<string, string>
 ): Notice[] {
   const active = NOTICES.flatMap((notice) => {
     const entityId = entityIds.get(notice.entity.join("."));

@@ -21,6 +21,9 @@ npm run check                            # tsc, no auto-fix
 npm run build                            # rewrites the built file
 ```
 
+`script/lint` formats the card's TypeScript and JSON with Prettier and `script/lint-check` checks them;
+`script/type-check` runs `npm run check` after mypy. The hooks in `script/hooks/` do both.
+
 A rebuilt card reaches the browser once Home Assistant restarts: its URL carries a hash of the built file, read at
 startup, and browsers keep each URL for a month.
 

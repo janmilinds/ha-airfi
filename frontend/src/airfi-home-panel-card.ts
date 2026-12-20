@@ -325,9 +325,11 @@ class AirfiPanelCard extends LitElement {
 
   /** The fan's state in Home Assistant's words, with the badge its tile card puts on an unavailable entity. */
   private _noState(fan: HassEntity): TemplateResult {
-    return html`${fan.state === "unavailable"
-      ? html`<span class="unavailable"><ha-icon .icon=${"mdi:exclamation-thick"}></ha-icon></span>`
-      : nothing}${this.hass?.formatEntityState(fan)}`;
+    return html`${
+      fan.state === "unavailable"
+        ? html`<span class="unavailable"><ha-icon .icon=${"mdi:exclamation-thick"}></ha-icon></span>`
+        : nothing
+    }${this.hass?.formatEntityState(fan)}`;
   }
 
   private _status(faultCode: string | undefined): TemplateResult | string {
@@ -349,7 +351,7 @@ class AirfiPanelCard extends LitElement {
     action: () => void,
     icon: string | TemplateResult,
     label: string,
-    options: { cls?: string; on?: boolean; pressed?: boolean; disabled?: boolean; value?: string; spoken?: string } = {},
+    options: { cls?: string; on?: boolean; pressed?: boolean; disabled?: boolean; value?: string; spoken?: string } = {}
   ): TemplateResult {
     return html`<button
       type="button"
@@ -375,7 +377,7 @@ class AirfiPanelCard extends LitElement {
     label: (value: T) => string,
     content: (value: T) => TemplateResult | string,
     pick: (value: T) => void,
-    disabled: boolean,
+    disabled: boolean
   ): TemplateResult {
     return html`<div class="vseg" role="group" aria-label=${groupLabel}>
       ${values.map(
@@ -389,7 +391,7 @@ class AirfiPanelCard extends LitElement {
             @click=${() => pick(value)}
           >
             <span class="pip">${content(value)}</span>
-          </button>`,
+          </button>`
       )}
     </div>`;
   }
@@ -464,11 +466,13 @@ class AirfiPanelCard extends LitElement {
     const t = this._t;
     return html`<section id="sheet" class="sheet" aria-labelledby="sheet-title">
       <h2 id="sheet-title">${t.noticesTitle}</h2>
-      ${notices.length
-        ? html`<ul class="list">
-            ${notices.map((notice) => this._noticeRow(notice))}
-          </ul>`
-        : html`<p class="empty"><ha-icon .icon=${"mdi:check-circle-outline"}></ha-icon>${t.noNotices}</p>`}
+      ${
+        notices.length
+          ? html`<ul class="list">
+              ${notices.map((notice) => this._noticeRow(notice))}
+            </ul>`
+          : html`<p class="empty"><ha-icon .icon=${"mdi:check-circle-outline"}></ha-icon>${t.noNotices}</p>`
+      }
     </section>`;
   }
 
@@ -483,11 +487,7 @@ class AirfiPanelCard extends LitElement {
     if (!entityId || !hass) return nothing;
     const stateObj = hass.states[entityId];
     const name = this._config?.[`${slot}_name`];
-    const label = stateObj
-      ? entityLabel(hass, stateObj, name)
-      : typeof name === "string" && name
-        ? name
-        : entityId;
+    const label = stateObj ? entityLabel(hass, stateObj, name) : typeof name === "string" && name ? name : entityId;
     const icon = html`<ha-state-icon .hass=${hass} .stateObj=${stateObj}></ha-state-icon>`;
     const [domain] = entityId.split(".");
     if (domain === "sensor") {
@@ -528,21 +528,27 @@ class AirfiPanelCard extends LitElement {
     const readouts = this._readouts;
     const alert = !this._fanWithoutState && (this._stopped || faultCode);
     return html`<div class="center">
-      ${this._config?.show_name !== false
-        ? html`<span class="name">${this._config?.name || this._deviceName}</span>`
-        : nothing}
-      ${this._config?.show_status !== false
-        ? html`<span class="status ${alert ? "alert" : ""}">${this._status(faultCode)}</span>`
-        : nothing}
-      ${readouts.length
-        ? html`<dl class="readouts">
-            ${readouts.map(
-              ([readout, stateObj]) =>
-                html`<dt>${hass && entityLabel(hass, stateObj, readout.name)}</dt>
-                  <dd>${hass?.formatEntityState(stateObj)}</dd>`,
-            )}
-          </dl>`
-        : nothing}
+      ${
+        this._config?.show_name !== false
+          ? html`<span class="name">${this._config?.name || this._deviceName}</span>`
+          : nothing
+      }
+      ${
+        this._config?.show_status !== false
+          ? html`<span class="status ${alert ? "alert" : ""}">${this._status(faultCode)}</span>`
+          : nothing
+      }
+      ${
+        readouts.length
+          ? html`<dl class="readouts">
+              ${readouts.map(
+                ([readout, stateObj]) =>
+                  html`<dt>${hass && entityLabel(hass, stateObj, readout.name)}</dt>
+                    <dd>${hass?.formatEntityState(stateObj)}</dd>`
+              )}
+            </dl>`
+          : nothing
+      }
     </div>`;
   }
 
@@ -596,15 +602,7 @@ class AirfiPanelCard extends LitElement {
           </div>
 
           <div class="column start">
-            ${this._segment(
-              speeds,
-              speed,
-              t.speedGroup,
-              t.speed,
-              String,
-              (n) => this._setSpeed(n),
-              !fan || this._held,
-            )}
+            ${this._segment(speeds, speed, t.speedGroup, t.speed, String, (n) => this._setSpeed(n), !fan || this._held)}
           </div>
           ${middle ? this._center(this._faultCode(notices)) : nothing}
           <div class="column end ${boostSupported ? "" : "dim"}">
@@ -615,7 +613,7 @@ class AirfiPanelCard extends LitElement {
               (m) => t.boostMinutes(Number(m)),
               (m) => html`${m}<small>min</small>`,
               (m) => this._setBoost(boostOption === m ? BOOST_OFF : m),
-              !boostSupported || this._stopped,
+              !boostSupported || this._stopped
             )}
           </div>
 
@@ -634,8 +632,7 @@ class AirfiPanelCard extends LitElement {
           </div>
           ${note ? html`<div class="note"><span>${note}</span></div>` : nothing}
         </div>
-        ${this._menuKey(notices)}
-        ${this._sheet(notices)}
+        ${this._menuKey(notices)} ${this._sheet(notices)}
       </div>
     </ha-card>`;
   }

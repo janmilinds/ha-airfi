@@ -27,7 +27,12 @@
   { "entity": ["binary_sensor", "error_e7"], "code": "E7", "level": "fault" },
   { "entity": ["binary_sensor", "error_e8"], "code": "E8", "level": "fault" },
   { "entity": ["binary_sensor", "error_e10"], "code": "E10", "level": "fault" },
-  { "entity": ["binary_sensor", "error_e1"], "code": "E1", "level": "fault", "causes": ["fire_risk_alarm", "emergency_stop"] },
+  {
+    "entity": ["binary_sensor", "error_e1"],
+    "code": "E1",
+    "level": "fault",
+    "causes": ["fire_risk_alarm", "emergency_stop"]
+  },
   { "entity": ["binary_sensor", "error_e0"], "code": "E0", "level": "fault", "causes": ["fire_risk_alarm"] },
   { "entity": ["binary_sensor", "filter_change_due"], "level": "maintenance" },
   { "entity": ["update", "firmware"], "text": "updateAvailable", "level": "update" }
