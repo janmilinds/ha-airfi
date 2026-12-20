@@ -1,6 +1,6 @@
 ---
 name: "Airfi Entities"
-description: "Which entities may stop the ventilation, how readings and settings are named apart, and the filter reminder's entities"
+description: "Which entities may stop the ventilation, which are controls and which settings, how readings and settings are named apart, and the filter reminder's entities"
 applyTo: "custom_components/airfi_home/fan/**, custom_components/airfi_home/number/**, custom_components/airfi_home/select/**, custom_components/airfi_home/switch/**, custom_components/airfi_home/button/**, custom_components/airfi_home/sensor/**, custom_components/airfi_home/binary_sensor/**, custom_components/airfi_home/entity_utils/**, custom_components/airfi_home/translations/**"
 paths:
   - "custom_components/airfi_home/fan/**"
@@ -33,6 +33,20 @@ paths:
   the fans is the **Stop ventilation** button (speed 0); a second one needs the decision revisited.
 
 Source: docs/development/decisions/20261125-ventilation-never-off.md
+
+## Controls and settings
+
+- ✅ A writable entity is a **control**, with no entity category, when a person changes it in response to the
+  moment and its effect ends with the moment: the fan, the boost, the fireplace and sauna functions. These are the
+  panel card's keys.
+- ✅ Every other writable entity is a **setting** and carries `EntityCategory.CONFIG`: it decides how the unit
+  behaves by itself and is set once or a few times a year. In doubt, ask whether a household member who did not set
+  up Home Assistant would look for it; if so, it is a control.
+- ❌ A setting never gets a key on the panel card.
+- ✅ Moving an existing entity between the two keeps its entity ID and state, so it is not a breaking change, but the
+  release notes say where it went.
+
+Source: docs/development/decisions/20261220-controls-and-settings.md
 
 ## Readings and settings are named apart
 
