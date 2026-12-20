@@ -386,6 +386,9 @@
       "relative_humidity": {
         "name": "Suhteellinen kosteus"
       },
+      "supply_air_after_heat_recovery_temperature": {
+        "name": "Tuloilman lämmöntalteenoton jälkeinen lämpötila"
+      },
       "supply_air_temperature": {
         "name": "Tuloilman lämpötila"
       },
@@ -397,6 +400,9 @@
       },
       "ventilation_speed": {
         "name": "Ilmanvaihdon nopeus"
+      },
+      "water_coil_temperature": {
+        "name": "Vesipatterin lämpötila"
       }
     },
     "switch": {

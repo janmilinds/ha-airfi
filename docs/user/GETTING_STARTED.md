@@ -156,6 +156,8 @@ rename it there. Renaming the unit in the list changes only the list.
 | **Extract air temperature**                              | `sensor`           | Temperature of air extracted from the building (°C)                                                      |
 | **Exhaust air temperature**                              | `sensor`           | Temperature of air exhausted outdoors (°C)                                                               |
 | **Supply air temperature**                               | `sensor`           | Temperature of air supplied to the building (°C)                                                         |
+| **Supply air after heat recovery temperature**           | `sensor`           | Supply air after the heat recovery cell, before the heater (°C); enabled once the unit reports a reading |
+| **Water coil temperature**                               | `sensor`           | The water coil's freeze protection sensor (°C; diagnostic, disabled by default without a water coil)     |
 | **Relative humidity**                                    | `sensor`           | Indoor relative humidity (%)                                                                             |
 | **Carbon dioxide**                                       | `sensor`           | Carbon dioxide reading (ppm); register map 3.4 or newer, enabled with the sensor                         |
 | **Ventilation running**                                  | `binary_sensor`    | On while both fans turn                                                                                  |

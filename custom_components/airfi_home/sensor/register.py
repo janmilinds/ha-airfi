@@ -10,16 +10,18 @@ from custom_components.airfi_home.api.registers import (
     EXTRACT_FAN_ROTATION_SPEED,
     OUTDOOR_AIR_TEMPERATURE,
     RELATIVE_HUMIDITY,
+    SUPPLY_AIR_AFTER_HEAT_RECOVERY_TEMPERATURE,
     SUPPLY_AIR_TEMPERATURE,
     SUPPLY_FAN_OUTPUT,
     SUPPLY_FAN_ROTATION_SPEED,
     VENTILATION_SPEED,
+    WATER_COIL_TEMPERATURE,
     Register,
 )
 from custom_components.airfi_home.entity import AirfiEntity
 from custom_components.airfi_home.entity_utils.registers import AirfiRegisterDescription
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription, SensorStateClass
-from homeassistant.const import REVOLUTIONS_PER_MINUTE, UnitOfRatio, UnitOfTemperature
+from homeassistant.const import REVOLUTIONS_PER_MINUTE, EntityCategory, UnitOfRatio, UnitOfTemperature
 from homeassistant.helpers.typing import StateType
 
 
@@ -28,11 +30,21 @@ class AirfiSensorEntityDescription(SensorEntityDescription, AirfiRegisterDescrip
     """Sensor description backed by one register."""
 
 
-def _temperature(key: str, register: Register[float]) -> AirfiSensorEntityDescription:
+def _temperature(
+    key: str,
+    register: Register[float] | Register[float | None],
+    *,
+    needs_reading_of: Register[float | None] | None = None,
+    enabled_on_water_models_only: bool = False,
+    entity_category: EntityCategory | None = None,
+) -> AirfiSensorEntityDescription:
     return AirfiSensorEntityDescription(
         key=key,
         translation_key=key,
         register=register,
+        needs_reading_of=needs_reading_of,
+        enabled_on_water_models_only=enabled_on_water_models_only,
+        entity_category=entity_category,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=SensorStateClass.MEASUREMENT,
@@ -55,6 +67,17 @@ ENTITY_DESCRIPTIONS: tuple[AirfiSensorEntityDescription, ...] = (
     _temperature("extract_air_temperature", EXTRACT_AIR_TEMPERATURE),
     _temperature("exhaust_air_temperature", EXHAUST_AIR_TEMPERATURE),
     _temperature("supply_air_temperature", SUPPLY_AIR_TEMPERATURE),
+    _temperature(
+        "supply_air_after_heat_recovery_temperature",
+        SUPPLY_AIR_AFTER_HEAT_RECOVERY_TEMPERATURE,
+        needs_reading_of=SUPPLY_AIR_AFTER_HEAT_RECOVERY_TEMPERATURE,
+    ),
+    _temperature(
+        "water_coil_temperature",
+        WATER_COIL_TEMPERATURE,
+        enabled_on_water_models_only=True,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
     AirfiSensorEntityDescription(
         key="relative_humidity",
         translation_key="relative_humidity",

@@ -18,6 +18,7 @@ from custom_components.airfi_home.api.registers import (
     is_on,
     signed_tenths,
     tenths,
+    unless_no_sensor,
 )
 
 REGISTER_MAP = Path(__file__).parents[2] / "docs" / "development" / "REGISTER_MAP.md"
@@ -30,9 +31,11 @@ WRITABLE = {name: register for name, register in DEFINITIONS.items() if register
 DOCUMENTED_NAMES = {
     "MAP_VERSION": "Map version",
     "OUTDOOR_AIR_TEMPERATURE": "T1 outdoor air temperature",
+    "SUPPLY_AIR_AFTER_HEAT_RECOVERY_TEMPERATURE": "T2 supply air temperature",
     "EXTRACT_AIR_TEMPERATURE": "T3 extract air temperature",
     "EXHAUST_AIR_TEMPERATURE": "T4 exhaust air temperature",
     "SUPPLY_AIR_TEMPERATURE": "T5 supply air temperature",
+    "WATER_COIL_TEMPERATURE": "T6 freeze protection temperature",
     "EXTRACT_FAN_OUTPUT": "Extract fan control",
     "SUPPLY_FAN_OUTPUT": "Supply fan control",
     "OVERPRESSURE": "Fireplace / pressure equalization (AUX1)",
@@ -96,6 +99,22 @@ DOCUMENTED = _documented_rows()
 def test_signed_tenths(raw: int, expected: float) -> None:
     """A register in tenths is a signed 16-bit value, so the upper half of the range is negative."""
     assert signed_tenths(raw) == expected
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        pytest.param(180, 18.0, id="fitted"),
+        pytest.param(65086, -45.0, id="fitted, very cold"),
+        pytest.param(64986, -55.0, id="at the unit's limit"),
+        pytest.param(64985, None, id="just below the limit"),
+        pytest.param(64916, None, id="no sensor"),
+    ],
+)
+def test_unless_no_sensor(raw: int, expected: float | None) -> None:
+    """A temperature below -55 °C is the unit's own sign of a missing or broken sensor, so it has no value."""
+    assert unless_no_sensor(raw) == expected
 
 
 @pytest.mark.unit
@@ -207,7 +226,7 @@ def test_register_map_scale_matches(name: str) -> None:
     """A register the map gives in tenths is read in tenths, and written in tenths where it is written."""
     register = DEFINITIONS[name]
     in_tenths = "×10" in DOCUMENTED[str(register)]["scale"]
-    assert (register.decode is signed_tenths) is in_tenths
+    assert (register.decode in {signed_tenths, unless_no_sensor}) is in_tenths
     assert register.encode is None or (register.encode is tenths) is in_tenths
 
 

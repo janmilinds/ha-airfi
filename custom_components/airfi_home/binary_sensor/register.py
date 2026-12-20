@@ -19,8 +19,6 @@ from homeassistant.const import EntityCategory
 class AirfiBinarySensorEntityDescription(BinarySensorEntityDescription, AirfiRegisterDescription[bool]):
     """Binary sensor description backed by one register."""
 
-    enabled_on_water_models_only: bool = False
-
 
 def diagnostic_input_flag(
     key: str,

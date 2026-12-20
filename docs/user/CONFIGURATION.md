@@ -214,15 +214,21 @@ actions:
 | Entity                                                        | Device Class | Unit | State Class | Description                                                 |
 | ------------------------------------------------------------- | ------------ | ---- | ----------- | ----------------------------------------------------------- |
 | **Supply air temperature**                                    | temperature  | °C   | measurement | Air brought into the rooms, after the heater                |
+| **Supply air after heat recovery temperature**                | temperature  | °C   | measurement | Supply air after the heat recovery cell, before the heater  |
 | **Extract air temperature**                                   | temperature  | °C   | measurement | Air drawn from rooms                                        |
 | **Outdoor air temperature**                                   | temperature  | °C   | measurement | Outside air intake                                          |
 | **Exhaust air temperature**                                   | temperature  | °C   | measurement | Air exhausted outside                                       |
+| **Water coil temperature**                                    | temperature  | °C   | measurement | The water coil's freeze protection sensor (diagnostic)      |
 | **Relative humidity**                                         | humidity     | %    | measurement | Relative humidity                                           |
 | **Ventilation speed**                                         | —            | —    | measurement | The speed 0–5 the unit reports                              |
 | **Supply fan output**, **Extract fan output**                 | —            | %    | measurement | How hard the unit drives the fan; register map 2.4 or newer |
 | **Supply fan rotation speed**, **Extract fan rotation speed** | —            | rpm  | measurement | How fast the fan turns; register map 3.0 or newer           |
 
 All sensors report `measurement` state class, making them suitable for long-term statistics in Home Assistant.
+
+**Supply air after heat recovery temperature:** many units have no sensor in this place. The sensor is disabled until the unit reports a reading, and shows unknown if the reading stops. With the outdoor and extract air temperatures it shows how well the heat recovery cell works: (after heat recovery − outdoor) ÷ (extract − outdoor). The **Supply air temperature** is the one the temperature settings control.
+
+**Water coil temperature:** the temperature the unit's freeze protection watches on a water coil. It is enabled by default only on models with a water coil; on other models the unit does not use it. If the sensor is broken, it shows unknown.
 
 **Ventilation speed:** in away mode it shows 1, the speed the unit runs at. A boost leaves it at the selected speed; the fan output and rotation speed show the boost.
 

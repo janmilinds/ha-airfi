@@ -46,6 +46,7 @@ Behaviour
   other such request also closes the connection 3 s later, as on the unit.
 - Firmware 3.2.0 hides input register 10: any read covering it fails.
 - Temperatures and humidity drift slightly.
+- T2 (3x05) and T6 (3x09) read about -62 °C, as inputs with no sensor do; fit one with --input-register=5=180.
 - A boost (4x62) counts down once a minute, one minute at once when it starts; 0 stops it.
   The fan control % (3x11, 3x12) follows the speed and is raised by the boost speed
   (4x63, 50 %) unless either fan would go above 100 %, in which case the unit does not boost.
@@ -153,6 +154,8 @@ SENSOR_START_VALUES = {
     "extract_air_temperature": 215,
     "exhaust_air_temperature": 83,
     "supply_air_temperature": 200,
+    "supply_air_after_heat_recovery_temperature": registers.tenths(-62.0),
+    "water_coil_temperature": registers.tenths(-62.0),
     "relative_humidity": 45,
 }
 TEMPERATURE_REGISTERS = tuple(
