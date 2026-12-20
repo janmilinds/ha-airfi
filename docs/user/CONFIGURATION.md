@@ -213,7 +213,7 @@ actions:
 
 | Entity                                                        | Device Class | Unit | State Class | Description                                                 |
 | ------------------------------------------------------------- | ------------ | ---- | ----------- | ----------------------------------------------------------- |
-| **Supply air temperature**                                    | temperature  | °C   | measurement | Air temperature after heat exchanger                        |
+| **Supply air temperature**                                    | temperature  | °C   | measurement | Air brought into the rooms, after the heater                |
 | **Extract air temperature**                                   | temperature  | °C   | measurement | Air drawn from rooms                                        |
 | **Outdoor air temperature**                                   | temperature  | °C   | measurement | Outside air intake                                          |
 | **Exhaust air temperature**                                   | temperature  | °C   | measurement | Air exhausted outside                                       |
