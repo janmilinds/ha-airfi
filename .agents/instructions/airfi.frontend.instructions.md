@@ -19,10 +19,16 @@ file, the rest of the integration still loads and logs a warning.
 cd frontend && npm ci --ignore-scripts   # once, or after a lockfile change
 npm run check                            # tsc, no auto-fix
 npm run build                            # rewrites the built file
+npm test                                 # Vitest in headless Chromium, with the coverage floor
 ```
 
 `script/lint` formats the card's TypeScript and JSON with Prettier and `script/lint-check` checks them;
-`script/type-check` runs `npm run check` after mypy. The hooks in `script/hooks/` do both.
+`script/type-check` runs `npm run check` after mypy; a full `script/test` runs `npm test` after pytest. The hooks in
+`script/hooks/` do all three, and `script/setup/bootstrap` fetches the browser.
+
+- The card's tests are in `frontend/test/`. The card's own behaviour is tested by mounting it with the fake `hass` of
+  `test/hass.ts` and reading its shadow root, not by reaching into its private members. A change to what the card
+  shows or does comes with a test. The coverage floor in `vitest.config.ts` only goes up.
 
 A rebuilt card reaches the browser once Home Assistant restarts: its URL carries a hash of the built file, read at
 startup, and browsers keep each URL for a month.
