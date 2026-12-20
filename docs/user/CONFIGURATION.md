@@ -166,11 +166,17 @@ These are settings rather than everyday controls, so Home Assistant shows them u
 
 - **Supply air temperature setting**: the temperature the unit's heater warms the supply air to, the air it brings into the rooms, while the unit is in at-home mode. Factory setting 17 °C. On a unit with a water coil, the setting starts at 13 °C, the lowest the unit accepts there.
 - **Supply air away temperature setting**: the same target while away mode is on (register map 2.3 or newer). Factory setting 17 °C.
-- **Supply air minimum temperature setting**: the lowest temperature the supply air may cool to through the heat recovery bypass (register map 2.1 or newer). Factory setting 14 °C. In warm weather the bypass lets outdoor air pass the heat recovery cell to cool the home; when the supply air falls below the minimum, the unit turns the bypass back towards heat recovery. Boosted cooling also runs only while the supply air is warmer than the minimum. The heater does not use the minimum.
+- **Supply air minimum temperature setting**: the lowest temperature the supply air may cool to through the heat recovery bypass (register map 2.1 or newer). Factory setting 14 °C. In warm weather the bypass lets outdoor air pass the heat recovery cell to cool the home; when the supply air falls below the minimum, the unit turns the bypass back towards heat recovery. [Boosted cooling](#boosted-cooling) also runs only while the supply air is warmer than the minimum. The heater does not use the minimum.
 
 While the bypass cools, the supply air therefore stays at about the minimum, even when the target is lower. For a lower supply air or away mode temperature to take effect in warm weather, set the minimum no higher than that temperature. Cool supply air can make moisture condense in the ducts, which is why the minimum is 14 °C from the factory: lower it only when the ducts are insulated against condensation.
 
 Earlier versions of the integration set the minimum to the supply air temperature setting whenever that setting changed. The unit keeps the minimum they last set until you change it.
+
+### Boosted cooling
+
+**Boosted cooling** (switch, register map 2.1 or newer) lets the unit raise the airflow by itself when the outdoor air can cool the home, for example on a summer night. It is the unit's own setting "Boosted cooling allowed", off from the factory. Turning it on does not raise the fans at once: the unit watches the temperatures and raises them when needed, and only while the supply air is warmer than the supply air minimum temperature setting. How much it may raise the fans is set on the unit's own control panel.
+
+Like the temperature settings, it shows under **Configuration** on the device page and is left out of the dashboard Home Assistant creates on its own. On a unit added with an earlier version of the integration, the switch stays disabled until you enable it.
 
 ### Boost
 
@@ -454,13 +460,12 @@ The version sensors are useful for tracking firmware updates. There is no separa
 
 ### Special Function Switches (Disabled by Default, Feature-Gated)
 
-These switches are only available when the device's Modbus register map version supports them: boosted cooling from 2.1.0, the fireplace and sauna functions from 2.5.0. They are disabled by default and must be manually enabled:
+These switches are only available when the device's Modbus register map version is 2.5.0 or newer. They are disabled by default and must be manually enabled:
 
-| Entity                 | Feature Flag         | Description                                                                                                                                                                   |
-| ---------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Fireplace function** | `fireplace_function` | When activated, the unit maintains overpressure indoors.                                                                                                                      |
-| **Sauna function**     | `sauna_function`     | When activated, the unit does not increase ventilation when it detects an increase in humidity.                                                                               |
-| **Boosted cooling**    | `boosted_cooling`    | When activated, the unit monitors temperatures and boosts air volumes as needed depending on conditions. Especially useful on summer nights for bringing in cool outdoor air. |
+| Entity                 | Feature Flag         | Description                                                                                     |
+| ---------------------- | -------------------- | ----------------------------------------------------------------------------------------------- |
+| **Fireplace function** | `fireplace_function` | When activated, the unit maintains overpressure indoors.                                        |
+| **Sauna function**     | `sauna_function`     | When activated, the unit does not increase ventilation when it detects an increase in humidity. |
 
 To enable a switch:
 
@@ -470,7 +475,7 @@ To enable a switch:
 4. Turn on **Enable entity**
 
 > [!NOTE]
-> If a switch doesn't appear at all, your unit's firmware may not support that feature. Check the Modbus register version diagnostic sensor — boosted cooling needs 2.1.0 or newer, the fireplace and sauna functions 2.5.0 or newer.
+> If a switch doesn't appear at all, your unit's firmware may not support that feature. Check the Modbus register version diagnostic sensor — the fireplace and sauna functions need 2.5.0 or newer.
 
 ### Disabling Entities
 

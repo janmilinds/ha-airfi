@@ -92,8 +92,7 @@ The move takes a few steps:
 5. Add each unit again with the same name it had, or leave the name empty if it had the default: **Settings** >
    **Devices & services** > **Add integration** > **Airfi**.
 6. Compare the entity IDs with the ones you noted, and change any that differ back in the entity's settings.
-7. Turn on again the entities you had turned on yourself. The fireplace, sauna and boosted cooling switches are off by
-   default.
+7. Turn on again the entities you had turned on yourself. The fireplace and sauna switches are off by default.
 8. Create again the helpers that used the unit's entities, with the entity IDs they had. Statistics, Trend, History
    stats and Change device type helpers are deleted together with the entity they follow.
 9. Change templates and cards that read the measured temperature from the Supply air temperature setting: read it
@@ -239,15 +238,15 @@ See [Temperature settings](docs/user/CONFIGURATION.md#temperature-settings).
 - **Boost ends** (sensor) — when the running boost ends
 - **Boost increase** (number, disabled by default) — how much a boost raises the fan speeds, relative to their current speed
 
-### Switches (disabled by default, depending on firmware)
+### Switches (depending on firmware)
 
 Available when the device's Modbus register map version supports them:
 
-- **Fireplace function** (≥ 2.5.0) — maintains overpressure indoors
-- **Sauna function** (≥ 2.5.0) — prevents a humidity-triggered ventilation increase
-- **Boosted cooling** (≥ 2.1.0) — monitors temperatures and boosts air volumes as needed (useful for drawing in cool outside air during summer nights)
+- **Fireplace function** (≥ 2.5.0, disabled by default) — maintains overpressure indoors
+- **Sauna function** (≥ 2.5.0, disabled by default) — prevents a humidity-triggered ventilation increase
+- **Boosted cooling** (configuration; ≥ 2.1.0) — lets the unit raise the airflow by itself when the outdoor air can cool the home, for example on a summer night
 
-These switches must be manually enabled. See [Configuration Reference](docs/user/CONFIGURATION.md) for details.
+The fireplace and sauna switches must be manually enabled. See [Boosted cooling](docs/user/CONFIGURATION.md#boosted-cooling) and the [Configuration Reference](docs/user/CONFIGURATION.md) for details.
 
 ### Diagnostic sensors (disabled by default)
 
