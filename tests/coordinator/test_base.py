@@ -224,7 +224,7 @@ async def test_failed_write_reaches_service_caller_and_keeps_state(
             NUMBER_DOMAIN,
             SERVICE_SET_VALUE,
             {ATTR_VALUE: 20.0},
-            [None, None],
+            [None],
             contextlib.nullcontext(),
             id="number-written",
         ),
@@ -235,14 +235,6 @@ async def test_failed_write_reaches_service_caller_and_keeps_state(
             [None, AirfiApiClientModbusError("illegal")],
             pytest.raises(HomeAssistantError),
             id="fan-speed-rejected-after-turning-on",
-        ),
-        pytest.param(
-            NUMBER_DOMAIN,
-            SERVICE_SET_VALUE,
-            {ATTR_VALUE: 20.0},
-            [None, AirfiApiClientModbusError("illegal")],
-            pytest.raises(HomeAssistantError),
-            id="minimum-rejected-after-setpoint",
         ),
     ],
 )

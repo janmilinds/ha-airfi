@@ -227,7 +227,11 @@ The last two are enabled when the reminder is in use. See [Filter change reminde
 
 ### Number
 
-- Supply air temperature setting (configuration; target temperature, 10–26 °C, 13–26 °C on units with a water coil)
+- Supply air temperature setting (configuration; target temperature in at-home mode, 5–26 °C, 13–26 °C on units with a water coil)
+- Supply air away temperature setting (configuration; target temperature in away mode, 5–26 °C; register map 2.3 or newer)
+- Supply air minimum temperature setting (configuration; how far the heat recovery bypass may cool the supply air, 10–25 °C; register map 2.1 or newer)
+
+See [Temperature settings](docs/user/CONFIGURATION.md#temperature-settings).
 
 ### Boost (register map 2.9 or newer)
 

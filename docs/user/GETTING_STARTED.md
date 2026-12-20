@@ -8,7 +8,7 @@ Airfi is a Home Assistant integration for **Airfi ventilation units** (heat reco
 
 - **Ventilation control** — 5 speeds and at-home or away mode; the ventilation never stops, except by a separate button for emergencies and servicing that is disabled by default
 - **Temperature and humidity sensors** — outdoor, extract, exhaust, and supply air, and relative humidity
-- **Supply air temperature setting**
+- **Temperature settings** — supply air temperature at home and in away mode, and the minimum supply air temperature
 - **Timed boost** — 30 to 120 minutes (register map 2.9 or newer)
 - **Control panel card** — a dashboard card laid out like the unit's own panel
 - **Automatic device discovery** — finds Airfi units on your network and updates a unit's IP address when it changes
@@ -168,6 +168,8 @@ rename it there. Renaming the unit in the list changes only the list.
 | **Filter change interval**                                      | `select`           | How many times a year the unit reminds you: off, or 1–6 times                                            |
 | **Stop ventilation**                                            | `button`           | Stops both fans for emergencies and servicing (disabled by default)                                      |
 | **Supply air temperature setting**                              | `number`           | Target temperature of the supply air (°C)                                                                |
+| **Supply air away temperature setting**                         | `number`           | Target temperature of the supply air in away mode (°C, register map 2.3 or newer)                        |
+| **Supply air minimum temperature setting**                      | `number`           | How far the heat recovery bypass may cool the supply air (°C, register map 2.1 or newer)                 |
 | **Boost timer**                                                 | `select`           | Starts a boost of 30–120 minutes; 0 stops it (register map 2.9 or newer)                                 |
 | **Boost ends**                                                  | `sensor`           | When the running boost ends (register map 2.9 or newer)                                                  |
 | **Boost increase**                                              | `number`           | How much a boost raises the fan speeds (disabled by default, register map 2.9 or newer)                  |
