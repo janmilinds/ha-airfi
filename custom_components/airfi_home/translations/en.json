@@ -325,7 +325,7 @@
         "name": "Carbon dioxide boost limit"
       },
       "supply_air_temperature_setting": {
-        "name": "Supply air temperature"
+        "name": "Supply air temperature setting"
       }
     },
     "select": {
@@ -357,10 +357,10 @@
         "name": "Boost ends"
       },
       "exhaust_air_temperature": {
-        "name": "Exhaust air"
+        "name": "Exhaust air temperature"
       },
       "extract_air_temperature": {
-        "name": "Extract air"
+        "name": "Extract air temperature"
       },
       "extract_fan_output": {
         "name": "Extract fan output"
@@ -375,13 +375,13 @@
         "name": "Modbus register version"
       },
       "outdoor_air_temperature": {
-        "name": "Outdoor air"
+        "name": "Outdoor air temperature"
       },
       "relative_humidity": {
         "name": "Relative humidity"
       },
       "supply_air_temperature": {
-        "name": "Supply air"
+        "name": "Supply air temperature"
       },
       "supply_fan_output": {
         "name": "Supply fan output"

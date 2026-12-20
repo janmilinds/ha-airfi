@@ -325,7 +325,7 @@
         "name": "Hiilidioksiditehostuksen raja"
       },
       "supply_air_temperature_setting": {
-        "name": "Tuloilman lämpötila"
+        "name": "Tuloilman lämpötila-asetus"
       }
     },
     "select": {
@@ -357,10 +357,10 @@
         "name": "Tehostus päättyy"
       },
       "exhaust_air_temperature": {
-        "name": "Jäteilma"
+        "name": "Jäteilman lämpötila"
       },
       "extract_air_temperature": {
-        "name": "Poistoilma"
+        "name": "Poistoilman lämpötila"
       },
       "extract_fan_output": {
         "name": "Poistopuhaltimen teho"
@@ -375,13 +375,13 @@
         "name": "Modbus-rekisteriversio"
       },
       "outdoor_air_temperature": {
-        "name": "Ulkoilma"
+        "name": "Ulkoilman lämpötila"
       },
       "relative_humidity": {
         "name": "Suhteellinen kosteus"
       },
       "supply_air_temperature": {
-        "name": "Tuloilma"
+        "name": "Tuloilman lämpötila"
       },
       "supply_fan_output": {
         "name": "Tulopuhaltimen teho"

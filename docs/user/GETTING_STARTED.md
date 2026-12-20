@@ -90,8 +90,8 @@ In an apartment building, the ventilation unit may belong to the housing company
 8. **Create the helpers again** that used the unit's entities, and give each the entity ID it had. Statistics, Trend,
    History stats and Change device type helpers are deleted together with the entity they follow; other helpers stay,
    and work again once the entity IDs are the same as before.
-9. **Change templates, cards and automations that used what is gone.** The **Supply air temperature** setting no longer carries
-   the measured temperature: read it from the **Supply air** sensor, such as `sensor.airfi_model_60_l_supply_air`.
+9. **Change templates, cards and automations that used what is gone.** The **Supply air temperature setting** no longer carries
+   the measured temperature: read it from the **Supply air temperature** sensor, such as `sensor.airfi_model_60_l_supply_air`.
    The **Device connection** sensor is gone: when the unit cannot be reached, its entities show **Unavailable**.
 
 ## Initial Setup
@@ -152,10 +152,10 @@ rename it there. Renaming the unit in the list changes only the list.
 | Entity                                                          | Type               | Description                                                                                              |
 | --------------------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------- |
 | **Ventilation**                                                 | `fan`              | Speed 1–5; off is away mode, at the lowest speed; **Operating mode** shows a stop                        |
-| **Outdoor air**                                                 | `sensor`           | Temperature of incoming outdoor air (°C)                                                                 |
-| **Extract air**                                                 | `sensor`           | Temperature of air extracted from the building (°C)                                                      |
-| **Exhaust air**                                                 | `sensor`           | Temperature of air exhausted outdoors (°C)                                                               |
-| **Supply air**                                                  | `sensor`           | Temperature of air supplied to the building (°C)                                                         |
+| **Outdoor air temperature**                                     | `sensor`           | Temperature of incoming outdoor air (°C)                                                                 |
+| **Extract air temperature**                                     | `sensor`           | Temperature of air extracted from the building (°C)                                                      |
+| **Exhaust air temperature**                                     | `sensor`           | Temperature of air exhausted outdoors (°C)                                                               |
+| **Supply air temperature**                                      | `sensor`           | Temperature of air supplied to the building (°C)                                                         |
 | **Relative humidity**                                           | `sensor`           | Indoor relative humidity (%)                                                                             |
 | **Carbon dioxide**                                              | `sensor`           | Carbon dioxide reading (ppm); register map 3.4 or newer, enabled with the sensor                         |
 | **Ventilation running**                                         | `binary_sensor`    | On while both fans turn                                                                                  |

@@ -30,11 +30,7 @@ Also included: guided repairs when the unit stays unreachable or its fans stay s
 
 ## Features
 
-- Temperature sensors:
-  - Outdoor air
-  - Extract air
-  - Exhaust air
-  - Supply air
+- Outdoor, extract, exhaust and supply air temperature sensors
 - Relative humidity sensor
 - Carbon dioxide sensor, with the CO2 boost and its limit, on units with a built-in sensor (register map 3.4 or newer)
 - Ventilation speed, and each fan's output (%) and rotation speed (rpm), depending on the register map
@@ -101,7 +97,7 @@ The move takes a few steps:
 8. Create again the helpers that used the unit's entities, with the entity IDs they had. Statistics, Trend, History
    stats and Change device type helpers are deleted together with the entity they follow.
 9. Change templates and cards that read the measured temperature from the Supply air temperature setting: read it
-   from the Supply air sensor. The Device connection sensor is gone: when the unit cannot be reached, its entities
+   from the Supply air temperature sensor. The Device connection sensor is gone: when the unit cannot be reached, its entities
    show Unavailable.
 
 Once the entity IDs are the same as before, history, automations and dashboards carry on. Areas, custom names and
@@ -186,10 +182,7 @@ The integration reads the unit's values every 10 seconds. The interval cannot be
 
 ### Sensors
 
-- Outdoor air
-- Extract air
-- Exhaust air
-- Supply air
+- Outdoor air, extract air, exhaust air and supply air temperature
 - Relative humidity
 - Carbon dioxide (register map 3.4 or newer): the reading of the unit's built-in sensor, in ppm; disabled on a unit without the sensor until the sensor reports a reading
 - Ventilation speed: the speed 0–5 the unit runs at, 1 in away mode
@@ -234,7 +227,7 @@ The last two are enabled when the reminder is in use. See [Filter change reminde
 
 ### Number
 
-- Supply air temperature setting (target temperature, 13–25 °C)
+- Supply air temperature setting (configuration; target temperature, 13–25 °C)
 
 ### Boost (register map 2.9 or newer)
 
