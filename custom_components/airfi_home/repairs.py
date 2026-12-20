@@ -8,18 +8,13 @@ from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
+from .api.registers import AWAY_MODE, FAN_SPEED, FORCED_CONTROL
 from .config_flow_handler.schemas import get_address_schema, get_confirm_schema, get_modbus_id_schema, get_speed_schema
 from .config_flow_handler.validators import AddressIdentity, check_address_identity, connection_error
 from .const import CONF_MODBUS_ID, CONF_SERIAL_NUMBER, CONF_SPEED, ISSUE_DEVICE_UNREACHABLE, ISSUE_VENTILATION_STOPPED
 from .utils import unit_name
 from .utils.error_mapping import ERROR_NO_RESPONSE
-from .utils.fan import (
-    DEFAULT_SPEED,
-    FORCED_CONTROL_OFF,
-    HOLDING_REGISTER_FAN_ACTIVE,
-    HOLDING_REGISTER_FAN_SPEED,
-    HOLDING_REGISTER_FORCED_CONTROL,
-)
+from .utils.fan import DEFAULT_SPEED, FORCED_CONTROL_OFF
 
 if TYPE_CHECKING:
     from .data import AirfiConfigEntry
@@ -154,9 +149,9 @@ class VentilationStoppedRepairFlow(RepairsFlow):
         coordinator = self._entry.runtime_data.coordinator
         try:
             if coordinator.data.forced_stop:
-                await coordinator.async_set_holding_register(HOLDING_REGISTER_FORCED_CONTROL, FORCED_CONTROL_OFF)
-            await coordinator.async_set_holding_register(HOLDING_REGISTER_FAN_ACTIVE, 0)
-            await coordinator.async_set_holding_register(HOLDING_REGISTER_FAN_SPEED, speed)
+                await coordinator.async_write(FORCED_CONTROL, FORCED_CONTROL_OFF)
+            await coordinator.async_write(AWAY_MODE, False)
+            await coordinator.async_write(FAN_SPEED, speed)
         except HomeAssistantError:
             return False
         finally:

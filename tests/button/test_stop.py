@@ -6,8 +6,8 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.airfi_home.api import AirfiApiClientConnectionError
+from custom_components.airfi_home.api.registers import FAN_SPEED
 from custom_components.airfi_home.const import DOMAIN
-from custom_components.airfi_home.utils.fan import HOLDING_REGISTER_FAN_SPEED
 from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, SERVICE_PRESS
 from homeassistant.const import ATTR_ENTITY_ID, EntityCategory
 from homeassistant.core import HomeAssistant
@@ -51,7 +51,7 @@ async def test_press_writes_speed_0_and_reads_the_unit(
         blocking=True,
     )
 
-    mock_api.write_holding_register.assert_awaited_once_with(HOLDING_REGISTER_FAN_SPEED, 0)
+    mock_api.write_holding_register.assert_awaited_once_with(FAN_SPEED.address, 0)
     assert mock_api.get_data.await_count > reads
 
 

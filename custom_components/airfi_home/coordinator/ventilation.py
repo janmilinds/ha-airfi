@@ -3,25 +3,27 @@
 from collections import deque
 from enum import StrEnum
 
+from custom_components.airfi_home.api.registers import (
+    EMERGENCY_STOP,
+    EXTRACT_FAN_OUTPUT,
+    EXTRACT_FAN_ROTATION_SPEED,
+    FAN_FAULT,
+    FIRE_RISK_ALARM,
+    FREEZING_RISK_ALARM,
+    OVERPRESSURE,
+    SUPPLY_FAN_OUTPUT,
+    SUPPLY_FAN_ROTATION_SPEED,
+    Register,
+)
 from custom_components.airfi_home.const import ISSUE_VENTILATION_FAULT, UNEXPLAINED_STOP_ISSUE_SECONDS
 from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
 
 # Flags the unit sets while it has stopped its fans, or while one of them stands.
-INPUT_REGISTER_EMERGENCY_STOP = 17
-INPUT_REGISTER_FREEZING_RISK = 18
-INPUT_REGISTER_FAN_FAULT = 19
-INPUT_REGISTER_FIRE_RISK_ALARM = 39
-STOP_FLAGS = (INPUT_REGISTER_EMERGENCY_STOP, INPUT_REGISTER_FREEZING_RISK, INPUT_REGISTER_FAN_FAULT)
-# The fireplace function, which can set the extract fan to 0 % on purpose.
-INPUT_REGISTER_OVERPRESSURE = 15
-INPUT_REGISTER_EXTRACT_FAN_OUTPUT = 11
-INPUT_REGISTER_SUPPLY_FAN_OUTPUT = 12
-INPUT_REGISTER_SUPPLY_FAN_ROTATION = 21
-INPUT_REGISTER_EXTRACT_FAN_ROTATION = 22
-FAN_ROTATION_SPEEDS = (INPUT_REGISTER_SUPPLY_FAN_ROTATION, INPUT_REGISTER_EXTRACT_FAN_ROTATION)
+STOP_FLAGS = (EMERGENCY_STOP, FREEZING_RISK_ALARM, FAN_FAULT)
+FAN_ROTATION_SPEEDS = (SUPPLY_FAN_ROTATION_SPEED, EXTRACT_FAN_ROTATION_SPEED)
 FAN_OUTPUTS = {
-    INPUT_REGISTER_SUPPLY_FAN_ROTATION: INPUT_REGISTER_SUPPLY_FAN_OUTPUT,
-    INPUT_REGISTER_EXTRACT_FAN_ROTATION: INPUT_REGISTER_EXTRACT_FAN_OUTPUT,
+    SUPPLY_FAN_ROTATION_SPEED: SUPPLY_FAN_OUTPUT,
+    EXTRACT_FAN_ROTATION_SPEED: EXTRACT_FAN_OUTPUT,
 }
 
 # A fan stands when more than half of its readings over FAN_WINDOW_SECONDS are below FAN_STANDS_BELOW_RPM, and it first
@@ -109,33 +111,33 @@ class VentilationMonitor:
                 fan.forget()
             return False
         self.stopped_since = None
-        excused = INPUT_REGISTER_EXTRACT_FAN_ROTATION if data.input_register(INPUT_REGISTER_OVERPRESSURE) else None
+        excused = EXTRACT_FAN_ROTATION_SPEED if data.is_on(OVERPRESSURE) else None
         self._follow_unexplained(data, excused, now)
-        if any(data.input_register(flag) for flag in STOP_FLAGS):
+        if any(data.is_on(flag) for flag in STOP_FLAGS):
             for fan in self._running.values():
                 fan.forget()
             return False
         standing = [
-            fan.stands(None if register == excused else data.input_register(register), now)
+            fan.stands(None if register == excused else data.value(register), now)
             for register, fan in self._running.items()
         ]
         return not any(standing)
 
-    def _follow_unexplained(self, data: AirfiDeviceData, excused: int | None, now: float) -> None:
+    def _follow_unexplained(self, data: AirfiDeviceData, excused: Register[int] | None, now: float) -> None:
         """Find why the fans stand without a command, and since when, keeping the start over a change of cause."""
         standing_since = [
             fan.low_since
             for register, fan in self._driven.items()
             if fan.stands(None if register == excused else self._driven_rotation_speed(data, register), now)
         ]
-        stop_flag = bool(data.input_register(INPUT_REGISTER_EMERGENCY_STOP))
+        stop_flag = data.is_on(EMERGENCY_STOP)
         freezing = self._freezing_stops(data, now)
         # With alarm acknowledgement on, the unit keeps its stop flag after the alarm itself has ended.
         if not stop_flag:
             self._alarms.clear()
-        if stop_flag and data.input_register(INPUT_REGISTER_FIRE_RISK_ALARM):
+        if stop_flag and data.is_on(FIRE_RISK_ALARM):
             self._alarms.add(StopCause.FIRE_RISK_ALARM)
-        if data.input_register(INPUT_REGISTER_FREEZING_RISK):
+        if data.is_on(FREEZING_RISK_ALARM):
             self._alarms.add(StopCause.FREEZING_RISK)
         if stop_flag and StopCause.FIRE_RISK_ALARM in self._alarms:
             cause = StopCause.FIRE_RISK_ALARM
@@ -143,7 +145,7 @@ class VentilationMonitor:
             cause = StopCause.FREEZING_RISK
         elif stop_flag:
             cause = StopCause.STOP_CIRCUIT
-        elif data.input_register(INPUT_REGISTER_FAN_FAULT):
+        elif data.is_on(FAN_FAULT):
             cause = StopCause.FAN_FAULT
         elif standing_since:
             cause = StopCause.FAN_PROBLEM
@@ -165,7 +167,7 @@ class VentilationMonitor:
         start counts like one that stays frozen.
         """
         last = self._freezing_last
-        if data.input_register(INPUT_REGISTER_FREEZING_RISK):
+        if data.is_on(FREEZING_RISK_ALARM):
             if last is None or now - last >= UNEXPLAINED_STOP_ISSUE_SECONDS:
                 self._freezing_since = now
             self._freezing_last = now
@@ -187,8 +189,8 @@ class VentilationMonitor:
         self._alarms.clear()
 
     @staticmethod
-    def _driven_rotation_speed(data: AirfiDeviceData, register: int) -> int | None:
+    def _driven_rotation_speed(data: AirfiDeviceData, register: Register[int]) -> int | None:
         """Return the fan's rotation speed while the unit drives it, or None while its output is 0 % or unknown."""
-        if not data.input_register(FAN_OUTPUTS[register]):
+        if not data.value(FAN_OUTPUTS[register]):
             return None
-        return data.input_register(register)
+        return data.value(register)

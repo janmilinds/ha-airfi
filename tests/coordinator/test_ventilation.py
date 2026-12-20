@@ -7,6 +7,7 @@ from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
+from custom_components.airfi_home.api import registers
 from custom_components.airfi_home.api.client import AirfiApiClientConnectionError
 from custom_components.airfi_home.const import (
     DOMAIN,
@@ -17,18 +18,16 @@ from custom_components.airfi_home.const import (
     UPDATE_INTERVAL,
     VENTILATION_FAULT_DOCS_URL,
 )
-from custom_components.airfi_home.coordinator.ventilation import (
-    INPUT_REGISTER_EMERGENCY_STOP as EMERGENCY_STOP,
-    INPUT_REGISTER_FAN_FAULT as FAN_FAULT,
-    INPUT_REGISTER_FIRE_RISK_ALARM as FIRE_RISK_ALARM,
-    INPUT_REGISTER_FREEZING_RISK as FREEZING_RISK,
-)
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
-SPEED = 1
-FORCED_CONTROL = 2
+SPEED = registers.FAN_SPEED.address
+FORCED_CONTROL = registers.FORCED_CONTROL.address
+EMERGENCY_STOP = registers.EMERGENCY_STOP.address
+FAN_FAULT = registers.FAN_FAULT.address
+FIRE_RISK_ALARM = registers.FIRE_RISK_ALARM.address
+FREEZING_RISK = registers.FREEZING_RISK_ALARM.address
 
 
 async def _poll(

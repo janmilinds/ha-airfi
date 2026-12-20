@@ -17,6 +17,7 @@ from custom_components.airfi_home.api.client import (
     AirfiApiClientError,
     AirfiApiClientModbusError,
 )
+from custom_components.airfi_home.api.registers import AWAY_MODE, FAN_SPEED, SUPPLY_AIR_TEMPERATURE_SETPOINT
 from custom_components.airfi_home.const import (
     DOMAIN,
     ISSUE_DEVICE_UNREACHABLE,
@@ -35,7 +36,7 @@ from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_ENTITY_ID, CONF_NAME, SERVICE_TURN_ON, STATE_UNAVAILABLE, Platform
 from homeassistant.core import DOMAIN as HOMEASSISTANT_DOMAIN, HomeAssistant
-from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
+from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.setup import async_setup_component
@@ -102,13 +103,13 @@ def _build_coordinator(hass, config_entry, mock_integration) -> tuple[AirfiDataU
 
 
 @pytest.mark.unit
-async def test_async_set_holding_register_delegates_to_client(hass, config_entry, mock_integration) -> None:
-    """Test that write bridge calls the API client with the correct arguments."""
+async def test_async_write_encodes_through_the_definition(hass, config_entry, mock_integration) -> None:
+    """Test that the write bridge sends the API client the register's address and the value as it encodes it."""
     coordinator, client = _build_coordinator(hass, config_entry, mock_integration)
 
-    await coordinator.async_set_holding_register(address=1, value=3)
+    await coordinator.async_write(SUPPLY_AIR_TEMPERATURE_SETPOINT, 21.5)
 
-    client.async_write_holding_register.assert_awaited_once_with(1, 3)
+    client.async_write_holding_register.assert_awaited_once_with(5, 215)
 
 
 @pytest.mark.unit
@@ -120,7 +121,7 @@ async def test_async_set_holding_register_delegates_to_client(hass, config_entry
         (AirfiApiClientError("unexpected"), "write_failed", None),
     ],
 )
-async def test_async_set_holding_register_raises_translated_error(
+async def test_async_write_raises_translated_error(
     hass,
     config_entry,
     mock_integration,
@@ -133,12 +134,28 @@ async def test_async_set_holding_register_raises_translated_error(
     client.async_write_holding_register.side_effect = error
 
     with pytest.raises(HomeAssistantError) as exc_info:
-        await coordinator.async_set_holding_register(address=12, value=1)
+        await coordinator.async_write(AWAY_MODE, True)
 
     assert exc_info.value.translation_domain == DOMAIN
     assert exc_info.value.translation_key == translation_key
     assert exc_info.value.translation_placeholders == placeholders
     assert exc_info.value.__cause__ is error
+
+
+@pytest.mark.unit
+async def test_async_write_refuses_a_value_before_writing(hass, config_entry, mock_integration) -> None:
+    """Test that a value the unit does not accept is a translated error and never reaches the API client."""
+    coordinator, client = _build_coordinator(hass, config_entry, mock_integration)
+
+    with pytest.raises(ServiceValidationError) as exc_info:
+        await coordinator.async_write(FAN_SPEED, 6)
+
+    assert exc_info.value.translation_domain == DOMAIN
+    assert exc_info.value.translation_key == "value_not_accepted"
+    assert exc_info.value.translation_placeholders == {"value": "6"}
+    assert isinstance(exc_info.value.__cause__, ValueError)
+
+    client.async_write_holding_register.assert_not_awaited()
 
 
 @pytest.mark.unit
@@ -154,7 +171,7 @@ async def test_rejected_write_logs_the_register(
     caplog.set_level("DEBUG", logger="custom_components.airfi_home")
 
     with pytest.raises(HomeAssistantError):
-        await coordinator.async_set_holding_register(address=12, value=1)
+        await coordinator.async_write(AWAY_MODE, True)
 
     assert "write of 1 to register 4x00012: illegal data value" in caplog.text
 

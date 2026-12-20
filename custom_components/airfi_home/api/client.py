@@ -4,7 +4,7 @@ import asyncio
 from collections.abc import AsyncGenerator, Generator
 import contextlib
 import logging
-from typing import Any, Literal
+from typing import Any
 import weakref
 
 from pymodbus.client import AsyncModbusTcpClient
@@ -12,6 +12,8 @@ from pymodbus.exceptions import ConnectionException, ModbusException, ModbusIOEx
 
 from custom_components.airfi_home.const import DEFAULT_MODBUS_ID, LOGGER
 from custom_components.airfi_home.utils import version_string
+
+from .registers import RegisterTable
 
 _LOGGER = logging.getLogger(__name__)
 _MODBUS_DUMP_LOGGER = LOGGER.getChild("modbus")
@@ -22,8 +24,6 @@ _WRITE_LOCKS: weakref.WeakValueDictionary[tuple[str, int], asyncio.Lock] = weakr
 DEVICE_LOCK_TIMEOUT_SECONDS = 10
 MODBUS_READ_LIMIT = 30
 WRITE_RETRY_DELAY_SECONDS = 1
-
-type RegisterType = Literal["holding", "input"]
 
 
 class AirfiApiClientError(Exception):
@@ -106,7 +106,7 @@ class AirfiApiClient:
             AirfiApiClientModbusError: If the Modbus exchange fails.
         """
         async with self._async_connection() as client:
-            return await self._async_read(client, "input", 1, 3)
+            return await self._async_read(client, RegisterTable.INPUT, 1, 3)
 
     def set_register_profile(self, *, input_register_length: int, holding_register_length: int) -> None:
         """Set how many input and holding registers a poll reads, as the unit's register map provides."""
@@ -126,8 +126,8 @@ class AirfiApiClient:
             raise AirfiApiClientError(msg)
         input_length, holding_length = self._register_lengths
         async with self._async_connection() as client:
-            holding_registers = await self._async_read(client, "holding", 1, holding_length)
-            input_registers = await self._async_read(client, "input", 1, input_length)
+            holding_registers = await self._async_read(client, RegisterTable.HOLDING, 1, holding_length)
+            input_registers = await self._async_read(client, RegisterTable.INPUT, 1, input_length)
         _MODBUS_DUMP_LOGGER.debug("Input registers (length=%d): %s", len(input_registers), input_registers)
         _MODBUS_DUMP_LOGGER.debug("Holding registers (length=%d): %s", len(holding_registers), holding_registers)
 
@@ -217,22 +217,22 @@ class AirfiApiClient:
             raise AirfiApiClientModbusError(msg)
 
     async def _async_read(
-        self, client: AsyncModbusTcpClient, register_type: RegisterType, start_address: int, length: int
+        self, client: AsyncModbusTcpClient, register_table: RegisterTable, start_address: int, length: int
     ) -> list[int]:
         """Read registers on an open connection, in requests of at most MODBUS_READ_LIMIT registers."""
-        read = client.read_holding_registers if register_type == "holding" else client.read_input_registers
+        read = client.read_holding_registers if register_table is RegisterTable.HOLDING else client.read_input_registers
         values: list[int] = []
         for offset in range(0, length, MODBUS_READ_LIMIT):
             read_start = start_address + offset
             read_length = min(MODBUS_READ_LIMIT, length - offset)
-            _LOGGER.debug("Reading %s registers: start_address=%d, length=%d", register_type, read_start, read_length)
+            _LOGGER.debug("Reading %s registers: start_address=%d, length=%d", register_table, read_start, read_length)
             with self._translated_errors():
                 response = await read(read_start, count=read_length, device_id=self._unit_id)
             if response.isError():
-                msg = f"Modbus read error for {register_type} registers at {read_start}"
+                msg = f"Modbus read error for {register_table} registers at {read_start}"
                 raise AirfiApiClientModbusError(msg)
             if len(response.registers) != read_length:
-                msg = f"Unexpected Modbus response length for {register_type} registers at {read_start}"
+                msg = f"Unexpected Modbus response length for {register_table} registers at {read_start}"
                 raise AirfiApiClientModbusError(msg)
             values.extend(response.registers)
         return values

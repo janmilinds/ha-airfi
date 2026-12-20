@@ -1,0 +1,178 @@
+"""Every Modbus register the integration reads or writes, each defined once: its table, address, value and range.
+
+The version registers 3x00001-3x00003 are the exception: the lookup that finds the unit's map reads them before it is
+known, so the client, the coordinator and the config flow read them by position.
+
+`docs/development/REGISTER_MAP.md` describes every register of the unit; `tests/api/test_registers.py` keeps the
+definitions here in step with it.
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from enum import StrEnum
+
+from custom_components.airfi_home.utils import register_address
+
+from .register_map import MapVersion
+
+
+class RegisterTable(StrEnum):
+    """The unit's two register tables: read-only input registers (3x) and writable holding registers (4x)."""
+
+    INPUT = "input"
+    HOLDING = "holding"
+
+    @property
+    def prefix(self) -> str:
+        """Return the prefix the register map writes before an address in this table."""
+        return "3x" if self is RegisterTable.INPUT else "4x"
+
+
+ANY_REGISTER_VALUE = range(0x10000)
+
+
+@dataclass(frozen=True, kw_only=True)
+class Register[ValueT]:
+    """One register, how its raw 16-bit value becomes the value it stands for, and how a value is written back."""
+
+    table: RegisterTable
+    address: int
+    decode: Callable[[int], ValueT]
+    encode: Callable[[ValueT], int] | None = None
+    """Turn a value into the raw value to write; None for a register the integration never writes."""
+    accepts: range = ANY_REGISTER_VALUE
+    """The raw values the unit accepts in a write."""
+    filled_from: MapVersion | None = None
+    """The first register map that fills the register, where older maps have it but leave it at 0."""
+
+    def __str__(self) -> str:
+        """Return the register as the register map writes it, such as 4x00012."""
+        return register_address(self.table.prefix, self.address)
+
+    def to_raw(self, value: ValueT) -> int:
+        """Return the raw value to write for a value.
+
+        Raises:
+            ValueError: If the integration never writes the register, or the unit does not accept the value.
+
+        """
+        if self.encode is None:
+            msg = f"{self} is not written by the integration"
+            raise ValueError(msg)
+        raw = self.encode(value)
+        if raw not in self.accepts:
+            msg = f"{self} does not accept {value!r} (raw {raw})"
+            raise ValueError(msg)
+        return raw
+
+
+def is_on(raw: int) -> bool:
+    """Return whether a 0/1 register is on."""
+    return raw == 1
+
+
+def unless_zero(raw: int) -> int | None:
+    """Return the register, or None while it reads 0, as a reading does from a sensor the unit does not have."""
+    return raw or None
+
+
+def bit(n: int) -> Callable[[int], bool]:
+    """Return a converter that reads bit n of a bitmask register, so bit 3 of 10 is on."""
+
+    def _bit(raw: int) -> bool:
+        return bool(raw >> n & 1)
+
+    return _bit
+
+
+def signed_tenths(raw: int) -> float:
+    """Return a signed 16-bit register in tenths, as the unit reports temperatures: 215 → 21.5, 65534 → -0.2."""
+    signed = raw - 0x10000 if raw >= 0x8000 else raw
+    return round(signed / 10, 1)
+
+
+def tenths(value: float) -> int:
+    """Return a value in tenths as a signed 16-bit register, the inverse of signed_tenths: 21.5 → 215, -0.2 → 65534."""
+    return round(value * 10) & 0xFFFF
+
+
+def _input[ValueT](
+    address: int, decode: Callable[[int], ValueT], *, filled_from: MapVersion | None = None
+) -> Register[ValueT]:
+    return Register(table=RegisterTable.INPUT, address=address, decode=decode, filled_from=filled_from)
+
+
+def _holding[ValueT](
+    address: int,
+    decode: Callable[[int], ValueT],
+    *,
+    encode: Callable[[ValueT], int],
+    accepts: range,
+) -> Register[ValueT]:
+    return Register(table=RegisterTable.HOLDING, address=address, decode=decode, encode=encode, accepts=accepts)
+
+
+def _number(address: int, accepts: range) -> Register[int]:
+    return _holding(address, int, encode=int, accepts=accepts)
+
+
+def _switch(address: int) -> Register[bool]:
+    return _holding(address, is_on, encode=int, accepts=range(2))
+
+
+MAP_VERSION = _input(3, int)
+OUTDOOR_AIR_TEMPERATURE = _input(4, signed_tenths)
+EXTRACT_AIR_TEMPERATURE = _input(6, signed_tenths)
+EXHAUST_AIR_TEMPERATURE = _input(7, signed_tenths)
+SUPPLY_AIR_TEMPERATURE = _input(8, signed_tenths)
+EXTRACT_FAN_OUTPUT = _input(11, int, filled_from=(2, 4, 0))
+SUPPLY_FAN_OUTPUT = _input(12, int, filled_from=(2, 4, 0))
+OVERPRESSURE = _input(15, is_on)
+"""The fireplace function, which can set the extract fan to 0 % on purpose."""
+EMERGENCY_STOP = _input(17, is_on)
+FREEZING_RISK_ALARM = _input(18, is_on)
+FAN_FAULT = _input(19, is_on)
+SUPPLY_FAN_ROTATION_SPEED = _input(21, int, filled_from=(3, 0, 0))
+EXTRACT_FAN_ROTATION_SPEED = _input(22, int, filled_from=(3, 0, 0))
+RELATIVE_HUMIDITY = _input(23, int)
+VENTILATION_SPEED = _input(24, int)
+ERROR_INFO = _input(32, int)
+"""A bitmask with bit n set while error En is on."""
+FIRE_RISK_ALARM = _input(39, is_on)
+DEFROST = _input(44, is_on)
+HEAT_RECOVERY_BYPASS = _input(49, is_on)
+CARBON_DIOXIDE = _input(50, unless_zero)
+"""The reading the unit's own CO2 boost follows, from its built-in sensor or multisensor, in ppm.
+
+None while the unit has no sensor. A transmitter on AUX3 or AUX4 never shows here.
+"""
+
+FAN_SPEED = _number(1, range(6))
+"""1 slowest to 5 fastest; 0 stops both fans."""
+FORCED_CONTROL = _number(2, range(3))
+"""0 off, 1 emergency stop, 2 away; away mode also sets it to 2."""
+SUPPLY_AIR_TEMPERATURE_SETPOINT = _holding(5, signed_tenths, encode=tenths, accepts=range(50, 261))
+FILTER_CHANGE_INTERVAL = _number(8, range(7))
+"""Reminders a year, 0 for none; the unit stores a higher number as 6."""
+AWAY_MODE = _switch(12)
+"""On in away mode, which runs the fans at speed 1; off at home, which restores the speed before it."""
+FILTER_CHANGE_REMINDER = _holding(34, is_on, encode=int, accepts=range(1))
+"""On when the filters are due.
+
+Writing 0 restarts the unit's count to the next reminder, also before the filters are due, so nothing but the user's
+own button press may write it. The unit refuses every other value.
+"""
+SUPPLY_AIR_MINIMUM = _number(50, range(10, 26))
+"""Whole °C, not scaled."""
+BOOSTED_COOLING = _switch(51)
+SAUNA_FUNCTION = _switch(57)
+FIREPLACE_FUNCTION = _switch(58)
+CARBON_DIOXIDE_BOOST_LIMIT = _number(60, range(200, 3001))
+"""The reading in ppm above which the CO2 boost raises both fans."""
+CARBON_DIOXIDE_BOOST_LIMIT_DEFAULT = 900
+"""The CO2 boost limit a new unit comes with."""
+CARBON_DIOXIDE_BOOST = _switch(61)
+BOOST_TIME = _number(62, range(121))
+"""Minutes of boost left; writing N starts a boost that counts down once a minute, writing 0 stops it."""
+BOOST_SPEED = _number(63, range(101))
+"""How many percent a boost raises the fans."""

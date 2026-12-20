@@ -131,6 +131,9 @@
     "setup_invalid_device_data": {
       "message": "Urządzenie przesłało nieoczekiwane dane. Sprawdź, czy jest włączone i podłączone do sieci."
     },
+    "value_not_accepted": {
+      "message": "Urządzenie Airfi nie przyjmuje wartości {value}."
+    },
     "write_failed": {
       "message": "Urządzenie Airfi nie przyjęło polecenia."
     },

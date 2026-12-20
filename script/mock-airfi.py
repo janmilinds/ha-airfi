@@ -87,12 +87,8 @@ from typing import Self
 
 sys.path.insert(0, str(Path(__file__).parent / ".."))
 
-from custom_components.airfi_home.api.register_map import (
-    INPUT_REGISTERS_FILLED_FROM_MAP,
-    REGISTER_LENGTHS_BY_MAP_VERSION,
-    MapVersion,
-)
-from custom_components.airfi_home.binary_sensor.alarms import ENTITY_DESCRIPTIONS as ALARM_DESCRIPTIONS, ERROR_REGISTER
+from custom_components.airfi_home.api import registers
+from custom_components.airfi_home.api.register_map import REGISTER_LENGTHS_BY_MAP_VERSION, MapVersion
 from custom_components.airfi_home.const import (
     AIRFI_MODELS,
     DEFAULT_MODBUS_ID,
@@ -103,30 +99,10 @@ from custom_components.airfi_home.const import (
     MODBUS_ID_MAX,
     MODBUS_ID_MIN,
 )
-from custom_components.airfi_home.number.temperature import ENTITY_DESCRIPTIONS as SETPOINT_DESCRIPTIONS
 from custom_components.airfi_home.sensor.register import ENTITY_DESCRIPTIONS as SENSOR_DESCRIPTIONS
 from custom_components.airfi_home.utils import version_tuple
-from custom_components.airfi_home.utils.boost import HOLDING_REGISTER_BOOST_SPEED, HOLDING_REGISTER_BOOST_TIME
-from custom_components.airfi_home.utils.carbon_dioxide import (
-    CARBON_DIOXIDE_BOOST_LIMIT_DEFAULT,
-    CARBON_DIOXIDE_BOOST_LIMIT_MAX,
-    CARBON_DIOXIDE_BOOST_LIMIT_MIN,
-    HOLDING_REGISTER_CARBON_DIOXIDE_BOOST,
-    HOLDING_REGISTER_CARBON_DIOXIDE_BOOST_LIMIT,
-)
 from custom_components.airfi_home.utils.discovery import get_model_name
-from custom_components.airfi_home.utils.fan import (
-    FORCED_CONTROL_STOP,
-    HOLDING_REGISTER_FAN_ACTIVE,
-    HOLDING_REGISTER_FAN_SPEED,
-    HOLDING_REGISTER_FORCED_CONTROL,
-)
-from custom_components.airfi_home.utils.filter import (
-    FILTER_INTERVAL_MAX,
-    HOLDING_REGISTER_FILTER_INTERVAL,
-    HOLDING_REGISTER_FILTER_REMINDER,
-)
-from custom_components.airfi_home.utils.number import HOLDING_REGISTER_MINIMUM_TEMPERATURE
+from custom_components.airfi_home.utils.fan import FORCED_CONTROL_STOP
 from homeassistant.components.sensor import SensorDeviceClass
 
 logging.basicConfig(
@@ -149,7 +125,28 @@ ILLEGAL_DATA_VALUE = 3
 MBAP_HEADER = struct.Struct(">HHHB")
 
 HARDWARE_VERSION = 160
-SENSOR_ADDRESSES = {description.key: description.address for description in SENSOR_DESCRIPTIONS}
+HOLDING_REGISTER_FAN_SPEED = registers.FAN_SPEED.address
+HOLDING_REGISTER_FORCED_CONTROL = registers.FORCED_CONTROL.address
+HOLDING_REGISTER_TARGET_TEMPERATURE = registers.SUPPLY_AIR_TEMPERATURE_SETPOINT.address
+HOLDING_REGISTER_FILTER_INTERVAL = registers.FILTER_CHANGE_INTERVAL.address
+HOLDING_REGISTER_FAN_ACTIVE = registers.AWAY_MODE.address
+HOLDING_REGISTER_FILTER_REMINDER = registers.FILTER_CHANGE_REMINDER.address
+HOLDING_REGISTER_MINIMUM_TEMPERATURE = registers.SUPPLY_AIR_MINIMUM.address
+HOLDING_REGISTER_CARBON_DIOXIDE_BOOST_LIMIT = registers.CARBON_DIOXIDE_BOOST_LIMIT.address
+HOLDING_REGISTER_CARBON_DIOXIDE_BOOST = registers.CARBON_DIOXIDE_BOOST.address
+HOLDING_REGISTER_BOOST_TIME = registers.BOOST_TIME.address
+HOLDING_REGISTER_BOOST_SPEED = registers.BOOST_SPEED.address
+ERROR_REGISTER = registers.ERROR_INFO.address
+FILTER_INTERVAL_MAX = registers.FILTER_CHANGE_INTERVAL.accepts[-1]
+CARBON_DIOXIDE_BOOST_LIMIT_DEFAULT = registers.CARBON_DIOXIDE_BOOST_LIMIT_DEFAULT
+INPUT_REGISTERS_FILLED_FROM_MAP = {
+    register.address: register.filled_from
+    for register in vars(registers).values()
+    if isinstance(register, registers.Register)
+    and register.table is registers.RegisterTable.INPUT
+    and register.filled_from is not None
+}
+SENSOR_ADDRESSES = {description.key: description.register.address for description in SENSOR_DESCRIPTIONS}
 SENSOR_START_VALUES = {
     "outdoor_air_temperature": 52,
     "extract_air_temperature": 215,
@@ -158,37 +155,31 @@ SENSOR_START_VALUES = {
     "relative_humidity": 45,
 }
 TEMPERATURE_REGISTERS = tuple(
-    description.address
+    description.register.address
     for description in SENSOR_DESCRIPTIONS
     if description.device_class is SensorDeviceClass.TEMPERATURE
 )
-INPUT_REGISTER_RELATIVE_HUMIDITY = SENSOR_ADDRESSES["relative_humidity"]
-HOLDING_REGISTER_TARGET_TEMPERATURE = next(
-    description.address for description in SETPOINT_DESCRIPTIONS if description.key == "supply_air_temperature_setting"
-)
+INPUT_REGISTER_RELATIVE_HUMIDITY = registers.RELATIVE_HUMIDITY.address
 DRIFT_INTERVAL_SECONDS = 5.0
 BOOST_TICK_SECONDS = 60.0
 DEFAULT_BOOST_SPEED = 50
 WRITABLE_VALUES = {
-    HOLDING_REGISTER_FILTER_REMINDER: range(1),
-    HOLDING_REGISTER_CARBON_DIOXIDE_BOOST_LIMIT: range(
-        CARBON_DIOXIDE_BOOST_LIMIT_MIN, CARBON_DIOXIDE_BOOST_LIMIT_MAX + 1
-    ),
-    HOLDING_REGISTER_CARBON_DIOXIDE_BOOST: range(2),
+    HOLDING_REGISTER_FILTER_REMINDER: registers.FILTER_CHANGE_REMINDER.accepts,
+    HOLDING_REGISTER_CARBON_DIOXIDE_BOOST_LIMIT: registers.CARBON_DIOXIDE_BOOST_LIMIT.accepts,
+    HOLDING_REGISTER_CARBON_DIOXIDE_BOOST: registers.CARBON_DIOXIDE_BOOST.accepts,
 }
 """Holding registers that refuse a write outside these values with exception 3."""
-INPUT_REGISTER_EXHAUST_FAN_CONTROL = SENSOR_ADDRESSES["extract_fan_output"]
-INPUT_REGISTER_SUPPLY_FAN_CONTROL = SENSOR_ADDRESSES["supply_fan_output"]
-INPUT_REGISTER_SUPPLY_FAN_RPM = SENSOR_ADDRESSES["supply_fan_rotation_speed"]
-INPUT_REGISTER_EXHAUST_FAN_RPM = SENSOR_ADDRESSES["extract_fan_rotation_speed"]
-INPUT_REGISTER_FAN_SPEED = SENSOR_ADDRESSES["ventilation_speed"]
+INPUT_REGISTER_EXHAUST_FAN_CONTROL = registers.EXTRACT_FAN_OUTPUT.address
+INPUT_REGISTER_SUPPLY_FAN_CONTROL = registers.SUPPLY_FAN_OUTPUT.address
+INPUT_REGISTER_SUPPLY_FAN_RPM = registers.SUPPLY_FAN_ROTATION_SPEED.address
+INPUT_REGISTER_EXHAUST_FAN_RPM = registers.EXTRACT_FAN_ROTATION_SPEED.address
+INPUT_REGISTER_FAN_SPEED = registers.VENTILATION_SPEED.address
 INPUT_REGISTER_FORCED_CONTROL = 25
 FORCED_CONTROL_AWAY = 2
 AWAY_SPEED = 1
-ALARM_ADDRESSES = {description.key: description.address for description in ALARM_DESCRIPTIONS}
-INPUT_REGISTER_EMERGENCY_STOP = ALARM_ADDRESSES["emergency_stop"]
-INPUT_REGISTER_FAN_FAULT = ALARM_ADDRESSES["fan_fault"]
-INPUT_REGISTER_FIRE_RISK_ALARM = ALARM_ADDRESSES["fire_risk_alarm"]
+INPUT_REGISTER_EMERGENCY_STOP = registers.EMERGENCY_STOP.address
+INPUT_REGISTER_FAN_FAULT = registers.FAN_FAULT.address
+INPUT_REGISTER_FIRE_RISK_ALARM = registers.FIRE_RISK_ALARM.address
 ERROR_GENERAL_ALARM = 1 << 0
 ERROR_EXTERNAL_STOP = 1 << 1
 ERROR_SUPPLY_FAN = 1 << 3
@@ -358,7 +349,7 @@ class MockAirfiUnit:
         self.holding_registers = holding_registers
         self.hidden_input_registers = hidden_input_registers
         self.fixed_input_registers = dict(fixed_input_registers or {})
-        self.map_version = version_tuple(input_registers[2])
+        self.map_version = version_tuple(input_registers[registers.MAP_VERSION.address - 1])
         self._home_speed = self._holding(HOLDING_REGISTER_FAN_SPEED)
         self.unit_id = unit_id
         self._clock = clock

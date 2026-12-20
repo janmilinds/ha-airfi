@@ -18,7 +18,8 @@ custom_components/airfi_home/
 │   ├── __init__.py          # Exports AirfiApiClient, exceptions
 │   ├── client.py            # Modbus TCP client (pymodbus)
 │   ├── firmware_index.py    # Newest firmware version from Airfi's server (HTTPS)
-│   └── register_map.py      # Register counts per map version, registers filled only from a later map
+│   ├── register_map.py      # Register counts per map version
+│   └── registers.py         # One definition per register the integration reads or writes
 ├── binary_sensor/           # Binary sensor platform
 │   ├── __init__.py          # Platform setup
 │   ├── alarms.py            # Faults, alarms and error codes
@@ -86,27 +87,34 @@ custom_components/airfi_home/
 │   └── firmware.py          # Firmware update entity (shows, does not install)
 └── utils/                   # Integration-wide utilities
     ├── __init__.py
-    ├── boost.py             # Boost register addresses and durations
-    ├── carbon_dioxide.py    # CO2 reading and CO2 boost register addresses
+    ├── boost.py             # Boost durations
     ├── discovery.py         # UDP multicast scan and long-lived listener
     ├── error_mapping.py     # Modbus error code mapping
-    ├── fan.py               # Fan speed and home/away register addresses
-    ├── filter.py            # Filter change register addresses
-    ├── frontend.py          # Serves the card and loads it on every dashboard page
-    └── number.py            # Minimum temperature register address
+    ├── fan.py               # Fan speeds and forced control values
+    └── frontend.py          # Serves the card and loads it on every dashboard page
 ```
 
-An entity backed by one register describes it in its `EntityDescription` through the
-`AirfiRegisterDescription` mixin in `entity_utils/registers.py`: the register type, its address and a
-`value_fn` that turns the raw value into the entity's value. A platform adds these entities with
+Every register the integration reads or writes is defined once in `api/registers.py`: its table, address, how its raw
+value becomes the value it stands for and back, the raw values the unit accepts in a write, and, for a register that
+older maps have but leave at 0, the first map that fills it. Entities, the coordinator and the mock unit all name these
+definitions, and no other module of the integration holds a register address, except for the version registers
+3x00001–3x00003: the lookup that finds the unit's map reads them before it is known, so they are read by position. Tests write out the addresses and raw
+values they expect the unit to receive, so they check the definitions instead of repeating them. `AirfiDeviceData.value()` reads a register through its
+definition, and returns None when the poll did not reach it or the unit's map is older than the one that fills it, so
+neither an entity nor coordinator logic sees that 0. Every write goes through `AirfiDataUpdateCoordinator.async_write()`,
+which encodes the value and refuses one the unit does not accept before anything reaches the unit.
+`tests/api/test_registers.py` checks each definition against [REGISTER_MAP.md](REGISTER_MAP.md): the address of the
+register its table's section gives the name the test lists for the definition, the same scale, and a write range within
+the documented one.
+
+An entity backed by one register names its definition in its `EntityDescription` through the
+`AirfiRegisterDescription` mixin in `entity_utils/registers.py`, with a `value_fn` only where the entity shows
+something other than the register's value, such as one bit of it. A platform adds these entities with
 `async_add_register_entities()`, which creates one only when the unit reports its register, so adding one is a
 description entry. A description with `needs_reading_of` names the input register of a sensor the unit may lack:
-the entity starts disabled while that register reads 0 and is enabled once it reads more. A register that older maps have but
-leave at 0 is also listed in `INPUT_REGISTERS_FILLED_FROM_MAP` in `api/register_map.py`, with the first map that
-fills it; below that map `AirfiDeviceData.input_register()` returns None, so neither an entity nor coordinator
-logic sees the 0. The fan, the boost
+the entity starts disabled while that register reads 0 and is enabled once it reads more. The fan, the boost
 end sensor and the supply air setpoint's write keep their own logic and read registers through
-`AirfiDeviceData.holding_register()`.
+`AirfiDeviceData.value()`.
 
 Every register's address, range, scale and the map version that introduced it: [REGISTER_MAP.md](REGISTER_MAP.md).
 

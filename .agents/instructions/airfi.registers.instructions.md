@@ -1,0 +1,26 @@
+---
+name: "Airfi Registers"
+description: "Where the unit's Modbus registers are defined, how they are read and written, and how tests and the mock unit use the definitions"
+applyTo: "custom_components/airfi_home/**, script/mock-airfi.py, tests/**"
+paths:
+  - "custom_components/airfi_home/**"
+  - "script/mock-airfi.py"
+  - "tests/**"
+---
+
+# Airfi Register Instructions
+
+## Registers are defined once
+
+- ✅ A new register-backed entity or check first adds its register's definition to `api/registers.py` — table,
+  address, conversion both ways, the raw values a write may use — and names that definition.
+- ❌ No register address or scale outside `api/registers.py` in the integration, nor in the mock unit for a register
+  the integration reads. The one exception is the version registers 3x00001–3x00003: the lookup that finds the unit's
+  map reads them before it is known, so the client, the coordinator and the config flow read them by position.
+- ✅ A test writes out the address and raw value it expects the unit to receive, such as `(12, 1)` for away mode, so
+  it checks the definition instead of repeating it.
+- ✅ Every write is `coordinator.async_write(definition, value)`; it encodes the value and refuses one outside
+  `accepts`. `tests/api/test_registers.py` checks each address against the register `REGISTER_MAP.md` gives the name
+  listed in its `DOCUMENTED_NAMES`, and each write range against the documented one.
+- ✅ A register the unit answers on older maps but fills only from a later one gets `filled_from` on its definition:
+  no entity shows a value the unit does not mean, and code that decides on it gets `None` instead of a misleading 0.

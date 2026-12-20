@@ -6,8 +6,8 @@ from types import SimpleNamespace
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.airfi_home.api.registers import FILTER_CHANGE_INTERVAL, FILTER_CHANGE_REMINDER
 from custom_components.airfi_home.const import DOMAIN
-from custom_components.airfi_home.utils.filter import HOLDING_REGISTER_FILTER_INTERVAL, HOLDING_REGISTER_FILTER_REMINDER
 from homeassistant.const import STATE_OFF, STATE_ON, EntityCategory, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -42,7 +42,7 @@ async def test_entities_are_enabled_when_the_unit_reminds(
     disabled_by: er.RegistryEntryDisabler | None,
 ) -> None:
     """A unit added with the reminder off gets its entities disabled, one with an interval gets them enabled."""
-    mock_api.get_data.return_value["holding_registers"][HOLDING_REGISTER_FILTER_INTERVAL - 1] = interval
+    mock_api.get_data.return_value["holding_registers"][FILTER_CHANGE_INTERVAL.address - 1] = interval
     config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
@@ -59,10 +59,10 @@ async def test_turning_the_reminder_on_enables_the_entities(
     """An interval set later, also on the unit itself, enables the entities, and turning it off leaves them."""
     assert _disabled_by(entity_registry, init_map_2_9_integration) == [INTEGRATION, INTEGRATION]
 
-    await report_holding_register(HOLDING_REGISTER_FILTER_INTERVAL, 2)
+    await report_holding_register(FILTER_CHANGE_INTERVAL.address, 2)
     assert _disabled_by(entity_registry, init_map_2_9_integration) == [None, None]
 
-    await report_holding_register(HOLDING_REGISTER_FILTER_INTERVAL, 0)
+    await report_holding_register(FILTER_CHANGE_INTERVAL.address, 0)
     assert _disabled_by(entity_registry, init_map_2_9_integration) == [None, None]
 
 
@@ -76,7 +76,7 @@ async def test_entities_a_user_disabled_stay_disabled(
     for entity in _entities(entity_registry, init_map_2_9_integration):
         entity_registry.async_update_entity(entity.entity_id, disabled_by=USER)
 
-    await report_holding_register(HOLDING_REGISTER_FILTER_INTERVAL, 2)
+    await report_holding_register(FILTER_CHANGE_INTERVAL.address, 2)
 
     assert _disabled_by(entity_registry, init_map_2_9_integration) == [USER, USER]
 
@@ -91,7 +91,7 @@ async def test_entities_stay_disabled_when_new_entities_are_turned_off(
     """Turning the reminder on does not override a user who keeps the unit's new entities disabled."""
     hass.config_entries.async_update_entry(init_map_2_9_integration, pref_disable_new_entities=True)
 
-    await report_holding_register(HOLDING_REGISTER_FILTER_INTERVAL, 2)
+    await report_holding_register(FILTER_CHANGE_INTERVAL.address, 2)
 
     assert _disabled_by(entity_registry, init_map_2_9_integration) == [INTEGRATION, INTEGRATION]
 
@@ -109,8 +109,8 @@ async def test_interval_set_while_home_assistant_was_down(
     """The entities are enabled as soon as the integration loads again, and the reminder shows its register."""
     assert await hass.config_entries.async_unload(init_integration.entry_id)
     registers = mock_api.get_data.return_value["holding_registers"]
-    registers[HOLDING_REGISTER_FILTER_INTERVAL - 1] = 2
-    registers[HOLDING_REGISTER_FILTER_REMINDER - 1] = raw
+    registers[FILTER_CHANGE_INTERVAL.address - 1] = 2
+    registers[FILTER_CHANGE_REMINDER.address - 1] = raw
 
     assert await hass.config_entries.async_setup(init_integration.entry_id)
     await hass.async_block_till_done()

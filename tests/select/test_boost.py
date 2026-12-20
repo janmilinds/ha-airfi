@@ -7,8 +7,8 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.airfi_home.api.registers import BOOST_TIME
 from custom_components.airfi_home.const import DOMAIN
-from custom_components.airfi_home.utils.boost import HOLDING_REGISTER_BOOST_TIME
 from homeassistant.components.select import ATTR_OPTION, DOMAIN as SELECT_DOMAIN, SERVICE_SELECT_OPTION
 from homeassistant.const import ATTR_ENTITY_ID, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
@@ -42,7 +42,7 @@ async def test_boost_shows_the_shortest_option_covering_the_remaining_time(
     expected: str,
 ) -> None:
     """A running 47-minute boost shows 60 minutes; no boost shows 0."""
-    await report_holding_register(HOLDING_REGISTER_BOOST_TIME, remaining)
+    await report_holding_register(BOOST_TIME.address, remaining)
 
     entity_id = _boost_entity_id(hass, init_map_2_9_integration)
     assert entity_id is not None
@@ -69,7 +69,7 @@ async def test_selecting_an_option_writes_the_boost_timer(
         blocking=True,
     )
 
-    map_2_9_api.write_holding_register.assert_awaited_once_with(HOLDING_REGISTER_BOOST_TIME, minutes)
+    map_2_9_api.write_holding_register.assert_awaited_once_with(BOOST_TIME.address, minutes)
     assert map_2_9_api.get_data.await_count > reads
 
 
@@ -92,7 +92,7 @@ async def test_selected_option_shows_until_the_unit_reports(
         )
     assert hass.states.get(entity_id).state == "90"
 
-    await report_holding_register(HOLDING_REGISTER_BOOST_TIME, 0)
+    await report_holding_register(BOOST_TIME.address, 0)
     assert hass.states.get(entity_id).state == "0"
 
 
@@ -112,7 +112,7 @@ async def test_boost_is_unknown_when_the_unit_leaves_the_register_out(
     map_2_9_api: SimpleNamespace,
 ) -> None:
     """A poll that ends before the boost time register leaves the boost unknown, not unavailable."""
-    map_2_9_api.get_data.return_value["holding_registers"] = [0] * (HOLDING_REGISTER_BOOST_TIME - 1)
+    map_2_9_api.get_data.return_value["holding_registers"] = [0] * (BOOST_TIME.address - 1)
     await init_map_2_9_integration.runtime_data.coordinator.async_refresh()
     await hass.async_block_till_done()
 

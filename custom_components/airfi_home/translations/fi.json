@@ -131,6 +131,9 @@
     "setup_invalid_device_data": {
       "message": "Laite lähetti odottamattomia tietoja. Tarkista, että laite on päällä ja yhdistetty verkkoon."
     },
+    "value_not_accepted": {
+      "message": "Airfi-laite ei hyväksy arvoa {value}."
+    },
     "write_failed": {
       "message": "Airfi-laite ei hyväksynyt komentoa."
     },

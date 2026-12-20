@@ -131,6 +131,9 @@
     "setup_invalid_device_data": {
       "message": "The device sent unexpected data. Check that it is powered on and connected to your network."
     },
+    "value_not_accepted": {
+      "message": "The Airfi device does not accept the value {value}."
+    },
     "write_failed": {
       "message": "The Airfi device did not accept the command."
     },
