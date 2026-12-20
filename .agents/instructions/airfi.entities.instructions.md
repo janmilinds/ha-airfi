@@ -53,9 +53,13 @@ both), so map names are not entity names. In every language:
 
 - ✅ A new register-backed entity first adds its register's definition to `api/registers.py` — table, address,
   conversion both ways, the raw values a write may use — and its description names that definition.
-- ❌ No register address or scale outside `api/registers.py`, in the integration, its tests or the mock unit.
+- ❌ No register address or scale outside `api/registers.py` in the integration, nor in the mock unit for a register
+  the integration reads.
+- ✅ A test writes out the address and raw value it expects the unit to receive, such as `(12, 1)` for away mode, so
+  it checks the definition instead of repeating it.
 - ✅ Every write is `coordinator.async_write(definition, value)`; it encodes the value and refuses one outside
-  `accepts`. A write range stays within the one `REGISTER_MAP.md` gives; `tests/api/test_registers.py` checks it.
+  `accepts`. `tests/api/test_registers.py` checks each address against the register `REGISTER_MAP.md` gives the name
+  listed in its `DOCUMENTED_NAMES`, and each write range against the documented one.
 
 ## Fan readings are primary
 

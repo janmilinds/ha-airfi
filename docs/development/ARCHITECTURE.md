@@ -97,12 +97,14 @@ custom_components/airfi_home/
 Every register the integration reads or writes is defined once in `api/registers.py`: its table, address, how its raw
 value becomes the value it stands for and back, the raw values the unit accepts in a write, and, for a register that
 older maps have but leave at 0, the first map that fills it. Entities, the coordinator and the mock unit all name these
-definitions; no other module holds a register address. `AirfiDeviceData.value()` reads a register through its
+definitions, and no other module of the integration holds a register address. Tests write out the addresses and raw
+values they expect the unit to receive, so they check the definitions instead of repeating them. `AirfiDeviceData.value()` reads a register through its
 definition, and returns None when the poll did not reach it or the unit's map is older than the one that fills it, so
 neither an entity nor coordinator logic sees that 0. Every write goes through `AirfiDataUpdateCoordinator.async_write()`,
 which encodes the value and refuses one the unit does not accept before anything reaches the unit.
-`tests/api/test_registers.py` checks each definition against [REGISTER_MAP.md](REGISTER_MAP.md): a row in its table's
-section, the same scale, and a write range within the documented one.
+`tests/api/test_registers.py` checks each definition against [REGISTER_MAP.md](REGISTER_MAP.md): the address of the
+register its table's section gives the name the test lists for the definition, the same scale, and a write range within
+the documented one.
 
 An entity backed by one register names its definition in its `EntityDescription` through the
 `AirfiRegisterDescription` mixin in `entity_utils/registers.py`, with a `value_fn` only where the entity shows

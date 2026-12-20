@@ -27,6 +27,42 @@ RANGE = re.compile(r"^(?P<low>\d+)–(?P<high>\d+)$")
 
 DEFINITIONS = {name: value for name, value in vars(registers).items() if isinstance(value, Register)}
 WRITABLE = {name: register for name, register in DEFINITIONS.items() if register.encode is not None}
+DOCUMENTED_NAMES = {
+    "MAP_VERSION": "Map version",
+    "OUTDOOR_AIR_TEMPERATURE": "T1 outdoor air temperature",
+    "EXTRACT_AIR_TEMPERATURE": "T3 extract air temperature",
+    "EXHAUST_AIR_TEMPERATURE": "T4 exhaust air temperature",
+    "SUPPLY_AIR_TEMPERATURE": "T5 supply air temperature",
+    "EXTRACT_FAN_OUTPUT": "Extract fan control",
+    "SUPPLY_FAN_OUTPUT": "Supply fan control",
+    "OVERPRESSURE": "Fireplace / pressure equalization (AUX1)",
+    "EMERGENCY_STOP": "Emergency stop",
+    "FREEZING_RISK_ALARM": "Freezing risk alarm",
+    "FAN_FAULT": "Unit fault",
+    "SUPPLY_FAN_ROTATION_SPEED": "Supply fan speed",
+    "EXTRACT_FAN_ROTATION_SPEED": "Extract fan speed",
+    "RELATIVE_HUMIDITY": "Measured humidity",
+    "VENTILATION_SPEED": "Fan speed",
+    "ERROR_INFO": "Error info",
+    "FIRE_RISK_ALARM": "Fire risk alarm",
+    "DEFROST": "Defrost active",
+    "HEAT_RECOVERY_BYPASS": "Bypass state",
+    "CARBON_DIOXIDE": "CO2",
+    "FAN_SPEED": "Speed",
+    "FORCED_CONTROL": "Forced control",
+    "SUPPLY_AIR_TEMPERATURE_SETPOINT": "Temperature setpoint",
+    "FILTER_CHANGE_INTERVAL": "Filter change interval",
+    "AWAY_MODE": "Home / away",
+    "FILTER_CHANGE_REMINDER": "Filter change reminder",
+    "SUPPLY_AIR_MINIMUM": "Supply air minimum",
+    "BOOSTED_COOLING": "Enhanced cooling allowed",
+    "SAUNA_FUNCTION": "Sauna mode",
+    "FIREPLACE_FUNCTION": "Pressure equalization / fireplace",
+    "CARBON_DIOXIDE_BOOST_LIMIT": "CO2 boost setpoint",
+    "CARBON_DIOXIDE_BOOST": "CO2 boost",
+    "BOOST_TIME": "Boost time",
+    "BOOST_SPEED": "Boost speed",
+}
 
 
 def _documented_rows() -> dict[str, dict[str, str]]:
@@ -148,11 +184,20 @@ def test_only_holding_registers_are_written(name: str) -> None:
 
 @pytest.mark.unit
 @pytest.mark.parametrize("name", DEFINITIONS)
-def test_register_map_describes_the_register(name: str) -> None:
-    """REGISTER_MAP.md has a row for the register in its own table's section, and not a reserved one."""
+def test_register_map_names_the_register(name: str) -> None:
+    """The definition's address is the one REGISTER_MAP.md gives the register named for it in DOCUMENTED_NAMES.
+
+    The names are kept apart from the definitions, so an address changed by mistake fails here.
+    """
     register = str(DEFINITIONS[name])
     assert register in DOCUMENTED
-    assert DOCUMENTED[register]["name"] != "reserved"
+    assert DOCUMENTED[register]["name"] == DOCUMENTED_NAMES[name]
+
+
+@pytest.mark.unit
+def test_each_definition_has_a_documented_name() -> None:
+    """DOCUMENTED_NAMES lists every definition and no other."""
+    assert DOCUMENTED_NAMES.keys() == DEFINITIONS.keys()
 
 
 @pytest.mark.unit
