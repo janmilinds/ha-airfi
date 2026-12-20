@@ -226,9 +226,11 @@ actions:
 
 All sensors report `measurement` state class, making them suitable for long-term statistics in Home Assistant.
 
+If a temperature sensor in the unit is missing or broken, the unit reports a value below −55 °C, and the temperature shows unknown instead.
+
 **Supply air after heat recovery temperature:** many units have no sensor in this place. The sensor is disabled until the unit reports a reading, and shows unknown if the reading stops. With the outdoor and extract air temperatures it shows how well the heat recovery cell works: (after heat recovery − outdoor) ÷ (extract − outdoor). The **Supply air temperature** is the one the temperature settings control.
 
-**Water coil temperature:** the temperature the unit's freeze protection watches on a water coil. It is enabled by default only on models with a water coil; on other models the unit does not use it. If the sensor is broken, it shows unknown.
+**Water coil temperature:** the temperature the unit's freeze protection watches on a water coil. It is enabled by default only on models with a water coil; on other models the unit does not use it.
 
 **Ventilation speed:** in away mode it shows 1, the speed the unit runs at. A boost leaves it at the selected speed; the fan output and rotation speed show the boost.
 

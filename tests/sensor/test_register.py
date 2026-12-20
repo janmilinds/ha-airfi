@@ -7,8 +7,13 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.airfi_home.api.registers import (
+    EXHAUST_AIR_TEMPERATURE,
+    EXTRACT_AIR_TEMPERATURE,
+    OUTDOOR_AIR_TEMPERATURE,
     SUPPLY_AIR_AFTER_HEAT_RECOVERY_TEMPERATURE,
+    SUPPLY_AIR_TEMPERATURE,
     WATER_COIL_TEMPERATURE,
+    Register,
 )
 from custom_components.airfi_home.const import DOMAIN
 from homeassistant.const import EntityCategory
@@ -79,6 +84,39 @@ NO_SENSOR = 64916
 InputRegisters = Callable[[dict[int, int]], Coroutine[None, None, None]]
 HEAT_RECOVERY_KEY = "supply_air_after_heat_recovery_temperature"
 WATER_COIL_KEY = "water_coil_temperature"
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("key", "register"),
+    [
+        pytest.param("outdoor_air_temperature", OUTDOOR_AIR_TEMPERATURE, id="T1"),
+        pytest.param("extract_air_temperature", EXTRACT_AIR_TEMPERATURE, id="T3"),
+        pytest.param("exhaust_air_temperature", EXHAUST_AIR_TEMPERATURE, id="T4"),
+        pytest.param("supply_air_temperature", SUPPLY_AIR_TEMPERATURE, id="T5"),
+    ],
+)
+async def test_temperature_shows_unknown_without_its_sensor(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    set_up_with_input_registers: InputRegisters,
+    poll_input_registers: InputRegisters,
+    key: str,
+    register: Register[float | None],
+) -> None:
+    """A missing or broken sensor shows unknown rather than about -62 °C, and the sensor stays enabled."""
+    await set_up_with_input_registers({register.address: NO_SENSOR})
+    registry_entry = _registry_entry(entity_registry, key)
+    assert registry_entry.disabled_by is None
+    state = hass.states.get(registry_entry.entity_id)
+    assert state is not None
+    assert state.state == "unknown"
+
+    await poll_input_registers({register.address: 64986})
+
+    state = hass.states.get(registry_entry.entity_id)
+    assert state is not None
+    assert state.state == "-55.0"
 
 
 @pytest.mark.integration
