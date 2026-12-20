@@ -1,6 +1,7 @@
 """Read-only sensors whose value is one Modbus register."""
 
 from dataclasses import dataclass
+from typing import Any
 
 from custom_components.airfi_home.api.registers import (
     CARBON_DIOXIDE,
@@ -32,9 +33,9 @@ class AirfiSensorEntityDescription(SensorEntityDescription, AirfiRegisterDescrip
 
 def _temperature(
     key: str,
-    register: Register[float] | Register[float | None],
+    register: Register[Any],
     *,
-    needs_reading_of: Register[float | None] | None = None,
+    needs_reading_of: Register[Any] | None = None,
     enabled_on_water_models_only: bool = False,
     entity_category: EntityCategory | None = None,
 ) -> AirfiSensorEntityDescription:

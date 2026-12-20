@@ -1,5 +1,6 @@
 """Test the register-backed sensors."""
 
+from collections.abc import Callable, Coroutine
 from types import SimpleNamespace
 
 import pytest
@@ -34,10 +35,16 @@ async def test_sensor_not_created_when_the_poll_does_not_reach_its_register(
     assert entity_registry.async_get_entity_id("sensor", DOMAIN, "12345678_supply_air_temperature") is not None
 
 
-def _carbon_dioxide_entity_id(hass: HomeAssistant) -> str:
-    entity_id = er.async_get(hass).async_get_entity_id("sensor", DOMAIN, "12345678_carbon_dioxide")
+def _registry_entry(entity_registry: er.EntityRegistry, key: str) -> er.RegistryEntry:
+    entity_id = entity_registry.async_get_entity_id("sensor", DOMAIN, f"12345678_{key}")
     assert entity_id is not None
-    return entity_id
+    registry_entry = entity_registry.async_get(entity_id)
+    assert registry_entry is not None
+    return registry_entry
+
+
+def _carbon_dioxide_entity_id(hass: HomeAssistant) -> str:
+    return _registry_entry(er.async_get(hass), "carbon_dioxide").entity_id
 
 
 @pytest.mark.integration
@@ -69,49 +76,25 @@ async def test_carbon_dioxide_zero_is_unknown(hass: HomeAssistant) -> None:
 
 NO_SENSOR = 64916
 """About -62 °C, what a temperature input reads with no sensor fitted."""
+InputRegisters = Callable[[dict[int, int]], Coroutine[None, None, None]]
 HEAT_RECOVERY_KEY = "supply_air_after_heat_recovery_temperature"
 WATER_COIL_KEY = "water_coil_temperature"
-
-
-async def _set_up(
-    hass: HomeAssistant, mock_api: SimpleNamespace, config_entry: MockConfigEntry, input_values: dict[int, int]
-) -> None:
-    registers = mock_api.get_data.return_value["input_registers"]
-    for address, value in input_values.items():
-        registers[address - 1] = value
-    config_entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(config_entry.entry_id)
-    await hass.async_block_till_done()
-
-
-async def _report(hass: HomeAssistant, mock_api: SimpleNamespace, config_entry: MockConfigEntry, raw: int) -> None:
-    mock_api.get_data.return_value["input_registers"][SUPPLY_AIR_AFTER_HEAT_RECOVERY_TEMPERATURE.address - 1] = raw
-    await config_entry.runtime_data.coordinator.async_refresh()
-    await hass.async_block_till_done()
-
-
-def _registry_entry(entity_registry: er.EntityRegistry, key: str) -> er.RegistryEntry:
-    entity_id = entity_registry.async_get_entity_id("sensor", DOMAIN, f"12345678_{key}")
-    assert entity_id is not None
-    registry_entry = entity_registry.async_get(entity_id)
-    assert registry_entry is not None
-    return registry_entry
 
 
 @pytest.mark.integration
 async def test_supply_air_after_heat_recovery_enabled_once_the_sensor_reads(
     hass: HomeAssistant,
     entity_registry: er.EntityRegistry,
-    mock_api: SimpleNamespace,
-    config_entry: MockConfigEntry,
+    set_up_with_input_registers: InputRegisters,
+    poll_input_registers: InputRegisters,
 ) -> None:
     """T2 starts disabled while it reads below -55 °C, as with no sensor, and a later reading enables it."""
-    await _set_up(hass, mock_api, config_entry, {SUPPLY_AIR_AFTER_HEAT_RECOVERY_TEMPERATURE.address: NO_SENSOR})
+    await set_up_with_input_registers({SUPPLY_AIR_AFTER_HEAT_RECOVERY_TEMPERATURE.address: NO_SENSOR})
     registry_entry = _registry_entry(entity_registry, HEAT_RECOVERY_KEY)
     assert registry_entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION
     assert registry_entry.entity_category is None
 
-    await _report(hass, mock_api, config_entry, 165)
+    await poll_input_registers({SUPPLY_AIR_AFTER_HEAT_RECOVERY_TEMPERATURE.address: 165})
 
     assert _registry_entry(entity_registry, HEAT_RECOVERY_KEY).disabled_by is None
 
@@ -120,18 +103,18 @@ async def test_supply_air_after_heat_recovery_enabled_once_the_sensor_reads(
 async def test_supply_air_after_heat_recovery_shows_unknown_once_the_sensor_is_gone(
     hass: HomeAssistant,
     entity_registry: er.EntityRegistry,
-    mock_api: SimpleNamespace,
-    config_entry: MockConfigEntry,
+    set_up_with_input_registers: InputRegisters,
+    poll_input_registers: InputRegisters,
 ) -> None:
     """A fitted T2 shows its reading, and the no-sensor value afterwards is unknown rather than about -62 °C."""
-    await _set_up(hass, mock_api, config_entry, {SUPPLY_AIR_AFTER_HEAT_RECOVERY_TEMPERATURE.address: 165})
+    await set_up_with_input_registers({SUPPLY_AIR_AFTER_HEAT_RECOVERY_TEMPERATURE.address: 165})
     entity_id = _registry_entry(entity_registry, HEAT_RECOVERY_KEY).entity_id
     state = hass.states.get(entity_id)
     assert state is not None
     assert state.state == "16.5"
     assert state.attributes["device_class"] == "temperature"
 
-    await _report(hass, mock_api, config_entry, NO_SENSOR)
+    await poll_input_registers({SUPPLY_AIR_AFTER_HEAT_RECOVERY_TEMPERATURE.address: NO_SENSOR})
 
     state = hass.states.get(entity_id)
     assert state is not None
@@ -152,14 +135,13 @@ async def test_supply_air_after_heat_recovery_shows_unknown_once_the_sensor_is_g
 async def test_water_coil_temperature_enabled_on_water_models(
     hass: HomeAssistant,
     entity_registry: er.EntityRegistry,
-    mock_api: SimpleNamespace,
-    config_entry: MockConfigEntry,
+    set_up_with_input_registers: InputRegisters,
     raw: int,
     disabled_by: er.RegistryEntryDisabler | None,
     expected: str | None,
 ) -> None:
     """T6 is a diagnostic sensor on every model, enabled by default only where the unit has a water coil."""
-    await _set_up(hass, mock_api, config_entry, {WATER_COIL_TEMPERATURE.address: raw})
+    await set_up_with_input_registers({WATER_COIL_TEMPERATURE.address: raw})
 
     registry_entry = _registry_entry(entity_registry, WATER_COIL_KEY)
     assert registry_entry.entity_category is EntityCategory.DIAGNOSTIC

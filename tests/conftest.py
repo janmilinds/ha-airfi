@@ -27,6 +27,7 @@ from custom_components.airfi_home.const import (
     DOMAIN,
 )
 from custom_components.airfi_home.utils.discovery import DATA_DISCOVERY_LISTENER
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_NAME
 from homeassistant.core import HomeAssistant
 
@@ -155,6 +156,51 @@ async def _async_set_up(hass: HomeAssistant, config_entry: MockConfigEntry) -> M
     await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
     return config_entry
+
+
+def _set_input_registers(mock_api: SimpleNamespace, values: dict[int, int]) -> None:
+    registers = mock_api.get_data.return_value["input_registers"]
+    for address, value in values.items():
+        registers[address - 1] = value
+
+
+@pytest.fixture
+def set_up_with_input_registers(
+    hass: HomeAssistant, mock_api: SimpleNamespace, config_entry: MockConfigEntry
+) -> Callable[[dict[int, int]], Coroutine[None, None, None]]:
+    """
+    Set the integration up from a unit whose input registers hold the given values.
+
+    Returns:
+        A coroutine function taking the values by register address.
+
+    """
+
+    async def _set_up(values: dict[int, int]) -> None:
+        _set_input_registers(mock_api, values)
+        assert (await _async_set_up(hass, config_entry)).state is ConfigEntryState.LOADED
+
+    return _set_up
+
+
+@pytest.fixture
+def poll_input_registers(
+    hass: HomeAssistant, mock_api: SimpleNamespace, config_entry: MockConfigEntry
+) -> Callable[[dict[int, int]], Coroutine[None, None, None]]:
+    """
+    Let the set-up unit report new input register values, and poll them.
+
+    Returns:
+        A coroutine function taking the values by register address.
+
+    """
+
+    async def _poll(values: dict[int, int]) -> None:
+        _set_input_registers(mock_api, values)
+        await config_entry.runtime_data.coordinator.async_refresh()
+        await hass.async_block_till_done()
+
+    return _poll
 
 
 @pytest.fixture
