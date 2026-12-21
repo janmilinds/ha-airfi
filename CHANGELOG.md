@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.0](https://github.com/janmilinds/ha-airfi/compare/v2.2.0...v2.3.0) (2026-12-21)
+
+
+### 🎉 What's new
+
+* **binary_sensor:** show when the cooker hood damper is open ([#207](https://github.com/janmilinds/ha-airfi/issues/207)) ([03d25f7](https://github.com/janmilinds/ha-airfi/commit/03d25f7ac4415e5557ac11f6cd79e3044c17f9b3))
+* **number:** add the supply air away and minimum temperature settings ([eb13950](https://github.com/janmilinds/ha-airfi/commit/eb13950a234f518304bb0623c5772fb70b5992a0))
+* **sensor:** add the supply air after heat recovery and water coil temperatures ([#194](https://github.com/janmilinds/ha-airfi/issues/194)) ([efcdcc5](https://github.com/janmilinds/ha-airfi/commit/efcdcc5b8e402cada92cd4b787a4301e5a3481c9))
+* **update:** offer only firmware made for the unit's model ([ed44318](https://github.com/janmilinds/ha-airfi/commit/ed443182c1254e214646bc21928b4b2c27e62588))
+* **update:** show what a new firmware changes ([#203](https://github.com/janmilinds/ha-airfi/issues/203)) ([ed44318](https://github.com/janmilinds/ha-airfi/commit/ed443182c1254e214646bc21928b4b2c27e62588))
+
+
+### 🐛 Fixed
+
+* **fan:** skip writes the unit is known to have, and keep a new speed until a poll reports it ([#195](https://github.com/janmilinds/ha-airfi/issues/195)) ([f1db6ae](https://github.com/janmilinds/ha-airfi/commit/f1db6aeec1d94b52de7e8132094dc4126a0adb17))
+* **frontend:** step the card's speed, boost and away keys from the last press, not the last reading ([#209](https://github.com/janmilinds/ha-airfi/issues/209)) ([71b825a](https://github.com/janmilinds/ha-airfi/commit/71b825a8ae1d8738bf685694815953494f51f6a9))
+* name the temperature sensors and the supply air temperature setting apart ([#188](https://github.com/janmilinds/ha-airfi/issues/188)) ([f202899](https://github.com/janmilinds/ha-airfi/commit/f20289901d22eff11066bc402ae2820e60f222e9))
+* **number:** align the supply air temperature setting's range with the unit ([#190](https://github.com/janmilinds/ha-airfi/issues/190)) ([0f7ccea](https://github.com/janmilinds/ha-airfi/commit/0f7ccea16b729f4c93a9a865172003d9b2023c5d))
+* **number:** stop setting the supply air minimum with the supply air temperature setting ([eb13950](https://github.com/janmilinds/ha-airfi/commit/eb13950a234f518304bb0623c5772fb70b5992a0))
+* **sensor:** show unknown for a missing outdoor, extract, exhaust or supply air sensor ([#204](https://github.com/janmilinds/ha-airfi/issues/204)) ([58e4b1f](https://github.com/janmilinds/ha-airfi/commit/58e4b1fffc9e1116a9c576c80eb083aa6250aed2))
+* **switch:** show boosted cooling as an enabled setting ([#192](https://github.com/janmilinds/ha-airfi/issues/192)) ([07faac4](https://github.com/janmilinds/ha-airfi/commit/07faac4151ffdb2e17829fe2822714ac6e2f90c9))
+* **translations:** keep each entity's own icon while it is unavailable ([#193](https://github.com/janmilinds/ha-airfi/issues/193)) ([81d26bc](https://github.com/janmilinds/ha-airfi/commit/81d26bcd8e52082756aa2d3aec28854d9dab9c57))
+* **translations:** name boosted cooling "Forcerad kylning" in Swedish ([07faac4](https://github.com/janmilinds/ha-airfi/commit/07faac4151ffdb2e17829fe2822714ac6e2f90c9))
+
 ## [2.2.0](https://github.com/janmilinds/ha-airfi/compare/v2.1.0...v2.2.0) (2026-12-17)
 
 
