@@ -1,0 +1,92 @@
+import type { ReactiveController, ReactiveControllerHost } from "lit";
+
+/** How long after the last key press a chosen value is sent, so that a quick series of presses sends one. */
+export const SEND_DELAY_MS = 400;
+
+/** How long a sent value is shown without the entity reporting it: longer than the unit's 10-second poll. */
+export const REPORT_TIMEOUT_MS = 15_000;
+
+interface Choice<T> {
+  value: T;
+  timer?: number;
+  sent: boolean;
+  finished: boolean;
+  reported: boolean;
+}
+
+/**
+ * A value chosen on the card that its entity does not report yet.
+ *
+ * The card shows it and works out the next key press from it, as the entity can still report the old value, or an
+ * earlier press's, until the unit has the new one. The value gives way to the entity's state once its command has
+ * finished and the entity has reported it, when the command fails, or after REPORT_TIMEOUT_MS.
+ */
+export class PendingValue<T> implements ReactiveController {
+  private _choice?: Choice<T>;
+
+  constructor(
+    private readonly _host: ReactiveControllerHost,
+    private readonly _send: (value: T) => Promise<unknown>,
+    private readonly _isReported: (value: T) => boolean
+  ) {
+    _host.addController(this);
+  }
+
+  get value(): T | undefined {
+    return this._choice?.value;
+  }
+
+  /** Show the value at once and send it after the delay, unless another choice replaces it first. */
+  choose(value: T): void {
+    const choice = this._replace(value);
+    choice.timer = window.setTimeout(() => void this._sendChoice(choice), SEND_DELAY_MS);
+  }
+
+  /** Show the value and send it without a delay. */
+  chooseNow(value: T): void {
+    void this._sendChoice(this._replace(value));
+  }
+
+  /** Go back to the entity's state. A value not sent yet is never sent. */
+  drop(): void {
+    window.clearTimeout(this._choice?.timer);
+    this._choice = undefined;
+    this._host.requestUpdate();
+  }
+
+  hostUpdate(): void {
+    this._follow();
+  }
+
+  /** Leaving the dashboard view right after a key press still sends it. */
+  hostDisconnected(): void {
+    if (this._choice && !this._choice.sent) void this._sendChoice(this._choice);
+  }
+
+  private _replace(value: T): Choice<T> {
+    this.drop();
+    return (this._choice = { value, sent: false, finished: false, reported: false });
+  }
+
+  private async _sendChoice(choice: Choice<T>): Promise<void> {
+    window.clearTimeout(choice.timer);
+    choice.sent = true;
+    choice.timer = window.setTimeout(() => this.drop(), REPORT_TIMEOUT_MS);
+    try {
+      await this._send(choice.value);
+      choice.finished = true;
+      this._follow();
+    } catch {
+      // Home Assistant's frontend has already shown the error.
+      if (this._choice === choice) this.drop();
+    }
+  }
+
+  /** Note a report of the sent value, and drop the value once its command has finished as well. */
+  private _follow(): void {
+    const choice = this._choice;
+    if (!choice?.sent) return;
+    choice.reported ||= this._isReported(choice.value);
+    if (choice.reported && choice.finished) this.drop();
+  }
+}

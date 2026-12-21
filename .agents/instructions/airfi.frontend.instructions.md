@@ -54,6 +54,9 @@ startup, and browsers keep each URL for a month.
   It reads a commanded stop from the fan's `operating_mode` attribute, never from its icon or state, and the stops no
   command made from the emergency stop alarm and the running sensor. The away and boost keys are disabled during any
   stop. While the emergency stop alarm is on, the speed keys are disabled too: the unit keeps speed 0 then, whatever speed is written (seen on software 4.3.3).
+- A key that works out its value from the current one, as the speed, away and boost keys do, steps from a `PendingValue`
+  (`src/pending.ts`), never straight from the entity's state: that still holds the old value while a write is on its
+  way, so a quick second press would repeat the first. It sends one call per series of presses.
 - What an entity already publishes — the fan's `percentage_step`, the boost select's `options` — the card reads from
   its state rather than repeating it.
 - The card type `airfi-home-panel-card`, its option names (`device`, `name`, `style`, `top`, `top_name`, `bottom`,

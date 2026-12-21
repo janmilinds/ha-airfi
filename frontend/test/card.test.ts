@@ -2,8 +2,21 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import "../src/airfi-home-panel-card";
 import { CARD_TYPE } from "../src/config";
-import type { HomeAssistant } from "../src/hass";
-import { DEVICE, DEVICE_NAME, button, fan, id, makeHass, mount, text, type Card, type StateSpec } from "./hass";
+import type { HassEntity, HomeAssistant } from "../src/hass";
+import { REPORT_TIMEOUT_MS, SEND_DELAY_MS } from "../src/pending";
+import {
+  DEVICE,
+  DEVICE_NAME,
+  OTHER_DEVICE,
+  button,
+  fan,
+  id,
+  makeHass,
+  mount,
+  text,
+  type Card,
+  type StateSpec,
+} from "./hass";
 
 const BOOST = { state: "0", attributes: { options: ["0", "30", "60", "90", "120"] } };
 
@@ -26,6 +39,53 @@ function status(card: Card): string | undefined {
 function lastCall(hass: HomeAssistant): unknown[] {
   return (hass.callService as ReturnType<typeof vi.fn>).mock.lastCall ?? [];
 }
+
+function calls(hass: HomeAssistant): unknown[][] {
+  return (hass.callService as ReturnType<typeof vi.fn>).mock.calls;
+}
+
+/** Fake the timers a chosen speed or boost waits on. */
+function fakeTimers(): void {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+}
+
+async function pass(card: Card, ms: number): Promise<void> {
+  await vi.advanceTimersByTimeAsync(ms);
+  await card.updateComplete;
+}
+
+async function press(card: Card, ...labels: string[]): Promise<void> {
+  for (const label of labels) {
+    button(card, label).click();
+    await card.updateComplete;
+  }
+}
+
+/** Home Assistant reports a new state of one of the device's entities. */
+async function report(card: Card, key: string, state: HassEntity): Promise<void> {
+  const hass = card.hass as HomeAssistant;
+  card.hass = { ...hass, states: { ...hass.states, [id(key)]: state } };
+  await card.updateComplete;
+}
+
+/** Leave every service call open until the test finishes it, in the order the calls were made. */
+function openCalls(hass: HomeAssistant): { finish: () => void; fail: () => void }[] {
+  const open: { finish: () => void; fail: () => void }[] = [];
+  (hass.callService as ReturnType<typeof vi.fn>).mockImplementation(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        open.push({ finish: resolve, fail: () => reject(new Error("refused")) });
+      })
+  );
+  return open;
+}
+
+const awayFan = { state: "off", attributes: { percentage: 0, percentage_step: 20, operating_mode: "away" } };
+const turnOn = ["fan", "turn_on", { entity_id: id("fan.fan") }];
+const turnOff = ["fan", "turn_off", { entity_id: id("fan.fan") }];
+const setSpeed = (percentage: number) => ["fan", "set_percentage", { entity_id: id("fan.fan"), percentage }];
+const selectBoost = (option: string) => ["select", "select_option", { entity_id: id("select.boost_timer"), option }];
+const boost = (option: string) => ({ ...BOOST, state: option });
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -59,15 +119,19 @@ describe("speed", () => {
     expect(card.shadowRoot.querySelectorAll(".column.start button")).toHaveLength(4);
   });
 
-  it("steps one speed faster or slower", async () => {
-    const hass = running(3);
-    const card = await mount(hass);
-    button(card, "Speed up").click();
-    expect(lastCall(hass)).toEqual(["fan", "set_percentage", { entity_id: id("fan.fan"), percentage: 80 }]);
-    button(card, "Slow down").click();
-    expect(lastCall(hass)).toEqual(["fan", "set_percentage", { entity_id: id("fan.fan"), percentage: 40 }]);
-    button(card, "Speed 5").click();
-    expect(lastCall(hass)).toEqual(["fan", "set_percentage", { entity_id: id("fan.fan"), percentage: 100 }]);
+  it("steps one speed faster or slower, and sets the speed picked from the column", async () => {
+    fakeTimers();
+    for (const [label, percentage] of [
+      ["Speed up", 80],
+      ["Slow down", 40],
+      ["Speed 5", 100],
+    ] as const) {
+      const hass = running(3);
+      const card = await mount(hass);
+      await press(card, label);
+      await pass(card, SEND_DELAY_MS);
+      expect(calls(hass), label).toEqual([setSpeed(percentage)]);
+    }
   });
 
   it("disables the key that would go past the fastest or slowest speed", async () => {
@@ -86,11 +150,165 @@ describe("speed", () => {
   });
 });
 
+describe("a series of key presses", () => {
+  it("steps from the last press and sends one speed", async () => {
+    fakeTimers();
+    const hass = running(3);
+    const card = await mount(hass);
+    await press(card, "Speed up");
+    expect(status(card)).toBe("Speed 4");
+    await pass(card, SEND_DELAY_MS - 1);
+    await press(card, "Speed up");
+    expect(status(card)).toBe("Speed 5");
+    expect(button(card, "Speed up").disabled).toBe(true);
+    await pass(card, SEND_DELAY_MS - 1);
+    expect(calls(hass)).toEqual([]);
+    await pass(card, 1);
+    expect(calls(hass)).toEqual([setSpeed(100)]);
+  });
+
+  it("keeps showing the chosen speed over an old reading, until the fan has reported it", async () => {
+    fakeTimers();
+    const hass = running(3);
+    const open = openCalls(hass);
+    const card = await mount(hass);
+    await press(card, "Speed up", "Speed up");
+    await report(card, "fan.fan", fan(3, { friendly_name: "before sending" }));
+    expect(status(card)).toBe("Speed 5");
+    await pass(card, SEND_DELAY_MS);
+    await report(card, "fan.fan", fan(3, { friendly_name: "before the write" }));
+    expect(status(card)).toBe("Speed 5");
+
+    await report(card, "fan.fan", fan(5));
+    await report(card, "fan.fan", fan(2));
+    expect(status(card)).toBe("Speed 5");
+    open[0].finish();
+    await pass(card, 0);
+    expect(status(card)).toBe("Speed 2");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("follows the fan again when it reports the speed after the call has finished", async () => {
+    fakeTimers();
+    const card = await mount(running(3));
+    await press(card, "Speed up");
+    await pass(card, SEND_DELAY_MS);
+    expect(status(card)).toBe("Speed 4");
+    await report(card, "fan.fan", fan(4));
+    await report(card, "fan.fan", fan(1));
+    expect(status(card)).toBe("Speed 1");
+  });
+
+  it("keeps the later choice when an earlier call finishes or fails", async () => {
+    fakeTimers();
+    const hass = running(3);
+    const open = openCalls(hass);
+    const card = await mount(hass);
+    await press(card, "Speed up");
+    await pass(card, SEND_DELAY_MS);
+    await report(card, "fan.fan", fan(4));
+    await press(card, "Speed up");
+    open[0].finish();
+    await pass(card, SEND_DELAY_MS);
+    expect(status(card)).toBe("Speed 5");
+    await press(card, "Speed 1");
+    open[1].fail();
+    await pass(card, SEND_DELAY_MS);
+    expect(status(card)).toBe("Speed 1");
+    expect(calls(hass)).toEqual([setSpeed(80), setSpeed(100), setSpeed(20)]);
+  });
+
+  it("shows the fan's speed again when the call fails", async () => {
+    fakeTimers();
+    const hass = running(3);
+    const open = openCalls(hass);
+    const card = await mount(hass);
+    await press(card, "Speed up");
+    await pass(card, SEND_DELAY_MS);
+    open[0].fail();
+    await pass(card, 0);
+    expect(status(card)).toBe("Speed 3");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("shows the fan's speed again when the fan never reports the chosen one", async () => {
+    fakeTimers();
+    const card = await mount(running(3));
+    await press(card, "Speed up");
+    await pass(card, SEND_DELAY_MS + REPORT_TIMEOUT_MS - 1);
+    expect(status(card)).toBe("Speed 4");
+    await pass(card, 1);
+    expect(status(card)).toBe("Speed 3");
+  });
+
+  it("sends the chosen speed when the view closes before the delay is over, and only once", async () => {
+    fakeTimers();
+    const hass = running(3);
+    const card = await mount(hass);
+    await press(card, "Speed up");
+    card.remove();
+    expect(calls(hass)).toEqual([setSpeed(80)]);
+    await pass(card, SEND_DELAY_MS);
+    document.body.append(card);
+    card.remove();
+    expect(calls(hass)).toHaveLength(1);
+  });
+
+  it("does not send the chosen speed to another device", async () => {
+    fakeTimers();
+    const hass = running(3);
+    const card = await mount(hass);
+    await press(card, "Speed up", "Boost");
+    card.setConfig({ type: `custom:${CARD_TYPE}`, device: OTHER_DEVICE });
+    await pass(card, SEND_DELAY_MS);
+    expect(calls(hass)).toEqual([]);
+  });
+
+  it("does not show the chosen speed or boost over a stop or an unavailable unit", async () => {
+    fakeTimers();
+    const card = await mount(running(3));
+    await press(card, "Speed up", "Boost");
+    await report(card, "fan.fan", fan(3, { operating_mode: "stopped" }));
+    expect(status(card)).toBe("Stopped");
+    expect(card.shadowRoot.querySelector(".column.start .selected")).toBeNull();
+    await report(card, "select.boost_timer", { state: "unavailable", attributes: BOOST.attributes });
+    await report(card, "fan.fan", { state: "unavailable", attributes: {} });
+    expect(status(card)).toBe("unavailable");
+    expect(card.shadowRoot.querySelector(".selected")).toBeNull();
+  });
+
+  it("steps the boost from the last press and sends one time", async () => {
+    fakeTimers();
+    const hass = running(3, { "sensor.boost_end": "unknown" });
+    const card = await mount(hass);
+    await press(card, "Boost", "Boost", "Boost");
+    expect(status(card)).toBe("Speed 3 · Boost 90 min");
+    expect(button(card, "Boost for 90 minutes").getAttribute("aria-pressed")).toBe("true");
+    await pass(card, SEND_DELAY_MS);
+    expect(calls(hass)).toEqual([selectBoost("90")]);
+    await report(card, "select.boost_timer", boost("90"));
+    await report(card, "select.boost_timer", boost("0"));
+    expect(status(card)).toBe("Speed 3");
+  });
+
+  it("shows the chosen boost time over the end of the one still running", async () => {
+    fakeTimers();
+    const end = new Date(Date.now() + 10 * 60_000).toISOString();
+    const hass = running(3, { "select.boost_timer": boost("30"), "sensor.boost_end": end });
+    const card = await mount(hass);
+    expect(status(card)).toBe("Speed 3 · Boost 10 min");
+    await press(card, "Boost");
+    expect(status(card)).toBe("Speed 3 · Boost 60 min");
+    await press(card, "Boost for 60 minutes");
+    expect(status(card)).toBe("Speed 3");
+  });
+});
+
 describe("away mode", () => {
   const away = () =>
     makeHass({
       states: {
-        "fan.fan": { state: "off", attributes: { percentage: 0, percentage_step: 20, operating_mode: "away" } },
+        "fan.fan": awayFan,
         "select.boost_timer": BOOST,
       },
     });
@@ -103,19 +321,86 @@ describe("away mode", () => {
   });
 
   it("turns the fan on from away mode with either speed key, and with the away key", async () => {
-    const hass = away();
-    const card = await mount(hass);
     for (const label of ["Speed up", "Slow down", "Away"]) {
-      button(card, label).click();
-      expect(lastCall(hass)).toEqual(["fan", "turn_on", { entity_id: id("fan.fan") }]);
+      const hass = away();
+      const card = await mount(hass);
+      await press(card, label);
+      expect(calls(hass), label).toEqual([turnOn]);
     }
   });
 
+  it("ignores the speed keys until the fan reports the speed it came back to", async () => {
+    fakeTimers();
+    const hass = away();
+    openCalls(hass);
+    const card = await mount(hass);
+    await press(card, "Speed up", "Speed up", "Slow down");
+    await pass(card, SEND_DELAY_MS);
+    expect(calls(hass)).toHaveLength(1);
+    expect(status(card)).toBe("Away");
+
+    await report(card, "fan.fan", fan(3));
+    await press(card, "Speed up");
+    await pass(card, SEND_DELAY_MS);
+    expect(calls(hass).slice(1)).toEqual([setSpeed(80)]);
+  });
+
+  it("shows a speed picked in away mode at once, and the away key then goes back", async () => {
+    fakeTimers();
+    const hass = away();
+    const card = await mount(hass);
+    await press(card, "Speed 4");
+    expect(status(card)).toBe("Speed 4");
+    expect(button(card, "Away").getAttribute("aria-pressed")).toBe("false");
+    await press(card, "Away");
+    expect(status(card)).toBe("Away");
+    await pass(card, SEND_DELAY_MS);
+    expect(calls(hass)).toEqual([turnOff]);
+  });
+
   it("turns the fan off with the away key while it runs", async () => {
+    fakeTimers();
     const hass = running(3);
     const card = await mount(hass);
-    button(card, "Away").click();
-    expect(lastCall(hass)).toEqual(["fan", "turn_off", { entity_id: id("fan.fan") }]);
+    await press(card, "Away");
+    expect(status(card)).toBe("Away");
+    expect(card.shadowRoot.querySelector(".column.start .selected")).toBeNull();
+    expect(calls(hass)).toEqual([]);
+    await pass(card, SEND_DELAY_MS);
+    expect(calls(hass)).toEqual([turnOff]);
+    await report(card, "fan.fan", awayFan);
+    await report(card, "fan.fan", fan(2));
+    expect(status(card)).toBe("Speed 2");
+  });
+
+  it("cancels a mistaken press with a second one before the unit changes", async () => {
+    fakeTimers();
+    const hass = running(3);
+    const card = await mount(hass);
+    await press(card, "Away", "Away");
+    expect(status(card)).toBe("Speed 3");
+    expect(button(card, "Away").getAttribute("aria-pressed")).toBe("false");
+    await pass(card, SEND_DELAY_MS);
+    expect(calls(hass)).toEqual([turnOn]);
+  });
+
+  it("turns the fan on again with a second press while away mode is still on its way", async () => {
+    fakeTimers();
+    const hass = running(3);
+    const open = openCalls(hass);
+    const card = await mount(hass);
+    await press(card, "Away");
+    await pass(card, SEND_DELAY_MS);
+    await press(card, "Away");
+    expect(calls(hass)).toEqual([turnOff, turnOn]);
+    await report(card, "fan.fan", awayFan);
+    expect(button(card, "Away").getAttribute("aria-pressed")).toBe("false");
+    open[0].finish();
+    await report(card, "fan.fan", fan(3));
+    open[1].finish();
+    await pass(card, 0);
+    expect(status(card)).toBe("Speed 3");
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 
@@ -246,26 +531,32 @@ describe("status line", () => {
 
 describe("boost", () => {
   it("steps to the next longer time, and off after the longest", async () => {
-    const hass = running(3, { "select.boost_timer": { ...BOOST, state: "60" } });
-    const card = await mount(hass);
-    button(card, "Boost").click();
-    expect(lastCall(hass)).toEqual(["select", "select_option", { entity_id: id("select.boost_timer"), option: "90" }]);
-
-    hass.states[id("select.boost_timer")] = { ...BOOST, state: "120" };
-    card.hass = { ...hass, states: { ...hass.states } };
-    await card.updateComplete;
-    button(card, "Boost").click();
-    expect(lastCall(hass)).toEqual(["select", "select_option", { entity_id: id("select.boost_timer"), option: "0" }]);
+    fakeTimers();
+    for (const [option, next] of [
+      ["60", "90"],
+      ["120", "0"],
+    ]) {
+      const hass = running(3, { "select.boost_timer": boost(option) });
+      const card = await mount(hass);
+      await press(card, "Boost");
+      await pass(card, SEND_DELAY_MS);
+      expect(calls(hass)).toEqual([selectBoost(next)]);
+    }
   });
 
   it("starts a time from the column, and ends it when picked again", async () => {
-    const hass = running(3, { "select.boost_timer": { ...BOOST, state: "60" } });
-    const card = await mount(hass);
-    expect(button(card, "Boost for 60 minutes").getAttribute("aria-pressed")).toBe("true");
-    button(card, "Boost for 30 minutes").click();
-    expect(lastCall(hass)).toEqual(["select", "select_option", { entity_id: id("select.boost_timer"), option: "30" }]);
-    button(card, "Boost for 60 minutes").click();
-    expect(lastCall(hass)).toEqual(["select", "select_option", { entity_id: id("select.boost_timer"), option: "0" }]);
+    fakeTimers();
+    for (const [label, option] of [
+      ["Boost for 30 minutes", "30"],
+      ["Boost for 60 minutes", "0"],
+    ]) {
+      const hass = running(3, { "select.boost_timer": boost("60") });
+      const card = await mount(hass);
+      expect(button(card, "Boost for 60 minutes").getAttribute("aria-pressed")).toBe("true");
+      await press(card, label);
+      await pass(card, SEND_DELAY_MS);
+      expect(calls(hass)).toEqual([selectBoost(option)]);
+    }
   });
 
   it("says so and disables the keys on a unit without boost", async () => {

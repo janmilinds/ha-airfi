@@ -12,6 +12,7 @@ import {
 import { EDITOR_TYPE, loadHaForm } from "./editor";
 import type { EntityNameConfig, HassEntity, HomeAssistant } from "./hass";
 import { NOTICE_ENTITY_KEYS, activeNotices, type Notice } from "./notices";
+import { PendingValue } from "./pending";
 import ROLES from "./roles.json";
 import { strings } from "./strings";
 import { cardStyles } from "./styles";
@@ -27,6 +28,9 @@ const NO_STATE = new Set(["unavailable", "unknown"]);
 /** Entities the card drives or reads, found on the device by their platform and translation key. */
 type Role = keyof typeof ROLES;
 const CARD_ENTITY_KEYS = new Set([...Object.values(ROLES).map((entity) => entity.join(".")), ...NOTICE_ENTITY_KEYS]);
+
+/** What a key requests of the fan: a speed step, away mode, or to turn on at the speed the unit then reports. */
+type FanTarget = number | "away" | "on";
 
 /** Entity IDs by platform and translation key, such as "fan.fan". */
 type EntityIds = ReadonlyMap<string, string>;
@@ -94,6 +98,19 @@ class AirfiPanelCard extends LitElement {
   private _ticker?: number;
   private _entityIds: EntityIds = new Map();
   private _entityIdsFrom?: { entities: HomeAssistant["entities"]; device?: string };
+  private readonly _fanTarget = new PendingValue<FanTarget>(
+    this,
+    (target) => this._sendFanTarget(target),
+    (target) => {
+      if (target === "away") return this._reportedAway;
+      return target === "on" ? this._state("fan")?.state === "on" : this._reportedSpeed === target;
+    }
+  );
+  private readonly _boostTarget = new PendingValue<string>(
+    this,
+    (option) => this._call("select_option", "boost", { option }),
+    (option) => this._state("boost")?.state === option
+  );
 
   static async getConfigElement(): Promise<HTMLElement> {
     await loadHaForm();
@@ -106,7 +123,11 @@ class AirfiPanelCard extends LitElement {
   }
 
   setConfig(config: AirfiPanelCardConfig): void {
-    if (config.device !== this._config?.device) this._menuOpen = false;
+    if (config.device !== this._config?.device) {
+      this._menuOpen = false;
+      this._fanTarget.drop();
+      this._boostTarget.drop();
+    }
     this._config = { ...config, readouts: readoutConfigs(config.readouts) };
   }
 
@@ -224,8 +245,15 @@ class AirfiPanelCard extends LitElement {
     return this._isOn("emergencyStop");
   }
 
+  private get _reportedAway(): boolean {
+    return this._state("fan")?.attributes.operating_mode === "away";
+  }
+
+  /** Away mode as last chosen on the card until the fan has it, otherwise as the fan reports it. */
   private get _away(): boolean {
-    return !this._stopped && this._state("fan")?.attributes.operating_mode === "away";
+    if (this._stopped || !this._state("fan")) return false;
+    const target = this._fanTarget.value;
+    return target === undefined ? this._reportedAway : target === "away";
   }
 
   private get _speedCount(): number {
@@ -234,15 +262,22 @@ class AirfiPanelCard extends LitElement {
   }
 
   /**
-   * The speed step the fan is set to, also while a fault or the emergency stop holds the fans, or null in away mode,
+   * The speed step the fan reports, also while a fault or the emergency stop holds the fans, or null in away mode,
    * after a stop by speed 0 or without a speed.
    */
-  private get _speedSetting(): number | null {
+  private get _reportedSpeed(): number | null {
     const fan = this._state("fan");
     const percentage = Number(fan?.attributes.percentage);
     const step = Number(fan?.attributes.percentage_step);
     if (fan?.state !== "on" || !percentage || !step) return null;
     return Math.max(1, Math.round(percentage / step));
+  }
+
+  /** The speed step last chosen on the card until the fan has it, otherwise the one the fan reports. */
+  private get _speedSetting(): number | null {
+    const target = this._fanTarget.value;
+    if (target === "away") return null;
+    return typeof target === "number" && this._state("fan") ? target : this._reportedSpeed;
   }
 
   /** The speed step the fan runs at, or null in away mode, with the fans stopped or without a speed. */
@@ -257,8 +292,10 @@ class AirfiPanelCard extends LitElement {
     return Array.isArray(options) ? options.map(String) : PANEL_BOOST_OPTIONS;
   }
 
+  /** The option last chosen on the card until the select has it, otherwise the one the select reports. */
   private get _boostOption(): string {
-    return this._state("boost")?.state ?? BOOST_OFF;
+    const boost = this._state("boost");
+    return boost ? (this._boostTarget.value ?? boost.state) : BOOST_OFF;
   }
 
   private _boostEndsAt(): number | null {
@@ -267,49 +304,56 @@ class AirfiPanelCard extends LitElement {
     return Number.isNaN(time) ? null : time;
   }
 
-  /** Minutes left in a running boost: from the end time when it is known, otherwise from the selected option. */
+  /**
+   * Minutes left in a running boost: from the end time when it is known, otherwise from the selected option, whose
+   * end time a boost just chosen on the card does not have yet.
+   */
   private get _boostLeft(): number {
-    const endsAt = this._boostEndsAt();
+    const endsAt = this._boostTarget.value === undefined ? this._boostEndsAt() : null;
     if (endsAt !== null) return Math.max(0, Math.ceil((endsAt - Date.now()) / 60_000));
     return Number(this._boostOption) || 0;
   }
 
-  private _call(service: string, role: Role, data: Record<string, unknown> = {}): void {
+  private async _call(service: string, role: Role, data: Record<string, unknown> = {}): Promise<void> {
     const entityId = roleId(this._ids, role);
     if (!this.hass || !entityId) return;
-    void this.hass.callService(ROLES[role][0], service, { entity_id: entityId, ...data });
+    await this.hass.callService(ROLES[role][0], service, { entity_id: entityId, ...data });
   }
 
-  private _setSpeed(speed: number): void {
-    this._call("set_percentage", "fan", { percentage: Math.round((speed * 100) / this._speedCount) });
+  private _sendFanTarget(target: FanTarget): Promise<void> {
+    if (target === "on") return this._call("turn_on", "fan");
+    if (target === "away") return this._call("turn_off", "fan");
+    return this._call("set_percentage", "fan", { percentage: Math.round((target * 100) / this._speedCount) });
   }
 
   /**
    * One step faster or slower; from away mode or a stop by speed 0, either key turns the fan on, at the speed the
-   * unit had before away mode or at the fan's default speed after a stop.
+   * unit had before away mode or at the fan's default speed after a stop. Until the fan reports that speed, there is
+   * nothing to step from, and further presses do nothing.
    *
    * The target is clamped here rather than left to `decrease_speed`, which turns the fan off below the lowest speed.
    */
   private _step(delta: 1 | -1): void {
     const speed = this._speedSetting;
-    if (speed === null) this._call("turn_on", "fan");
-    else this._setSpeed(Math.min(this._speedCount, Math.max(1, speed + delta)));
+    if (speed !== null) this._fanTarget.choose(Math.min(this._speedCount, Math.max(1, speed + delta)));
+    else if (this._fanTarget.value !== "on") this._fanTarget.chooseNow("on");
   }
 
-  /** Follows the fan's own state; the key is disabled while the card shows the fans stopped, for any cause. */
+  /**
+   * The opposite of what the card shows; the key is disabled while the card shows the fans stopped, for any cause.
+   *
+   * Only away mode waits for the delay: a second press within it cancels a mistaken one before the unit changes.
+   */
   private _toggleAway(): void {
-    this._call(this._state("fan")?.state === "off" ? "turn_on" : "turn_off", "fan");
-  }
-
-  private _setBoost(option: string): void {
-    this._call("select_option", "boost", { option });
+    if (this._away) this._fanTarget.chooseNow("on");
+    else this._fanTarget.choose("away");
   }
 
   /** The panel's boost key: the next longer time, and off after the longest. */
   private _cycleBoost(): void {
     const options = this._boostOptions;
     const index = Math.max(0, options.indexOf(this._boostOption));
-    this._setBoost(options[(index + 1) % options.length]);
+    this._boostTarget.choose(options[(index + 1) % options.length]);
   }
 
   /**
@@ -339,7 +383,7 @@ class AirfiPanelCard extends LitElement {
     if (this._stopped) return html`<ha-icon .icon=${"mdi:fan-alert"}></ha-icon>${t.stopped}`;
     if (faultCode) return html`<ha-icon .icon=${"mdi:alert-circle"}></ha-icon>${t.fault(faultCode)}`;
     const speed = this._speed;
-    const parts = [this._away ? t.away : speed !== null ? t.speed(speed) : ""];
+    const parts = [speed !== null ? t.speed(speed) : this._away || this._reportedAway ? t.away : ""];
     if (this._isOn("fireplace")) parts.push(t.fireplace);
     if (this._isOn("sauna")) parts.push(t.sauna);
     const left = this._boostLeft;
@@ -602,7 +646,7 @@ class AirfiPanelCard extends LitElement {
           </div>
 
           <div class="column start">
-            ${this._segment(speeds, speed, t.speedGroup, t.speed, String, (n) => this._setSpeed(n), !fan || this._held)}
+            ${this._segment(speeds, speed, t.speedGroup, t.speed, String, (n) => this._fanTarget.choose(n), !fan || this._held)}
           </div>
           ${middle ? this._center(this._faultCode(notices)) : nothing}
           <div class="column end ${boostSupported ? "" : "dim"}">
@@ -612,7 +656,7 @@ class AirfiPanelCard extends LitElement {
               t.boost,
               (m) => t.boostMinutes(Number(m)),
               (m) => html`${m}<small>min</small>`,
-              (m) => this._setBoost(boostOption === m ? BOOST_OFF : m),
+              (m) => this._boostTarget.choose(boostOption === m ? BOOST_OFF : m),
               !boostSupported || this._stopped
             )}
           </div>
