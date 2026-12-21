@@ -180,10 +180,9 @@ describe("a series of key presses", () => {
     expect(status(card)).toBe("Speed 5");
 
     await report(card, "fan.fan", fan(5));
-    await report(card, "fan.fan", fan(2));
-    expect(status(card)).toBe("Speed 5");
     open[0].finish();
     await pass(card, 0);
+    await report(card, "fan.fan", fan(2));
     expect(status(card)).toBe("Speed 2");
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -357,6 +356,33 @@ describe("a series of key presses", () => {
     expect(status(card)).toBe("Speed 3 · Boost 60 min");
     await press(card, "Boost for 60 minutes");
     expect(status(card)).toBe("Speed 3");
+  });
+
+  it("shows no boost once one still starting is cancelled, until its end time is gone", async () => {
+    fakeTimers();
+    const hass = running(3, { "sensor.boost_end": "unknown" });
+    const open = openCalls(hass);
+    const card = await mount(hass);
+    await press(card, "Boost for 30 minutes");
+    await pass(card, SEND_DELAY_MS);
+    await press(card, "Boost for 30 minutes");
+    await pass(card, SEND_DELAY_MS);
+    expect(calls(hass)).toEqual([selectBoost("30"), selectBoost("0")]);
+    await report(card, "fan.fan", fan(3, { friendly_name: "before the write" }));
+
+    await report(card, "select.boost_timer", boost("30"));
+    await report(card, "sensor.boost_end", {
+      state: new Date(Date.now() + 30 * 60_000).toISOString(),
+      attributes: {},
+    });
+    open[0].finish();
+    await report(card, "select.boost_timer", boost("0"));
+    open[1].finish();
+    await pass(card, 0);
+    expect(status(card)).toBe("Speed 3");
+    await report(card, "sensor.boost_end", { state: "unknown", attributes: {} });
+    expect(status(card)).toBe("Speed 3");
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("shows the chosen boost time until the end time has followed the select", async () => {

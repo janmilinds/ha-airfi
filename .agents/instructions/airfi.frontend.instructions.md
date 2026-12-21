@@ -56,7 +56,8 @@ startup, and browsers keep each URL for a month.
   stop. While the emergency stop alarm is on, the speed keys are disabled too: the unit keeps speed 0 then, whatever speed is written (seen on software 4.3.3).
 - A key that works out its value from the current one, as the speed, away and boost keys do, steps from a `PendingValue`
   (`src/pending.ts`), never straight from the entity's state: that still holds the old value while a write is on its
-  way, so a quick second press would repeat the first. It sends one call per series of presses.
+  way, so a quick second press would repeat the first. Speed or boost presses in a row send one call; a speed
+  still waiting when the away key is pressed is sent before away mode, as the unit returns to it.
 - What an entity already publishes — the fan's `percentage_step`, the boost select's `options` — the card reads from
   its state rather than repeating it.
 - The card type `airfi-home-panel-card`, its option names (`device`, `name`, `style`, `top`, `top_name`, `bottom`,

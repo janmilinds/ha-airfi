@@ -11,7 +11,6 @@ interface Choice<T> {
   timer?: number;
   sent: boolean;
   finished: boolean;
-  reported: boolean;
 }
 
 /**
@@ -81,7 +80,7 @@ export class PendingValue<T> implements ReactiveController {
 
   private _replace(value: T): Choice<T> {
     this.drop();
-    return (this._choice = { value, sent: false, finished: false, reported: false });
+    return (this._choice = { value, sent: false, finished: false });
   }
 
   private async _sendChoice(choice: Choice<T>): Promise<void> {
@@ -104,11 +103,13 @@ export class PendingValue<T> implements ReactiveController {
     this._follow();
   }
 
-  /** Note a report of the sent value, and drop the value once its command has finished as well. */
+  /**
+   * Drop the value once its command has finished and the entity reports it.
+   *
+   * A report before that can be an old reading that happens to equal the value, as when a boost is cancelled while
+   * it is still starting.
+   */
   private _follow(): void {
-    const choice = this._choice;
-    if (!choice?.sent) return;
-    choice.reported ||= this._isReported(choice.value);
-    if (choice.reported && choice.finished) this.drop();
+    if (this._choice?.finished && this._isReported(this._choice.value)) this.drop();
   }
 }
