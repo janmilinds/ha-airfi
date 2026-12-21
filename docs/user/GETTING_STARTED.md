@@ -177,8 +177,9 @@ rename it there. Renaming the unit in the list changes only the list.
 | **Boost ends**                                           | `sensor`           | When the running boost ends (register map 2.9 or newer)                                                  |
 | **Boost increase**                                       | `number`           | How much a boost raises the fan speeds (disabled by default, register map 2.9 or newer)                  |
 | **Carbon dioxide boost**, **Carbon dioxide boost limit** | `switch`, `number` | Boosts on the carbon dioxide reading above the limit (enabled with the sensor)                           |
-| **Fireplace function**, **Sauna function**               | `switch`           | The unit's special functions (disabled by default, register map 2.5 or newer)                            |
-| **Boosted cooling**                                      | `switch`           | Lets the unit raise the airflow to cool the home (register map 2.1 or newer)                             |
+| **Fireplace function**                                   | `switch`           | Helps you light a fireplace (disabled by default, register map 2.5 or newer)                             |
+| **Sauna function**                                       | `switch`           | Keeps the fans from speeding up because of sauna steam (disabled by default, register map 2.5 or newer)  |
+| **Boosted cooling**                                      | `switch`           | Cools the home faster with outdoor air, for example on a summer night (register map 2.1 or newer)        |
 | **Firmware**                                             | `update`           | Shows when a newer firmware is available for the unit (diagnostic)                                       |
 | **Firmware version**                                     | `sensor`           | Current firmware version (diagnostic, disabled by default)                                               |
 | **Modbus register version**                              | `sensor`           | Modbus register map version (diagnostic, disabled by default)                                            |
