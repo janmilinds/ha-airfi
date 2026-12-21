@@ -40,6 +40,7 @@ Also included: guided repairs when the unit stays unreachable or its fans stay s
 - Shows whether the ventilation is running, and reminds you when the fans have been left stopped
 - A separate button that stops the fans, for public hazard warnings and servicing (disabled by default)
 - Shows when the unit defrosts its heat recovery cell or leads the air past it (diagnostic, depending on the register map)
+- Shows when the damper of a connected cooker hood is open (diagnostic, enabled once it opens)
 - Fault and alarm sensors: fan fault, emergency stop, fire risk alarm and freezing risk alarm; each error code E0–E8 and E10
 - Filter change reminder: shows when the filters are due, with a button to reset it and the interval to choose
 - Timed boost of 30 to 120 minutes, with the time it ends (register map 2.9 or newer)
@@ -208,6 +209,10 @@ Both need register map 3.4 or newer and the unit's built-in sensor; see [Carbon 
 
 - **Heat recovery bypass** (binary sensor, register map 3.4 or newer) — on while the unit leads the outdoor air past the heat recovery cell, as it does in summer
 - **Defrost** (binary sensor, register map 2.8 or newer) — on while the unit defrosts its heat recovery cell; the bypass can turn on with it and the supply air is then cooler than usual, see [Defrost and heat recovery bypass](docs/user/CONFIGURATION.md#defrost-and-heat-recovery-bypass)
+
+### Cooker hood damper (diagnostic)
+
+- **Cooker hood damper** (binary sensor) — open while the unit reports the damper of a connected cooker hood as open; enabled once it opens for the first time, see [Cooker hood damper](docs/user/CONFIGURATION.md#cooker-hood-damper)
 
 ### Faults and alarms (diagnostic)
 

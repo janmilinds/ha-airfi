@@ -1,6 +1,12 @@
 {
   "entity": {
     "binary_sensor": {
+      "cooker_hood_damper": {
+        "default": "mdi:pot-outline",
+        "state": {
+          "on": "mdi:pot-steam"
+        }
+      },
       "defrost": {
         "default": "mdi:snowflake",
         "state": {

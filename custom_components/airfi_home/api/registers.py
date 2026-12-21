@@ -154,6 +154,8 @@ VENTILATION_SPEED = _input(24, int)
 ERROR_INFO = _input(32, int)
 """A bitmask with bit n set while error En is on."""
 FIRE_RISK_ALARM = _input(39, is_on)
+COOKER_HOOD_DAMPER = _input(40, is_on)
+"""On while a hood connected to the unit reports its damper open; also 0 on a unit without such a hood."""
 DEFROST = _input(44, is_on)
 HEAT_RECOVERY_BYPASS = _input(49, is_on)
 CARBON_DIOXIDE = _input(50, unless_zero)

@@ -1,5 +1,6 @@
-"""Test the heat recovery bypass and defrost binary sensors."""
+"""Test the heat recovery bypass, defrost and cooker hood damper binary sensors."""
 
+from collections.abc import Callable, Coroutine
 from types import SimpleNamespace
 
 import pytest
@@ -7,6 +8,7 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.airfi_home.api.register_map import MapVersion, register_lengths
 from custom_components.airfi_home.const import DOMAIN
+from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 from homeassistant.const import STATE_OFF, STATE_ON, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -91,3 +93,33 @@ async def test_status_created_only_when_the_unit_reports_its_register(
 
     assert (_entity_id(entity_registry, config_entry, "defrost") is not None) is defrost
     assert (_entity_id(entity_registry, config_entry, "heat_recovery_bypass") is not None) is bypass
+
+
+@pytest.mark.integration
+async def test_cooker_hood_damper_enabled_once_it_opens(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    config_entry: MockConfigEntry,
+    report_input_register: Callable[[int, int], Coroutine[None, None, None]],
+) -> None:
+    """A closed damper reads 0 as a unit without a hood does, so only an open one enables the sensor, for good."""
+    entity_id = _entity_id(entity_registry, config_entry, "cooker_hood_damper")
+    assert entity_id is not None
+    registered = entity_registry.entities[entity_id]
+    assert registered.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    assert registered.entity_category is EntityCategory.DIAGNOSTIC
+
+    await report_input_register(40, 1)
+    assert entity_registry.entities[entity_id].disabled_by is None
+    assert await hass.config_entries.async_reload(config_entry.entry_id)
+    await hass.async_block_till_done()
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert state.state == STATE_ON
+    assert state.attributes["device_class"] == BinarySensorDeviceClass.OPENING
+
+    await report_input_register(40, 0)
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert state.state == STATE_OFF
+    assert entity_registry.entities[entity_id].disabled_by is None

@@ -31,11 +31,13 @@ class AirfiRegisterDescription[ValueT](EntityDescription):
     value_fn: Callable[[Any], ValueT] = _as_decoded
     """Turn the register's value into the entity's, where the entity shows something else, such as one bit of it."""
     needs_reading_of: Register[Any] | None = None
-    """Input register of a sensor the unit may not have, which the entity is no use without.
+    """Input register of a sensor or accessory the unit may not have, which the entity is no use without.
 
     The entity is created only where the unit reports that register, starts disabled while its decoded value is None,
     as a missing sensor's is, and is enabled once it has one. A description disabled by default stays so.
     """
+    missing_reads: Any = None
+    """The decoded value a missing accessory shares with a fitted one, which therefore does not enable the entity."""
     enabled_on_water_models_only: bool = False
     """Disable the entity by default on a model without a water coil."""
 
@@ -51,8 +53,8 @@ class AirfiRegisterDescription[ValueT](EntityDescription):
         return data.raw(self.register) is not None
 
     def has_reading(self, data: AirfiDeviceData) -> bool:
-        """Return whether the sensor the entity needs has a value; always True for an entity that needs none."""
-        return self.needs_reading_of is None or data.value(self.needs_reading_of) is not None
+        """Return whether what the entity needs shows that it is fitted; always True for an entity that needs none."""
+        return self.needs_reading_of is None or data.value(self.needs_reading_of) not in (None, self.missing_reads)
 
 
 @callback

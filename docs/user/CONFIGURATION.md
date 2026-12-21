@@ -343,6 +343,22 @@ What the unit does with the air on its own. Both sensors are diagnostic: they sh
 
 **Known limitation:** the unit's software has a part of the automatic defrost that the unit does not report: **Defrost** is then off while **Heat recovery bypass** is on (register map 3.4 or newer; on an older map, nothing shows this part). This has not been seen on a unit yet, and a bypass that stays on for about a minute after **Defrost** turns off is not it. The unit bypasses the cell for cooling only when the outdoor air is warmer than the bypass's lowest outdoor temperature setting (+9 °C by default), so a bypass in freezing weather is most likely a defrost.
 
+### Cooker hood damper
+
+A cooker hood connected to the unit extracts more air while its damper is open, usually when someone cooks. The sensor shows whether the unit reports the damper as open or closed.
+
+| Entity                 | Device Class | Enabled             | Description                                           |
+| ---------------------- | ------------ | ------------------- | ----------------------------------------------------- |
+| **Cooker hood damper** | opening      | once the hood opens | Open while the unit reports the hood's damper as open |
+
+**Which hoods it works with:** an Airfi control hood (Pia, Suvi, Ida or Eva), or another hood whose damper contact is wired to pins 1, 2 and 3 of the unit's junction box. For any hood wired to these pins, the unit's setting **D3** must be 1, hood compensation, as it is from the factory. With 0, the same contact stops the unit instead and the sensor does not follow the hood.
+
+**Enabled once the hood opens:** the unit does not report whether it has a hood, and a closed damper looks the same as no hood. The integration therefore creates the sensor disabled. Open the damper once and keep it open for at least 10 seconds: the integration then enables the sensor, and it shows the damper's state within about a minute. This first opening may be missing from the history. The sensor stays enabled after the damper closes. An entity you disabled yourself stays disabled, and none is enabled while enabling newly added entities is turned off in the system options of the Airfi entry. You can also enable it by hand on the device page.
+
+The unit can raise the ventilation speed while the damper is open; **Ventilation speed** then shows the higher speed.
+
+The sensor is diagnostic: it shows on the device page and works in automations and history, but stays off auto-generated dashboards and out of HomeKit Bridge.
+
 ### Faults and alarms
 
 The unit's own fault and alarm flags. They are diagnostic: they show on the device page and work in automations, but stay off auto-generated dashboards and out of HomeKit Bridge.

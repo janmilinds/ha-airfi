@@ -1,6 +1,15 @@
 # serializer version: 1
 # name: test_entities_per_register_map[2.0.0]
   dict({
+    'binary_sensor.airfi_model_60_l_cooker_hood_damper': tuple(
+      '12345678_cooker_hood_damper',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'opening',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Cooker hood damper',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_e0_general_alarm': tuple(
       '12345678_error_e0',
       'off',
@@ -331,6 +340,15 @@
 # ---
 # name: test_entities_per_register_map[2.1.0]
   dict({
+    'binary_sensor.airfi_model_60_l_cooker_hood_damper': tuple(
+      '12345678_cooker_hood_damper',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'opening',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Cooker hood damper',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_e0_general_alarm': tuple(
       '12345678_error_e0',
       'off',
@@ -683,6 +701,15 @@
 # ---
 # name: test_entities_per_register_map[2.4.0]
   dict({
+    'binary_sensor.airfi_model_60_l_cooker_hood_damper': tuple(
+      '12345678_cooker_hood_damper',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'opening',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Cooker hood damper',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_e0_general_alarm': tuple(
       '12345678_error_e0',
       'off',
@@ -1069,6 +1096,15 @@
 # ---
 # name: test_entities_per_register_map[2.5.0]
   dict({
+    'binary_sensor.airfi_model_60_l_cooker_hood_damper': tuple(
+      '12345678_cooker_hood_damper',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'opening',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Cooker hood damper',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_e0_general_alarm': tuple(
       '12345678_error_e0',
       'off',
@@ -1471,6 +1507,15 @@
 # ---
 # name: test_entities_per_register_map[2.7.0]
   dict({
+    'binary_sensor.airfi_model_60_l_cooker_hood_damper': tuple(
+      '12345678_cooker_hood_damper',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'opening',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Cooker hood damper',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_e0_general_alarm': tuple(
       '12345678_error_e0',
       'off',
@@ -1873,6 +1918,15 @@
 # ---
 # name: test_entities_per_register_map[2.8.0]
   dict({
+    'binary_sensor.airfi_model_60_l_cooker_hood_damper': tuple(
+      '12345678_cooker_hood_damper',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'opening',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Cooker hood damper',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_defrost': tuple(
       '12345678_defrost',
       'on',
@@ -2283,6 +2337,15 @@
 # ---
 # name: test_entities_per_register_map[2.9.0]
   dict({
+    'binary_sensor.airfi_model_60_l_cooker_hood_damper': tuple(
+      '12345678_cooker_hood_damper',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'opening',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Cooker hood damper',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_defrost': tuple(
       '12345678_defrost',
       'on',
@@ -2730,6 +2793,15 @@
 # ---
 # name: test_entities_per_register_map[3.0.0]
   dict({
+    'binary_sensor.airfi_model_60_l_cooker_hood_damper': tuple(
+      '12345678_cooker_hood_damper',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'opening',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Cooker hood damper',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_defrost': tuple(
       '12345678_defrost',
       'on',
@@ -3197,6 +3269,15 @@
 # ---
 # name: test_entities_per_register_map[3.4.0]
   dict({
+    'binary_sensor.airfi_model_60_l_cooker_hood_damper': tuple(
+      '12345678_cooker_hood_damper',
+      'off',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'opening',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Cooker hood damper',
+      }),
+    ),
     'binary_sensor.airfi_model_60_l_defrost': tuple(
       '12345678_defrost',
       'on',

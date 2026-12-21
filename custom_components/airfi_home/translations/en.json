@@ -231,6 +231,9 @@
   },
   "entity": {
     "binary_sensor": {
+      "cooker_hood_damper": {
+        "name": "Cooker hood damper"
+      },
       "defrost": {
         "name": "Defrost"
       },

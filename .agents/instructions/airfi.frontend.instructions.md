@@ -44,7 +44,8 @@ startup, and browsers keep each URL for a month.
   unit's flags on; `state` is the state that needs attention when it is not `on`, `text` the key in `strings.ts` of
   a text shown instead of the entity's name, and `code` the unit's error code of an `error_eN` sensor ("E3"), which
   `tests/test_frontend.py` ties to the key. A new diagnostic binary sensor needs an entry there; `tests/test_frontend.py` fails without one. The exception is
-  `binary_sensor/status.py`: defrost and the heat recovery bypass show normal operation and get no notice.
+  `binary_sensor/status.py`: defrost, the heat recovery bypass and the cooker hood damper show normal operation and get
+  no notice.
 - The notices open from the key in the card's top corner, which is always there; a dot on it takes the most serious
   notice's color. A fault while the fans run replaces the usual status with "Fault E3", from the notice's
   `code`, and no option turns that off; a fault without a code never reaches the status line, and a stop keeps

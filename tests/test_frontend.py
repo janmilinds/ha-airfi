@@ -89,7 +89,8 @@ async def test_every_problem_entity_has_a_notice_on_the_card(
 ) -> None:
     """Each fault, alarm and error sensor, the running sensor and the firmware update has a notice, so none is left off.
 
-    Defrost and the heat recovery bypass are diagnostic too, but show what the unit does normally, so they have none.
+    The sensors in `binary_sensor/status.py`, such as defrost, are diagnostic too, but show normal operation, so they
+    have none.
     """
     config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(config_entry.entry_id)

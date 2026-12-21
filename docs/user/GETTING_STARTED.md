@@ -162,6 +162,7 @@ rename it there. Renaming the unit in the list changes only the list.
 | **Carbon dioxide**                                       | `sensor`           | Carbon dioxide reading (ppm); register map 3.4 or newer, enabled with the sensor                         |
 | **Ventilation running**                                  | `binary_sensor`    | On while both fans turn                                                                                  |
 | **Heat recovery bypass**, **Defrost**                    | `binary_sensor`    | The unit leads the air past the heat recovery cell, or defrosts it (diagnostic)                          |
+| **Cooker hood damper**                                   | `binary_sensor`    | Whether the unit reports a connected cooker hood's damper as open (diagnostic, enabled once it opens)    |
 | **Fan fault**, **Emergency stop**, **Fire risk alarm**   | `binary_sensor`    | The unit's fault and alarm flags (diagnostic)                                                            |
 | **Freezing risk alarm**                                  | `binary_sensor`    | The unit's freeze protection has stopped the fans (diagnostic; disabled by default without a water coil) |
 | **E0** … **E8**, **E10**                                 | `binary_sensor`    | One sensor per error code (diagnostic; E5 disabled by default without a water coil)                      |
