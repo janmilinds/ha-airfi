@@ -51,7 +51,19 @@ The integration creates one device with the following entities:
 | --------------- | ------------------------------ | ---------------------------------------- |
 | **Ventilation** | Speed and at-home or away mode | 5 speeds (1–5); on = at home, off = away |
 
-The five speeds are the unit's own speed steps (1 = lowest, 5 = highest), shown as 20–100 %. Turning the fan off never stops the ventilation: it puts the unit in away mode, which runs it at the lowest speed. Turning it on returns the unit to at-home mode and the speed it had; setting a speed does the same. On reads **Home** and off reads **Away**.
+The five speeds are the unit's own speed steps, the same ones as on its control panel. When to use each, based on the unit's manual:
+
+| Speed | Shown as | When to use it                                              |
+| ----- | -------- | ----------------------------------------------------------- |
+| 1     | 20 %     | A long time away, such as a trip                            |
+| 2     | 40 %     | Away, or at home when little ventilation is needed          |
+| 3     | 60 %     | At home, the normal speed                                   |
+| 4     | 80 %     | Somewhat more ventilation than normal, such as when cooking |
+| 5     | 100 %    | The most ventilation, such as with many guests              |
+
+Turning the fan off never stops the ventilation: it puts the unit in away mode, which runs it at the lowest speed. Turning it on returns the unit to at-home mode and the speed it had; setting a speed does the same. On reads **Home** and off reads **Away**.
+
+The percentages only number the speeds; they are not how hard the fans run. From the factory, speeds 1–5 run the fans at 30, 40, 50, 75 and 100 % of their power, and your installer has usually adjusted these to your home. **Supply fan output** and **Extract fan output** show the actual percentages.
 
 While the fans are stopped by [Stop ventilation](#stop-ventilation), or by another system that sets the speed to 0, **Ventilation** is off as well. It still reads **Away**, but its icon is a crossed-out fan instead of the away icon. Turning it on then starts the fans at speed 3, and choosing a speed starts them at that speed. Turning it off changes nothing while the fans are stopped by a command: the unit's away mode would start them at the lowest speed.
 
@@ -162,31 +174,50 @@ Replace `input_boolean.hazard_warning` with whatever tells you about the warning
 | **Supply air away temperature setting**    | number | 5–26 °C  | Target supply air temperature in away mode                      |
 | **Supply air minimum temperature setting** | number | 10–25 °C | Lowest supply air temperature the heat recovery bypass cools to |
 
-These are settings rather than everyday controls, so Home Assistant shows them under **Configuration** on the device page and leaves them out of the dashboard it creates on its own. They are the unit's own three temperature settings, the same ones its control panel sets, and changing one of them never changes the others:
+They set how warm the air is that the unit brings into the rooms, not the room temperature. The first two matter in cold weather, the third in warm weather:
 
-- **Supply air temperature setting**: the temperature the unit's heater warms the supply air to, the air it brings into the rooms, while the unit is in at-home mode. Factory setting 17 °C. On a unit with a water coil, the setting starts at 13 °C, the lowest the unit accepts there.
-- **Supply air away temperature setting**: the same target while away mode is on (register map 2.3 or newer). Factory setting 17 °C.
-- **Supply air minimum temperature setting**: the lowest temperature the supply air may cool to through the heat recovery bypass (register map 2.1 or newer). Factory setting 14 °C. In warm weather the bypass lets outdoor air pass the heat recovery cell to cool the home; when the supply air falls below the minimum, the unit turns the bypass back towards heat recovery. [Boosted cooling](#boosted-cooling) also runs only while the supply air is warmer than the minimum. The heater does not use the minimum.
+- **Supply air temperature setting**: how warm the unit heats the supply air while someone is at home. Airfi recommends 17 °C, which is also the factory setting: air 3–4 °C cooler than the room mixes well with the room air, and a higher setting uses more energy. On a unit with a water coil, the setting starts at 13 °C, the lowest the unit accepts there.
+- **Supply air away temperature setting**: the same while away mode is on (register map 2.3 or newer). Set it lower than the at-home setting to save heating energy while nobody is at home. Factory setting 17 °C.
+- **Supply air minimum temperature setting**: how cool the supply air may get when the unit cools the home with outdoor air (register map 2.1 or newer). Lower it for more cooling on summer nights, raise it if the incoming air feels cold. Factory setting 14 °C. In warm weather the bypass lets outdoor air pass the heat recovery cell to cool the home; when the supply air falls below the minimum, the unit turns the bypass back towards heat recovery. [Boosted cooling](#boosted-cooling) also runs only while the supply air is warmer than the minimum. The heater does not use the minimum.
 
 While the bypass cools, the supply air therefore stays at about the minimum, even when the target is lower. For a lower supply air or away mode temperature to take effect in warm weather, set the minimum no higher than that temperature. Cool supply air can make moisture condense in the ducts, which is why the minimum is 14 °C from the factory: lower it only when the ducts are insulated against condensation.
+
+These are the unit's own three temperature settings, the same ones its control panel sets, and changing one of them never changes the others. They are settings rather than everyday controls, so Home Assistant shows them under **Configuration** on the device page and leaves them out of the dashboard it creates on its own.
 
 Earlier versions of the integration set the minimum to the supply air temperature setting whenever that setting changed. The unit keeps the minimum they last set until you change it.
 
 ### Boosted cooling
 
-**Boosted cooling** (switch, register map 2.1 or newer) lets the unit raise the airflow by itself when the outdoor air can cool the home, for example on a summer night. It is the unit's own setting "Boosted cooling allowed", off from the factory. Turning it on does not raise the fans at once: the unit watches the temperatures and raises them when needed, and only while the supply air is warmer than the supply air minimum temperature setting. How much it may raise the fans is set on the unit's own control panel.
+**Boosted cooling** (switch) cools the home faster with outdoor air, for example on a summer night after a hot day. When the rooms are too warm and it is cooler outdoors, the unit already lets the outdoor air in past the heat recovery cell. With boosted cooling on, it also speeds up the fans, so more cool air comes in.
 
-Like the temperature settings, it shows under **Configuration** on the device page and is left out of the dashboard Home Assistant creates on its own. On a unit added with an earlier version of the integration, the switch stays disabled until you enable it.
+**When to use it:** turn it on for the summer and leave it on. The unit then speeds up the fans by itself when that cools the home, and slows them down again when it does not. Turn it off if the fans are too loud at night. It cools with outdoor air only, so it does not help while it is as warm outdoors as indoors.
+
+**When the fans speed up:** turning the switch on does not speed them up at once. All of these have to be true:
+
+- The extract air, the air drawn from the rooms, is warmer than the outdoor air and warmer than the bypass temperature set on the unit's control panel, 22 °C from the factory.
+- The outdoor air is no colder than the bypass's lowest outdoor temperature, 9 °C from the factory, and the unit leads all of it past the heat recovery cell.
+- The supply air is warmer than the [supply air minimum temperature setting](#temperature-settings).
+- Neither the [sauna function](#sauna-function) nor the unit's humidity boost is on.
+
+**How much they speed up:** the warmer the rooms, the more. If the fans speed up too much or too little, change the control factor for boosted cooling on the unit, in the **Potentiometric setup** menu, item **P3**: 10–100 %, 15 % from the factory.
+
+Boosted cooling is off from the factory and needs register map 2.1 or newer. Like the temperature settings, it shows under **Configuration** on the device page and is left out of the dashboard Home Assistant creates on its own. On a unit added with an earlier version of the integration, the switch stays disabled until you [enable it](#enabling-and-disabling-entities).
 
 ### Boost
 
-A boost increases the ventilation for a set time, like the boost key on the unit's own control panel. The unit updates the remaining time once a minute; when the time runs out, the fans return to the selected speed. The boost needs Modbus register map 2.9 or newer; on an older map these entities are not created.
+A boost airs the home more for a while, like the boost key on the unit's own control panel: when you cook, after a shower, or when you have guests. When the time runs out, the fans return to the selected speed by themselves.
 
-| Entity             | Type                                  | Description                                                                                                                              |
-| ------------------ | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| **Boost timer**    | select: 0, 30, 60, 90, 120 minutes    | Choosing a time starts a boost or changes the running one; 0 stops it. The state is the remaining time, rounded up to the next option.   |
-| **Boost ends**     | sensor, timestamp                     | When the running boost ends; unknown when no boost runs.                                                                                 |
-| **Boost increase** | number, 0–100 % (disabled by default) | How much a boost raises the fan speeds, relative to their current speed: with 50 %, a fan running at 40 % runs at 60 % during the boost. |
+| Entity             | Type                                  | Description                                                                                                                            |
+| ------------------ | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **Boost timer**    | select: 0, 30, 60, 90, 120 minutes    | Choosing a time starts a boost or changes the running one; 0 stops it. The state is the remaining time, rounded up to the next option. |
+| **Boost ends**     | sensor, timestamp                     | When the running boost ends; unknown when no boost runs.                                                                               |
+| **Boost increase** | number, 0–100 % (disabled by default) | How much a boost speeds up the fans, 30 % from the factory.                                                                            |
+
+**Boost increase** is relative to the speed the fans run at: with 30 %, a fan running at 50 % runs at 65 % during the boost. Raise it if a boost does too little, and lower it if a boost is too loud.
+
+**At high speeds a boost may do nothing:** if either fan would go above 100 %, the unit does not boost at all. With the factory settings this happens at speed 5, where the fans already run at full power, and at speed 4 too if the increase is above 33 %.
+
+The unit updates the remaining time once a minute. The boost needs Modbus register map 2.9 or newer; on an older map these entities are not created.
 
 > [!TIP]
 > To start a boost of the time already shown again, choose a longer time, or run the action from an automation: selecting the option a dashboard already shows has no effect.
@@ -208,6 +239,30 @@ actions:
     data:
       option: "30"
 ```
+
+### Fireplace function
+
+**Fireplace function** (switch, disabled by default) makes it easier to light a fireplace. The unit brings in more air than it takes out, which raises the air pressure indoors. The smoke then rises up the chimney more easily instead of coming into the room.
+
+**When to use it:** turn it on just before you light the fire, and turn it off once the fire burns and the chimney draws well. It also helps when a cooker hood or a central vacuum cleaner takes a lot of air out of the home.
+
+**How long it stays on:** it turns off by itself after one hour, and the fans return to the selected speed. Turning it on again from an automation while it is on starts a new hour.
+
+**Fan speeds:** while it is on, the fans run at the speeds set for this function, whichever speed is selected: from the factory, the supply fan at 70 % and the extract fan at 35 %. If the chimney still does not draw, or the fans are too loud, change these on the unit, in the **Potentiometric setup** menu, items **N3** (supply fan) and **N4** (extract fan).
+
+The switch needs register map 2.5 or newer; [enable it](#enabling-and-disabling-entities) to use it. If a fireplace switch is wired to the unit, this switch also shows as on while the wired one keeps the function on. How long it then stays on depends on the wiring and the unit's own settings.
+
+### Sauna function
+
+**Sauna function** (switch, disabled by default) keeps the fans from speeding up because of the steam while you are in the sauna. Normally the unit increases the ventilation by itself when the humidity in the extract air rises, for example after a shower. With the sauna function on, it does not react to the humidity.
+
+**When to use it:** turn it on when you go to the sauna. If you turn it on already when the heater starts, it may turn off before you have finished. Turn it off when you are done: the unit then increases the ventilation again if the air is humid, which helps the rooms dry.
+
+**How long it stays on:** it turns off by itself when the sauna time set on the unit has passed, or when you turn on away mode. The time is 0.5–4 hours, half an hour from the factory. If your sauna evenings are longer, set a longer time on the unit, in the **Potentiometric setup** menu, item **N5**.
+
+**What it does not stop:** only the boost from the unit's built-in humidity sensor and [boosted cooling](#boosted-cooling) wait while it is on. You can still change the speed, and the [carbon dioxide boost](#carbon-dioxide) works as usual.
+
+The switch needs register map 2.5 or newer; [enable it](#enabling-and-disabling-entities) to use it.
 
 ### Sensors
 
@@ -314,7 +369,7 @@ A fan the unit sets to 0 % on purpose is not a fault: the 10 minutes count only 
 
 ### Carbon dioxide
 
-Newer units can have a built-in carbon dioxide sensor or multisensor, and boost the ventilation when the air in the rooms has too much carbon dioxide. These entities need register map 3.4 or newer.
+Carbon dioxide builds up when many people are at home or a room is closed for long, and the air feels stuffy. Newer units can have a built-in carbon dioxide sensor or multisensor, and increase the ventilation by themselves until it falls again. These entities need register map 3.4 or newer.
 
 | Entity                         | Type                           | Enabled         | Description                                                                                                 |
 | ------------------------------ | ------------------------------ | --------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -323,6 +378,8 @@ Newer units can have a built-in carbon dioxide sensor or multisensor, and boost 
 | **Carbon dioxide boost limit** | number, 200–3000 ppm (setting) | with the sensor | The reading above which the CO2 boost raises the fans; the unit's control panel sets it in steps of 100 ppm |
 
 **Enabled with the sensor:** a unit without the sensor reads 0. When the integration finds 0 at setup, it creates the three entities disabled, so a unit without the sensor does not show them. Within about a minute after the unit reports a reading, for example from a sensor fitted later, the integration enables them; an entity you disabled yourself stays disabled, and none is enabled while enabling newly added entities is turned off in the system options of the Airfi entry. They stay enabled if the reading returns to 0, and **Carbon dioxide** then shows unknown.
+
+**Choosing the limit:** the factory setting is 900 ppm. A lower limit keeps the air fresher, but the fans run faster more often; a higher limit is quieter. Outdoor air has about 420 ppm, so with a limit near that the fans would stay raised all the time.
 
 **Carbon dioxide boost:** the further the reading stays above the limit, the more the unit raises the fans, a little at a time; it lowers them again once the reading falls. With the switch off, the sensor still shows the reading. When another boost also runs, such as the humidity boost, the fans follow the one that raises them most. Both settings are stored in the unit and kept after a power cut.
 
@@ -398,7 +455,7 @@ E9, the constant pressure control alarm, has no sensor: it can only come on when
 
 ### Filter change reminder
 
-The unit can remind you to change its filters 1 to 6 times a year. From the factory, the reminder is off.
+The unit can remind you to change its filters 1 to 6 times a year. Airfi tells you to change them at least every six months, so **2 times a year** suits most homes; choose more if the filters get dirty faster, for example near a busy road. From the factory, the reminder is off.
 
 | Entity                     | Type          | Category   | Enabled                     | Description                                                                        |
 | -------------------------- | ------------- | ---------- | --------------------------- | ---------------------------------------------------------------------------------- |
@@ -450,7 +507,7 @@ The entity is on when Airfi has released a newer firmware than the one in the un
 
 **What is sent where:** Home Assistant requests the list of released firmware versions, with Airfi's description of each, from Airfi's server `cloud.airfi.fi` (HTTPS, port 16000) when the integration starts and once a day after that. The request contains nothing about you or your unit: Home Assistant picks the newest version made for your model from the response. As with any web request, the server sees your IP address and that the request comes from Home Assistant. Airfi has not documented this service, so it may change or stop working without notice.
 
-**Turning the check off:** [disable the entity](#disabling-entities). Home Assistant then sends nothing to Airfi's server.
+**Turning the check off:** [disable the entity](#enabling-and-disabling-entities). Home Assistant then sends nothing to Airfi's server.
 
 **Without an internet connection** the entity shows **Unknown**, or the version of the last successful check, and everything else works as before. Home Assistant tries again every hour.
 
@@ -482,35 +539,19 @@ These entities are disabled by default and can be enabled in entity settings if 
 
 The version sensors are useful for tracking firmware updates. There is no separate connection entity: when the unit cannot be reached, all of its entities show **Unavailable**.
 
-### Special Function Switches (Disabled by Default, Feature-Gated)
+### Enabling and disabling entities
 
-These switches are only available when the device's Modbus register map version is 2.5.0 or newer. They are disabled by default and must be manually enabled:
-
-| Entity                 | Feature Flag         | Description                                                                                     |
-| ---------------------- | -------------------- | ----------------------------------------------------------------------------------------------- |
-| **Fireplace function** | `fireplace_function` | When activated, the unit maintains overpressure indoors.                                        |
-| **Sauna function**     | `sauna_function`     | When activated, the unit does not increase ventilation when it detects an increase in humidity. |
-
-To enable a switch:
+Some entities are disabled by default, such as **Fireplace function** and **Sauna function**. To enable an entity, or to disable one you do not need:
 
 1. Go to **Settings** > **Devices & services** > **Entities**
-2. Find the switch entity (it may be hidden — use the filter)
+2. Find and select the entity; if a disabled entity is not listed, change the filter to show disabled entities
 3. Select the settings icon (⚙)
-4. Turn on **Enable entity**
-
-> [!NOTE]
-> If a switch doesn't appear at all, your unit's firmware may not support that feature. Check the Modbus register version diagnostic sensor — the fireplace and sauna functions need 2.5.0 or newer.
-
-### Disabling Entities
-
-If you don't need certain entities:
-
-1. Go to **Settings** > **Devices & services** > **Entities**
-2. Find and select the entity
-3. Select the settings icon (⚙)
-4. Turn off **Enable entity**
+4. Turn **Enable entity** on or off
 
 Disabled entities are hidden and are no longer updated in Home Assistant.
+
+> [!NOTE]
+> If an entity is not in the list at all, your unit's software may not support it. Compare the **Modbus register version** diagnostic sensor with the register map version mentioned for the entity on this page.
 
 ## Control panel card
 

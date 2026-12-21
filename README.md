@@ -250,11 +250,11 @@ See [Temperature settings](docs/user/CONFIGURATION.md#temperature-settings).
 
 Available when the device's Modbus register map version supports them:
 
-- **Fireplace function** (≥ 2.5.0, disabled by default) — maintains overpressure indoors
-- **Sauna function** (≥ 2.5.0, disabled by default) — prevents a humidity-triggered ventilation increase
-- **Boosted cooling** (configuration; ≥ 2.1.0) — lets the unit raise the airflow by itself when the outdoor air can cool the home, for example on a summer night
+- **Fireplace function** (≥ 2.5.0, disabled by default) — helps you light a fireplace: raises the air pressure indoors for up to an hour, so that the smoke rises up the chimney
+- **Sauna function** (≥ 2.5.0, disabled by default) — keeps the fans from speeding up because of the steam while you are in the sauna
+- **Boosted cooling** (configuration; ≥ 2.1.0) — cools the home faster with outdoor air, for example on a summer night: the unit speeds up the fans by itself when it helps
 
-The fireplace and sauna switches must be manually enabled. See [Boosted cooling](docs/user/CONFIGURATION.md#boosted-cooling) and the [Configuration Reference](docs/user/CONFIGURATION.md) for details.
+You have to enable the fireplace and sauna switches yourself. When to use each one: [Fireplace function](docs/user/CONFIGURATION.md#fireplace-function), [Sauna function](docs/user/CONFIGURATION.md#sauna-function) and [Boosted cooling](docs/user/CONFIGURATION.md#boosted-cooling).
 
 ### Diagnostic sensors (disabled by default)
 
