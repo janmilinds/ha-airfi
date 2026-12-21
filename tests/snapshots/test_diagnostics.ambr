@@ -127,6 +127,13 @@
       dict({
         'entities': list([
           dict({
+            'disabled': True,
+            'disabled_by': 'integration',
+            'entity_id': 'binary_sensor.airfi_model_60_l_cooker_hood_damper',
+            'original_name': 'Cooker hood damper',
+            'platform': 'airfi_home',
+          }),
+          dict({
             'disabled': False,
             'disabled_by': None,
             'entity_id': 'binary_sensor.airfi_model_60_l_e0_general_alarm',
@@ -400,7 +407,7 @@
             'platform': 'airfi_home',
           }),
         ]),
-        'entity_count': 39,
+        'entity_count': 40,
         'manufacturer': 'Airfi',
         'model': 'Model 60 L',
         'name': 'Airfi Model 60 L',

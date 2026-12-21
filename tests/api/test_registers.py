@@ -48,6 +48,7 @@ DOCUMENTED_NAMES = {
     "VENTILATION_SPEED": "Fan speed",
     "ERROR_INFO": "Error info",
     "FIRE_RISK_ALARM": "Fire risk alarm",
+    "COOKER_HOOD_DAMPER": "Cooker hood damper",
     "DEFROST": "Defrost active",
     "HEAT_RECOVERY_BYPASS": "Bypass state",
     "CARBON_DIOXIDE": "CO2",

@@ -26,6 +26,8 @@ def diagnostic_input_flag(
     device_class: BinarySensorDeviceClass | None = None,
     *,
     value_fn: Callable[[Any], bool] = bool,
+    needs_reading_of: Register[Any] | None = None,
+    missing_reads: Any = None,
     enabled_on_water_models_only: bool = False,
 ) -> AirfiBinarySensorEntityDescription:
     """Describe a diagnostic binary sensor read from an input register, named by its key."""
@@ -36,6 +38,8 @@ def diagnostic_input_flag(
         value_fn=value_fn,
         device_class=device_class,
         entity_category=EntityCategory.DIAGNOSTIC,
+        needs_reading_of=needs_reading_of,
+        missing_reads=missing_reads,
         enabled_on_water_models_only=enabled_on_water_models_only,
     )
 
