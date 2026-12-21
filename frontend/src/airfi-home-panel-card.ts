@@ -19,6 +19,9 @@ import { cardStyles } from "./styles";
 
 const BOOST_OFF = "0";
 
+/** How far a new boost's end time can be from its option: the unit reports whole minutes, the sensor evens them out. */
+const BOOST_END_TOLERANCE_MS = 120_000;
+
 /** What the unit's own panel shows, for keys whose entity cannot say: an unavailable fan, a unit without boost. */
 const PANEL_SPEED_COUNT = 5;
 const PANEL_BOOST_OPTIONS = [BOOST_OFF, "30", "60", "90", "120"];
@@ -96,6 +99,7 @@ class AirfiPanelCard extends LitElement {
   private _config?: AirfiPanelCardConfig;
   private _menuOpen = false;
   private _ticker?: number;
+  private _wasStopped = false;
   private _entityIds: EntityIds = new Map();
   private _entityIdsFrom?: { entities: HomeAssistant["entities"]; device?: string };
   private readonly _fanTarget = new PendingValue<FanTarget>(
@@ -109,7 +113,7 @@ class AirfiPanelCard extends LitElement {
   private readonly _boostTarget = new PendingValue<string>(
     this,
     (option) => this._call("select_option", "boost", { option }),
-    (option) => this._state("boost")?.state === option
+    (option) => this._state("boost")?.state === option && this._boostEndFits(option)
   );
 
   static async getConfigElement(): Promise<HTMLElement> {
@@ -166,6 +170,16 @@ class AirfiPanelCard extends LitElement {
       ...(this._config?.readouts ?? []).map((readout) => readout.entity),
     ];
     return watched.some((id) => id !== undefined && old.states[id] !== hass.states[id]);
+  }
+
+  /** A speed or boost chosen before the fans stopped must not follow the stop and start them again. */
+  protected willUpdate(): void {
+    const stopped = this._stopped;
+    if (stopped && !this._wasStopped) {
+      this._fanTarget.drop();
+      this._boostTarget.drop();
+    }
+    this._wasStopped = stopped;
   }
 
   connectedCallback(): void {
@@ -304,6 +318,12 @@ class AirfiPanelCard extends LitElement {
     return Number.isNaN(time) ? null : time;
   }
 
+  /** Whether the end time belongs to the option: the select reports a new one a poll before the end time follows. */
+  private _boostEndFits(option: string): boolean {
+    const endsAt = this._boostEndsAt();
+    return endsAt === null || Math.abs(endsAt - Date.now() - Number(option) * 60_000) <= BOOST_END_TOLERANCE_MS;
+  }
+
   /**
    * Minutes left in a running boost: from the end time when it is known, otherwise from the selected option, whose
    * end time a boost just chosen on the card does not have yet.
@@ -342,11 +362,16 @@ class AirfiPanelCard extends LitElement {
   /**
    * The opposite of what the card shows; the key is disabled while the card shows the fans stopped, for any cause.
    *
-   * Only away mode waits for the delay: a second press within it cancels a mistaken one before the unit changes.
+   * Only away mode waits for the delay: a second press within it cancels a mistaken one before the unit changes. A
+   * speed still waiting is sent first, as it is the speed the unit returns to.
    */
   private _toggleAway(): void {
-    if (this._away) this._fanTarget.chooseNow("on");
-    else this._fanTarget.choose("away");
+    if (this._away) {
+      this._fanTarget.chooseNow("on");
+      return;
+    }
+    if (typeof this._fanTarget.value === "number") this._fanTarget.flush();
+    this._fanTarget.choose("away");
   }
 
   /** The panel's boost key: the next longer time, and off after the longest. */

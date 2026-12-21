@@ -1,9 +1,9 @@
-import type { ReactiveController, ReactiveControllerHost } from "lit";
+import type { ReactiveController, ReactiveElement } from "lit";
 
 /** How long after the last key press a chosen value is sent, so that a quick series of presses sends one. */
 export const SEND_DELAY_MS = 400;
 
-/** How long a sent value is shown without the entity reporting it: longer than the unit's 10-second poll. */
+/** How long a value is shown after its command without the entity reporting it: longer than the unit's 10-second poll. */
 export const REPORT_TIMEOUT_MS = 15_000;
 
 interface Choice<T> {
@@ -19,13 +19,13 @@ interface Choice<T> {
  *
  * The card shows it and works out the next key press from it, as the entity can still report the old value, or an
  * earlier press's, until the unit has the new one. The value gives way to the entity's state once its command has
- * finished and the entity has reported it, when the command fails, or after REPORT_TIMEOUT_MS.
+ * finished and the entity has reported it, when the command fails, or REPORT_TIMEOUT_MS after it finished.
  */
 export class PendingValue<T> implements ReactiveController {
   private _choice?: Choice<T>;
 
   constructor(
-    private readonly _host: ReactiveControllerHost,
+    private readonly _host: ReactiveElement,
     private readonly _send: (value: T) => Promise<unknown>,
     private readonly _isReported: (value: T) => boolean
   ) {
@@ -51,17 +51,33 @@ export class PendingValue<T> implements ReactiveController {
   drop(): void {
     window.clearTimeout(this._choice?.timer);
     this._choice = undefined;
-    this._host.requestUpdate();
+    // Named, or shouldUpdate would not see it beside a new `hass` in the same update.
+    this._host.requestUpdate("pending", null);
+  }
+
+  /** Send a value still waiting for the delay. */
+  flush(): void {
+    if (this._choice && !this._choice.sent) void this._sendChoice(this._choice);
+  }
+
+  hostConnected(): void {
+    document.addEventListener("visibilitychange", this._onVisibilityChange);
+  }
+
+  /** Leaving the dashboard view right after a key press still sends it. */
+  hostDisconnected(): void {
+    document.removeEventListener("visibilitychange", this._onVisibilityChange);
+    this.flush();
   }
 
   hostUpdate(): void {
     this._follow();
   }
 
-  /** Leaving the dashboard view right after a key press still sends it. */
-  hostDisconnected(): void {
-    if (this._choice && !this._choice.sent) void this._sendChoice(this._choice);
-  }
+  /** A hidden page's timers can stand still until it is opened again, such as on a locked phone. */
+  private readonly _onVisibilityChange = (): void => {
+    if (document.visibilityState === "hidden") this.flush();
+  };
 
   private _replace(value: T): Choice<T> {
     this.drop();
@@ -71,15 +87,21 @@ export class PendingValue<T> implements ReactiveController {
   private async _sendChoice(choice: Choice<T>): Promise<void> {
     window.clearTimeout(choice.timer);
     choice.sent = true;
-    choice.timer = window.setTimeout(() => this.drop(), REPORT_TIMEOUT_MS);
+    let failed = false;
     try {
       await this._send(choice.value);
-      choice.finished = true;
-      this._follow();
     } catch {
       // Home Assistant's frontend has already shown the error.
-      if (this._choice === choice) this.drop();
+      failed = true;
     }
+    if (this._choice !== choice) return;
+    if (failed) {
+      this.drop();
+      return;
+    }
+    choice.finished = true;
+    choice.timer = window.setTimeout(() => this.drop(), REPORT_TIMEOUT_MS);
+    this._follow();
   }
 
   /** Note a report of the sent value, and drop the value once its command has finished as well. */
