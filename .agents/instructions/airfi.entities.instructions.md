@@ -53,10 +53,12 @@ Source: docs/development/decisions/20261220-controls-and-settings.md
 The register map reuses one name for a value the unit reports and a value written to it ("Supply fan control" is
 both), so map names are not entity names. In every language:
 
-- ❌ A reading — a sensor or binary sensor — never carries "control", "direct control" or "setting" in its name or
-  key; those words mark entities that write.
+- ❌ A reading — a sensor or binary sensor — never carries "control", "direct control", "setting", "threshold" or
+  "limit" in its name or key; those words mark entities that write.
 - ✅ A writable entity whose quantity also has a reading says it is set: "setting" in its name and a `_setting` key,
-  or "direct control" and a `direct_control` key for the fans' direct control registers.
+  or "direct control" and a `direct_control` key for the fans' direct control registers. A value the unit compares a
+  reading with to start or stop a function says so instead: "threshold" or "limit" in its name and a `_threshold` or
+  `_limit` key, such as the bypass extract air threshold and the carbon dioxide boost limit.
 - ❌ A read-back register that only repeats a writable register's value gets no entity when the writable entity
   already shows that value. The ventilation speed sensor (3x24, equal to 4x01) stays: the fan shows off in away mode
   and its speed only as an attribute, with no history or statistics.
