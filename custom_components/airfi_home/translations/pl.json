@@ -327,6 +327,9 @@
       "carbon_dioxide_boost_limit": {
         "name": "Próg wzmocnienia CO2"
       },
+      "cooling_temperature_setting": {
+        "name": "Nastawa temperatury chłodzenia"
+      },
       "supply_air_away_temperature_setting": {
         "name": "Nastawa temperatury nawiewu w trybie poza domem"
       },

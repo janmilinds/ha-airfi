@@ -2,6 +2,7 @@
 
 from custom_components.airfi_home.api.registers import (
     AWAY_MODE_TEMPERATURE_SETPOINT,
+    COOLING_TEMPERATURE_SETPOINT,
     SUPPLY_AIR_MINIMUM,
     SUPPLY_AIR_TEMPERATURE_SETPOINT,
     WATER_COIL_SETPOINTS,
@@ -52,8 +53,20 @@ SETTING_DESCRIPTIONS: tuple[AirfiNumberEntityDescription, ...] = (
         native_step=1.0,
         mode=NumberMode.BOX,
     ),
+    AirfiNumberEntityDescription(
+        key="cooling_temperature_setting",
+        translation_key="cooling_temperature_setting",
+        register=COOLING_TEMPERATURE_SETPOINT,
+        entity_category=EntityCategory.CONFIG,
+        device_class=NumberDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        native_min_value=float(COOLING_TEMPERATURE_SETPOINT.accepts[0]),
+        native_max_value=float(COOLING_TEMPERATURE_SETPOINT.accepts[-1]),
+        native_step=1.0,
+        mode=NumberMode.BOX,
+    ),
 )
-"""The away mode temperature and the supply air minimum, which every model accepts across their whole range."""
+"""The away mode temperature, the supply air minimum and the cooling temperature, the same range on every model."""
 
 
 class AirfiTemperatureNumber(AirfiRegisterNumber):

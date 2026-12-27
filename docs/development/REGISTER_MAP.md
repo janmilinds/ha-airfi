@@ -131,7 +131,7 @@ The integration does not support software 3.2.0.
 | `4x00040`–`44` | Extract fan speed at speeds 1–5                 | 25–100    | %              | as `4x00035`–`39`                                                                                       | 2.1   |
 | `4x00045`      | Separate supply values or common correction     | 0–1       |                | 0 separate values per speed, 1 one correction for all speeds                                            | 2.1   |
 | `4x00046`      | Supply fan correction                           | 1–199     | %              | 100 = none, 95 = −5 %, 105 = +5 %                                                                       | 2.1   |
-| `4x00047`      | Bypass setpoint                                 | 15–30     | °C             | default 22                                                                                              | 2.1   |
+| `4x00047`      | Bypass setpoint                                 | 15–30     | °C             | default 22[^bypass-setpoint]                                                                            | 2.1   |
 | `4x00048`      | Bypass outdoor air lower limit                  | 1–30      | °C             | water models at least 9; default 9                                                                      | 2.1   |
 | `4x00049`      | Bypass delay                                    | 5–30      | min            |                                                                                                         | 2.1   |
 | `4x00050`      | Supply air minimum                              | 10–25     | °C             | not scaled; default 14                                                                                  | 2.1   |
@@ -200,6 +200,8 @@ and readings from a unit.
 [^defrost]: The defrost that starts when the frost protection pressure transmitter (E7) reads a pressure above the unit's defrost limit, and a forced defrost started from the Airfi app. During a defrost, `3x00049` can read 1 and stay 1 for about a minute after `3x00044` returns to 0. The software has a defrost phase with the bypass set to summer and the post-heater at full power in which `3x00044` reads 0, ending once the outdoor air is above −4 °C, or after 30 minutes; not yet seen on a unit. When the pressure-triggered defrost starts, the unit raises a fan running below a stored minimum to that minimum, which no register shows. Software 4.3.3.
 
 [^bypass]: The damper position the unit has set, not a measured one; its three positions (winter, summer, dynamic) read 0 for winter and 1 for both others. Software 4.3.3.
+
+[^bypass-setpoint]: Compared with T3 extract air (`3x00006`). The bypass steps towards summer, once every `4x00049` minutes, only while T3 is warmer than this and than T1, T1 is at least `4x00048`, and the supply air is warmer than `4x00050`; while T3 is cooler than this or than T1, or the supply air is cooler than `4x00050`, it steps back towards winter, and with T1 below `4x00048` it goes to winter. Boosted cooling (`4x00051`) uses the same comparison. Software 4.3.3.
 
 [^co2]: The reading the unit's CO2 boost follows: a value written to `4x00067`, else the built-in sensor or multisensor. A CO2 transmitter on AUX3 or AUX4 shows only in `3x00033` or `3x00034`. Software 4.0.0 and 4.3.3.
 

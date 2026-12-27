@@ -149,40 +149,41 @@ rename it there. Renaming the unit in the list changes only the list.
 
 ### Entities
 
-| Entity                                                   | Type               | Description                                                                                              |
-| -------------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------- |
-| **Ventilation**                                          | `fan`              | Speed 1–5; off is away mode, at the lowest speed; **Operating mode** shows a stop                        |
-| **Outdoor air temperature**                              | `sensor`           | Temperature of incoming outdoor air (°C)                                                                 |
-| **Extract air temperature**                              | `sensor`           | Temperature of air extracted from the building (°C)                                                      |
-| **Exhaust air temperature**                              | `sensor`           | Temperature of air exhausted outdoors (°C)                                                               |
-| **Supply air temperature**                               | `sensor`           | Temperature of air supplied to the building (°C)                                                         |
-| **Supply air after heat recovery temperature**           | `sensor`           | Supply air after the heat recovery cell, before the heater (°C); enabled once the unit reports a reading |
-| **Water coil temperature**                               | `sensor`           | The water coil's freeze protection sensor (°C; diagnostic, disabled by default without a water coil)     |
-| **Relative humidity**                                    | `sensor`           | Indoor relative humidity (%)                                                                             |
-| **Carbon dioxide**                                       | `sensor`           | Carbon dioxide reading (ppm); register map 3.4 or newer, enabled with the sensor                         |
-| **Ventilation running**                                  | `binary_sensor`    | On while both fans turn                                                                                  |
-| **Heat recovery bypass**, **Defrost**                    | `binary_sensor`    | The unit leads the air past the heat recovery cell, or defrosts it (diagnostic)                          |
-| **Cooker hood damper**                                   | `binary_sensor`    | Whether the unit reports a connected cooker hood's damper as open (diagnostic, enabled once it opens)    |
-| **Fan fault**, **Emergency stop**, **Fire risk alarm**   | `binary_sensor`    | The unit's fault and alarm flags (diagnostic)                                                            |
-| **Freezing risk alarm**                                  | `binary_sensor`    | The unit's freeze protection has stopped the fans (diagnostic; disabled by default without a water coil) |
-| **E0** … **E8**, **E10**                                 | `binary_sensor`    | One sensor per error code (diagnostic; E5 disabled by default without a water coil)                      |
-| **Filter change due**                                    | `binary_sensor`    | It is time to change the filters (diagnostic, enabled when the reminder is in use)                       |
-| **Reset filter reminder**                                | `button`           | Restarts the unit's count to the next reminder (enabled when the reminder is in use)                     |
-| **Filter change interval**                               | `select`           | How many times a year the unit reminds you: off, or 1–6 times                                            |
-| **Stop ventilation**                                     | `button`           | Stops both fans for emergencies and servicing (disabled by default)                                      |
-| **Supply air temperature setting**                       | `number`           | Target temperature of the supply air (°C)                                                                |
-| **Supply air away temperature setting**                  | `number`           | Target temperature of the supply air in away mode (°C, register map 2.3 or newer)                        |
-| **Supply air minimum temperature setting**               | `number`           | How far the heat recovery bypass may cool the supply air (°C, register map 2.1 or newer)                 |
-| **Boost timer**                                          | `select`           | Starts a boost of 30–120 minutes; 0 stops it (register map 2.9 or newer)                                 |
-| **Boost ends**                                           | `sensor`           | When the running boost ends (register map 2.9 or newer)                                                  |
-| **Boost increase**                                       | `number`           | How much a boost raises the fan speeds (disabled by default, register map 2.9 or newer)                  |
-| **Carbon dioxide boost**, **Carbon dioxide boost limit** | `switch`, `number` | Boosts on the carbon dioxide reading above the limit (enabled with the sensor)                           |
-| **Fireplace function**                                   | `switch`           | Helps you light a fireplace (disabled by default, register map 2.5 or newer)                             |
-| **Sauna function**                                       | `switch`           | Keeps the fans from speeding up because of sauna steam (disabled by default, register map 2.5 or newer)  |
-| **Boosted cooling**                                      | `switch`           | Cools the home faster with outdoor air, for example on a summer night (register map 2.1 or newer)        |
-| **Firmware**                                             | `update`           | Shows when a newer firmware is available for the unit (diagnostic)                                       |
-| **Firmware version**                                     | `sensor`           | Current firmware version (diagnostic, disabled by default)                                               |
-| **Modbus register version**                              | `sensor`           | Modbus register map version (diagnostic, disabled by default)                                            |
+| Entity                                                   | Type               | Description                                                                                                                                 |
+| -------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ventilation**                                          | `fan`              | Speed 1–5; off is away mode, at the lowest speed; **Operating mode** shows a stop                                                           |
+| **Outdoor air temperature**                              | `sensor`           | Temperature of incoming outdoor air (°C)                                                                                                    |
+| **Extract air temperature**                              | `sensor`           | Temperature of air extracted from the building (°C)                                                                                         |
+| **Exhaust air temperature**                              | `sensor`           | Temperature of air exhausted outdoors (°C)                                                                                                  |
+| **Supply air temperature**                               | `sensor`           | Temperature of air supplied to the building (°C)                                                                                            |
+| **Supply air after heat recovery temperature**           | `sensor`           | Supply air after the heat recovery cell, before the heater (°C); enabled once the unit reports a reading                                    |
+| **Water coil temperature**                               | `sensor`           | The water coil's freeze protection sensor (°C; diagnostic, disabled by default without a water coil)                                        |
+| **Relative humidity**                                    | `sensor`           | Indoor relative humidity (%)                                                                                                                |
+| **Carbon dioxide**                                       | `sensor`           | Carbon dioxide reading (ppm); register map 3.4 or newer, enabled with the sensor                                                            |
+| **Ventilation running**                                  | `binary_sensor`    | On while both fans turn                                                                                                                     |
+| **Heat recovery bypass**, **Defrost**                    | `binary_sensor`    | The unit leads the air past the heat recovery cell, or defrosts it (diagnostic)                                                             |
+| **Cooker hood damper**                                   | `binary_sensor`    | Whether the unit reports a connected cooker hood's damper as open (diagnostic, enabled once it opens)                                       |
+| **Fan fault**, **Emergency stop**, **Fire risk alarm**   | `binary_sensor`    | The unit's fault and alarm flags (diagnostic)                                                                                               |
+| **Freezing risk alarm**                                  | `binary_sensor`    | The unit's freeze protection has stopped the fans (diagnostic; disabled by default without a water coil)                                    |
+| **E0** … **E8**, **E10**                                 | `binary_sensor`    | One sensor per error code (diagnostic; E5 disabled by default without a water coil)                                                         |
+| **Filter change due**                                    | `binary_sensor`    | It is time to change the filters (diagnostic, enabled when the reminder is in use)                                                          |
+| **Reset filter reminder**                                | `button`           | Restarts the unit's count to the next reminder (enabled when the reminder is in use)                                                        |
+| **Filter change interval**                               | `select`           | How many times a year the unit reminds you: off, or 1–6 times                                                                               |
+| **Stop ventilation**                                     | `button`           | Stops both fans for emergencies and servicing (disabled by default)                                                                         |
+| **Supply air temperature setting**                       | `number`           | Target temperature of the supply air (°C)                                                                                                   |
+| **Supply air away temperature setting**                  | `number`           | Target temperature of the supply air in away mode (°C, register map 2.3 or newer)                                                           |
+| **Supply air minimum temperature setting**               | `number`           | How far the heat recovery bypass may cool the supply air (°C, register map 2.1 or newer)                                                    |
+| **Cooling temperature setting**                          | `number`           | Cooling threshold: the room temperature above which the unit starts cooling the supply air with outdoor air (°C, register map 2.1 or newer) |
+| **Boost timer**                                          | `select`           | Starts a boost of 30–120 minutes; 0 stops it (register map 2.9 or newer)                                                                    |
+| **Boost ends**                                           | `sensor`           | When the running boost ends (register map 2.9 or newer)                                                                                     |
+| **Boost increase**                                       | `number`           | How much a boost raises the fan speeds (disabled by default, register map 2.9 or newer)                                                     |
+| **Carbon dioxide boost**, **Carbon dioxide boost limit** | `switch`, `number` | Boosts on the carbon dioxide reading above the limit (enabled with the sensor)                                                              |
+| **Fireplace function**                                   | `switch`           | Helps you light a fireplace (disabled by default, register map 2.5 or newer)                                                                |
+| **Sauna function**                                       | `switch`           | Keeps the fans from speeding up because of sauna steam (disabled by default, register map 2.5 or newer)                                     |
+| **Boosted cooling**                                      | `switch`           | Cools the home faster with outdoor air, for example on a summer night (register map 2.1 or newer)                                           |
+| **Firmware**                                             | `update`           | Shows when a newer firmware is available for the unit (diagnostic)                                                                          |
+| **Firmware version**                                     | `sensor`           | Current firmware version (diagnostic, disabled by default)                                                                                  |
+| **Modbus register version**                              | `sensor`           | Modbus register map version (diagnostic, disabled by default)                                                                               |
 
 All temperature and humidity sensors support **long-term statistics** in Home Assistant.
 

@@ -327,6 +327,9 @@
       "carbon_dioxide_boost_limit": {
         "name": "Hiilidioksiditehostuksen raja"
       },
+      "cooling_temperature_setting": {
+        "name": "Viilennyksen lämpötila-asetus"
+      },
       "supply_air_away_temperature_setting": {
         "name": "Tuloilman poissa-tilan lämpötila-asetus"
       },

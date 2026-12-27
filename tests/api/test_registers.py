@@ -58,6 +58,7 @@ DOCUMENTED_NAMES = {
     "FILTER_CHANGE_INTERVAL": "Filter change interval",
     "AWAY_MODE": "Home / away",
     "FILTER_CHANGE_REMINDER": "Filter change reminder",
+    "COOLING_TEMPERATURE_SETPOINT": "Bypass setpoint",
     "SUPPLY_AIR_MINIMUM": "Supply air minimum",
     "BOOSTED_COOLING": "Enhanced cooling allowed",
     "AWAY_MODE_TEMPERATURE_SETPOINT": "Away temperature setpoint",

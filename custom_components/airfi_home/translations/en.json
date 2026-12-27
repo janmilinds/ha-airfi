@@ -327,6 +327,9 @@
       "carbon_dioxide_boost_limit": {
         "name": "Carbon dioxide boost limit"
       },
+      "cooling_temperature_setting": {
+        "name": "Cooling temperature setting"
+      },
       "supply_air_away_temperature_setting": {
         "name": "Supply air away temperature setting"
       },
