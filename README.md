@@ -237,7 +237,7 @@ The last two are enabled when the reminder is in use. See [Filter change reminde
 - Supply air temperature setting (configuration; target temperature in at-home mode, 5–26 °C, 13–26 °C on units with a water coil)
 - Supply air away temperature setting (configuration; target temperature in away mode, 5–26 °C; register map 2.3 or newer)
 - Supply air minimum temperature setting (configuration; how far the heat recovery bypass may cool the supply air, 10–25 °C; register map 2.1 or newer)
-- Cooling temperature setting (configuration; cooling threshold: the room temperature above which the unit starts cooling the supply air with outdoor air, 15–30 °C; register map 2.1 or newer)
+- Cooling threshold (configuration; the room temperature above which the unit starts cooling the supply air with outdoor air, 15–30 °C; register map 2.1 or newer)
 
 See [Temperature settings](docs/user/CONFIGURATION.md#temperature-settings).
 

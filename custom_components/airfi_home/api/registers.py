@@ -182,7 +182,7 @@ FILTER_CHANGE_REMINDER = _holding(34, is_on, encode=int, accepts=range(1))
 Writing 0 restarts the unit's count to the next reminder, also before the filters are due, so nothing but the user's
 own button press may write it. The unit refuses every other value.
 """
-COOLING_TEMPERATURE_SETPOINT = _number(47, range(15, 31))
+COOLING_THRESHOLD = _number(47, range(15, 31))
 """Whole °C: the unit cools with outdoor air only while the extract air is warmer."""
 SUPPLY_AIR_MINIMUM = _number(50, range(10, 26))
 """Whole °C, not scaled."""

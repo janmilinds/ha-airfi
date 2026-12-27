@@ -159,12 +159,12 @@ def _setting(key: str) -> AirfiNumberEntityDescription:
     [
         pytest.param("supply_air_away_temperature_setting", 5.0, 26.0, id="away-temperature"),
         pytest.param("supply_air_minimum_temperature_setting", 10.0, 25.0, id="minimum-temperature"),
-        pytest.param("cooling_temperature_setting", 15.0, 30.0, id="cooling-temperature"),
+        pytest.param("cooling_threshold", 15.0, 30.0, id="cooling-threshold"),
     ],
 )
 @pytest.mark.parametrize("model_name", ["60 L", "250 L Water"])
 def test_setting_range_is_the_same_on_every_model(key: str, lowest: float, highest: float, model_name: str) -> None:
-    """The away mode, minimum and cooling temperatures accept the same range with or without a water coil."""
+    """The away mode temperature, minimum and cooling threshold accept the same range with or without a water coil."""
     coordinator = _build_coordinator([0] * 52, model_name=model_name)
     entity = AirfiRegisterNumber(coordinator, _setting(key))
 
@@ -208,12 +208,12 @@ async def test_minimum_reads_and_writes_register_50() -> None:
 
 
 @pytest.mark.unit
-async def test_cooling_temperature_reads_and_writes_register_47() -> None:
-    """The cooling temperature is whole °C in register 47, not scaled."""
+async def test_cooling_threshold_reads_and_writes_register_47() -> None:
+    """The cooling threshold is whole °C in register 47, not scaled."""
     holding_registers = [0] * 52
     holding_registers[46] = 22
     coordinator = _build_coordinator(holding_registers)
-    entity = AirfiRegisterNumber(coordinator, _setting("cooling_temperature_setting"))
+    entity = AirfiRegisterNumber(coordinator, _setting("cooling_threshold"))
 
     assert entity.native_value == 22
 

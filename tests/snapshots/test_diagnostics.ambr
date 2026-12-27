@@ -269,8 +269,8 @@
           dict({
             'disabled': False,
             'disabled_by': None,
-            'entity_id': 'number.airfi_model_60_l_cooling_temperature_setting',
-            'original_name': 'Cooling temperature setting',
+            'entity_id': 'number.airfi_model_60_l_cooling_threshold',
+            'original_name': 'Cooling threshold',
             'platform': 'airfi_home',
           }),
           dict({

@@ -140,7 +140,7 @@
       "carbon_dioxide_boost_limit": {
         "default": "mdi:molecule-co2"
       },
-      "cooling_temperature_setting": {
+      "cooling_threshold": {
         "default": "mdi:snowflake-thermometer"
       },
       "supply_air_away_temperature_setting": {

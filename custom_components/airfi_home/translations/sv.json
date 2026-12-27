@@ -327,8 +327,8 @@
       "carbon_dioxide_boost_limit": {
         "name": "Gräns för koldioxidforcering"
       },
-      "cooling_temperature_setting": {
-        "name": "Inställd kyltemperatur"
+      "cooling_threshold": {
+        "name": "Gräns för kylning"
       },
       "supply_air_away_temperature_setting": {
         "name": "Inställd tilluftstemperatur i borta-läge"
