@@ -78,13 +78,13 @@ def test_feature_flags_all_false_before_initialize() -> None:
     ("map_version", "expected"),
     [
         pytest.param(270, False, id="2.7"),
-        pytest.param(280, False, id="2.8"),
+        pytest.param(280, True, id="2.8"),
         pytest.param(290, True, id="2.9"),
         pytest.param(340, True, id="3.4"),
     ],
 )
-def test_feature_flags_boost_needs_register_map_2_9(map_version: int, *, expected: bool) -> None:
-    """The boost registers arrive with register map 2.9."""
+def test_feature_flags_boost_needs_register_map_2_8(map_version: int, *, expected: bool) -> None:
+    """The boost registers arrive with register map 2.8."""
     manager = AirfiFeatureManager()
     manager.initialize("Airfi AIRFI-12345", [0, 381, map_version])
 

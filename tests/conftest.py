@@ -275,7 +275,7 @@ def _use_register_map(
 
 @pytest.fixture
 def map_2_9_api(mock_api: SimpleNamespace) -> SimpleNamespace:
-    """Turn the patched unit into one on register map 2.9, the first with the boost registers."""
+    """Turn the patched unit into one on register map 2.9, a map with the boost registers."""
     return _use_register_map(
         mock_api, "2.9.0", [100, 381, 290], MAP_2_9_INPUT_REGISTER_COUNT, MAP_2_9_HOLDING_REGISTER_COUNT
     )

@@ -62,7 +62,7 @@ async def test_boost_increase_reads_and_writes_the_register(
 
 
 @pytest.mark.integration
-async def test_boost_increase_is_not_offered_before_register_map_2_9(
+async def test_boost_increase_is_not_offered_before_register_map_2_8(
     hass: HomeAssistant,
     init_integration: MockConfigEntry,
 ) -> None:

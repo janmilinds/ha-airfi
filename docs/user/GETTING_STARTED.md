@@ -9,7 +9,7 @@ Airfi is a Home Assistant integration for **Airfi ventilation units** (heat reco
 - **Ventilation control** — 5 speeds and at-home or away mode; the ventilation never stops, except by a separate button for emergencies and servicing that is disabled by default
 - **Temperature and humidity sensors** — outdoor, extract, exhaust, and supply air, and relative humidity
 - **Temperature and bypass settings** — supply air temperature at home and in away mode, the minimum supply air temperature, and when the heat recovery bypass opens
-- **Timed boost** — 30 to 120 minutes (register map 2.9 or newer)
+- **Timed boost** — 30 to 120 minutes (register map 2.8 or newer)
 - **Control panel card** — a dashboard card laid out like the unit's own panel
 - **Automatic device discovery** — finds Airfi units on your network and updates a unit's IP address when it changes
 
@@ -176,9 +176,9 @@ rename it there. Renaming the unit in the list changes only the list.
 | **Bypass extract air threshold**                         | `number`           | Extract air temperature above which the heat recovery bypass may open (°C, register map 2.1 or newer)     |
 | **Bypass outdoor air threshold**                         | `number`           | Outdoor air temperature below which the heat recovery bypass stays closed (°C, register map 2.1 or newer) |
 | **Bypass adjustment delay**                              | `number`           | Time between the heat recovery bypass's steps (minutes, disabled by default, register map 2.1 or newer)   |
-| **Boost timer**                                          | `select`           | Starts a boost of 30–120 minutes; 0 stops it (register map 2.9 or newer)                                  |
-| **Boost ends**                                           | `sensor`           | When the running boost ends (register map 2.9 or newer)                                                   |
-| **Boost increase**                                       | `number`           | How much a boost raises the fan speeds (disabled by default, register map 2.9 or newer)                   |
+| **Boost timer**                                          | `select`           | Starts a boost of 30–120 minutes; 0 stops it (register map 2.8 or newer)                                  |
+| **Boost ends**                                           | `sensor`           | When the running boost ends (register map 2.8 or newer)                                                   |
+| **Boost increase**                                       | `number`           | How much a boost raises the fan speeds (disabled by default, register map 2.8 or newer)                   |
 | **Carbon dioxide boost**, **Carbon dioxide boost limit** | `switch`, `number` | Boosts on the carbon dioxide reading above the limit (enabled with the sensor)                            |
 | **Fireplace function**                                   | `switch`           | Helps you light a fireplace (disabled by default, register map 2.5 or newer)                              |
 | **Sauna function**                                       | `switch`           | Keeps the fans from speeding up because of sauna steam (disabled by default, register map 2.5 or newer)   |
@@ -228,7 +228,7 @@ automation:
 ```
 
 > [!NOTE]
-> The boost needs register map 2.9 or newer; see [Boost](./CONFIGURATION.md#boost).
+> The boost needs register map 2.8 or newer; see [Boost](./CONFIGURATION.md#boost).
 
 **Example — reduce ventilation at night:**
 
