@@ -22,7 +22,7 @@ from custom_components.airfi_home.utils import unit_name
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_NAME
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.setup import async_setup_component
 
@@ -65,9 +65,8 @@ async def test_async_setup_entry_creates_runtime_data(hass, entry) -> None:
         patch("custom_components.airfi_home.async_get_loaded_integration", return_value=MagicMock()),
         patch.object(hass.config_entries, "async_forward_entry_setups", new=AsyncMock()) as fwd,
     ):
-        result = await async_setup_entry(hass, entry)
+        await async_setup_entry(hass, entry)
 
-    assert result is True
     assert entry.runtime_data is not None
     assert entry.runtime_data.client is not None
     assert entry.runtime_data.coordinator is not None
@@ -92,10 +91,19 @@ async def test_async_unload_entry_unloads_platforms(hass, entry) -> None:
         await async_setup_entry(hass, entry)
 
     with patch.object(hass.config_entries, "async_unload_platforms", new=AsyncMock(return_value=True)) as unload_mock:
-        result = await async_unload_entry(hass, entry)
+        await async_unload_entry(hass, entry)
 
-    assert result is True
     unload_mock.assert_awaited_once()
+
+
+@pytest.mark.unit
+async def test_async_unload_entry_raises_when_a_platform_fails(hass, entry) -> None:
+    """A platform that cannot be unloaded fails the unload instead of reporting success."""
+    with (
+        patch.object(hass.config_entries, "async_unload_platforms", new=AsyncMock(return_value=False)),
+        pytest.raises(ConfigEntryError),
+    ):
+        await async_unload_entry(hass, entry)
 
 
 @pytest.mark.unit

@@ -14,6 +14,7 @@ from custom_components.airfi_home.entity import AirfiEntity
 from custom_components.airfi_home.entity_utils.registers import AirfiRegisterDescription
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 from homeassistant.const import EntityCategory
+from homeassistant.core import callback
 
 if TYPE_CHECKING:
     from custom_components.airfi_home.coordinator import AirfiDataUpdateCoordinator
@@ -82,6 +83,7 @@ class AirfiFunctionSwitch(SwitchEntity, AirfiEntity):
             return self._optimistic_state
         return self.entity_description.value(self.coordinator.data)
 
+    @callback
     def _handle_coordinator_update(self) -> None:
         """Clear optimistic state when real data arrives from coordinator."""
         self._optimistic_state = None

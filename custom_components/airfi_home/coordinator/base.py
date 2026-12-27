@@ -16,7 +16,7 @@ https://developers.home-assistant.io/docs/integration_fetching_data#coordinated-
 
 import asyncio
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from custom_components.airfi_home.api import AirfiApiClientConnectionError, AirfiApiClientError
 from custom_components.airfi_home.api.registers import Register
@@ -33,6 +33,7 @@ from custom_components.airfi_home.const import (
     RECOVERY_ISSUE_SECONDS,
     STOPPED_ISSUE_SECONDS,
     UNEXPLAINED_STOP_ISSUE_SECONDS,
+    UPDATE_INTERVAL,
     VENTILATION_FAULT_DOCS_URL,
 )
 from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData, parse_device_data
@@ -51,6 +52,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 if TYPE_CHECKING:
     from custom_components.airfi_home.data import AirfiConfigEntry
+    from homeassistant.core import HomeAssistant
 
 ISSUE_DATA_CAUSE = "cause"
 """Key of the stop cause in the fault issue's data, which Home Assistant keeps for a persistent issue over a restart."""
@@ -76,9 +78,9 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
 
     config_entry: AirfiConfigEntry
 
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
+    def __init__(self, hass: HomeAssistant, config_entry: AirfiConfigEntry) -> None:
         """Initialize the coordinator."""
-        super().__init__(*args, **kwargs)
+        super().__init__(hass, LOGGER, config_entry=config_entry, name=DOMAIN, update_interval=UPDATE_INTERVAL)
         self.feature_manager = AirfiFeatureManager()
         self.input_registers: int = 0
         self.holding_registers: int = 0
@@ -251,7 +253,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         if self._connection_lost_at is None:
             return
 
-        LOGGER.info("Device connection restored")
+        LOGGER.debug("Device connection restored")
         self._connection_lost_at = None
         self._next_poll_moved = False
 

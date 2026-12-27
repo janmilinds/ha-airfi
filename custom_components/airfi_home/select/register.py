@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from custom_components.airfi_home.entity import AirfiEntity
 from custom_components.airfi_home.entity_utils.registers import AirfiRegisterDescription
 from homeassistant.components.select import SelectEntity, SelectEntityDescription
+from homeassistant.core import callback
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -25,6 +26,7 @@ class AirfiRegisterSelect(SelectEntity, AirfiEntity):
             return self._optimistic_option
         return self.entity_description.value(self.coordinator.data)
 
+    @callback
     def _handle_coordinator_update(self) -> None:
         """Clear the optimistic option when real data arrives from the coordinator."""
         self._optimistic_option = None
