@@ -324,8 +324,8 @@
       "boost_increase": {
         "name": "Tehostuksen lisäys"
       },
-      "bypass_adjustment_interval": {
-        "name": "Ohituksen säätöväli"
+      "bypass_adjustment_delay": {
+        "name": "Ohituksen säätöviive"
       },
       "bypass_extract_air_threshold": {
         "name": "Ohituksen poistoilman kynnyslämpötila"

@@ -1,7 +1,7 @@
 """Heat recovery bypass settings of an Airfi air handling unit."""
 
 from custom_components.airfi_home.api.registers import (
-    BYPASS_ADJUSTMENT_INTERVAL,
+    BYPASS_ADJUSTMENT_DELAY,
     BYPASS_EXTRACT_AIR_THRESHOLD,
     BYPASS_OUTDOOR_AIR_THRESHOLD,
     WATER_COIL_BYPASS_OUTDOOR_AIR_THRESHOLDS,
@@ -38,15 +38,15 @@ ENTITY_DESCRIPTIONS: tuple[AirfiNumberEntityDescription, ...] = (
         mode=NumberMode.BOX,
     ),
     AirfiNumberEntityDescription(
-        key="bypass_adjustment_interval",
-        translation_key="bypass_adjustment_interval",
-        register=BYPASS_ADJUSTMENT_INTERVAL,
+        key="bypass_adjustment_delay",
+        translation_key="bypass_adjustment_delay",
+        register=BYPASS_ADJUSTMENT_DELAY,
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
         device_class=NumberDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.MINUTES,
-        native_min_value=float(BYPASS_ADJUSTMENT_INTERVAL.accepts[0]),
-        native_max_value=float(BYPASS_ADJUSTMENT_INTERVAL.accepts[-1]),
+        native_min_value=float(BYPASS_ADJUSTMENT_DELAY.accepts[0]),
+        native_max_value=float(BYPASS_ADJUSTMENT_DELAY.accepts[-1]),
         native_step=1.0,
         mode=NumberMode.BOX,
     ),

@@ -324,8 +324,8 @@
       "boost_increase": {
         "name": "Forceringstillägg"
       },
-      "bypass_adjustment_interval": {
-        "name": "Bypassens regleringsintervall"
+      "bypass_adjustment_delay": {
+        "name": "Bypassens regleringsfördröjning"
       },
       "bypass_extract_air_threshold": {
         "name": "Bypassens tröskel för frånluft"

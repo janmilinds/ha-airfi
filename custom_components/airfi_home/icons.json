@@ -137,7 +137,7 @@
       "boost_increase": {
         "default": "mdi:fan-plus"
       },
-      "bypass_adjustment_interval": {
+      "bypass_adjustment_delay": {
         "default": "mdi:timer-cog-outline"
       },
       "bypass_extract_air_threshold": {

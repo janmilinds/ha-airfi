@@ -269,8 +269,8 @@
           dict({
             'disabled': True,
             'disabled_by': 'integration',
-            'entity_id': 'number.airfi_model_60_l_bypass_adjustment_interval',
-            'original_name': 'Bypass adjustment interval',
+            'entity_id': 'number.airfi_model_60_l_bypass_adjustment_delay',
+            'original_name': 'Bypass adjustment delay',
             'platform': 'airfi_home',
           }),
           dict({

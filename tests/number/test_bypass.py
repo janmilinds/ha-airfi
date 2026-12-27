@@ -55,14 +55,14 @@ def _holding_registers(address: int, value: int) -> list[int]:
     ("key", "lowest", "highest", "unit"),
     [
         pytest.param("bypass_extract_air_threshold", 15.0, 30.0, UnitOfTemperature.CELSIUS, id="extract-air-threshold"),
-        pytest.param("bypass_adjustment_interval", 5.0, 30.0, UnitOfTime.MINUTES, id="adjustment-interval"),
+        pytest.param("bypass_adjustment_delay", 5.0, 30.0, UnitOfTime.MINUTES, id="adjustment-delay"),
     ],
 )
 @pytest.mark.parametrize("model_name", ["60 L", "250 L Water"])
 def test_setting_range_is_the_same_on_every_model(
     key: str, lowest: float, highest: float, unit: str, model_name: str
 ) -> None:
-    """The extract air threshold and the adjustment interval accept the same range with or without a water coil."""
+    """The extract air threshold and the adjustment delay accept the same range with or without a water coil."""
     entity = AirfiRegisterNumber(_build_coordinator([0] * 52, model_name=model_name), _setting(key))
 
     assert entity.native_min_value == lowest
@@ -94,13 +94,13 @@ def test_outdoor_air_threshold_lowest_value_follows_the_model(model_name: str, l
 
 
 @pytest.mark.unit
-def test_only_the_adjustment_interval_is_disabled_by_default() -> None:
-    """The adjustment interval is rarely changed, so it starts disabled; the thresholds start enabled."""
+def test_only_the_adjustment_delay_is_disabled_by_default() -> None:
+    """The adjustment delay is rarely changed, so it starts disabled; the thresholds start enabled."""
     enabled = {description.key: description.entity_registry_enabled_default for description in ENTITY_DESCRIPTIONS}
 
     assert enabled == {
         "bypass_extract_air_threshold": True,
-        "bypass_adjustment_interval": False,
+        "bypass_adjustment_delay": False,
         "bypass_outdoor_air_threshold": True,
     }
 
@@ -134,10 +134,10 @@ async def test_outdoor_air_threshold_reads_and_writes_register_48() -> None:
 
 
 @pytest.mark.unit
-async def test_adjustment_interval_reads_and_writes_register_49() -> None:
-    """The adjustment interval is whole minutes in register 49."""
+async def test_adjustment_delay_reads_and_writes_register_49() -> None:
+    """The adjustment delay is whole minutes in register 49."""
     coordinator = _build_coordinator(_holding_registers(49, 5))
-    entity = AirfiRegisterNumber(coordinator, _setting("bypass_adjustment_interval"))
+    entity = AirfiRegisterNumber(coordinator, _setting("bypass_adjustment_delay"))
 
     assert entity.native_value == 5
 

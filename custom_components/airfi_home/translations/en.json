@@ -324,8 +324,8 @@
       "boost_increase": {
         "name": "Boost increase"
       },
-      "bypass_adjustment_interval": {
-        "name": "Bypass adjustment interval"
+      "bypass_adjustment_delay": {
+        "name": "Bypass adjustment delay"
       },
       "bypass_extract_air_threshold": {
         "name": "Bypass extract air threshold"

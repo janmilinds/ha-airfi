@@ -324,8 +324,8 @@
       "boost_increase": {
         "name": "Przyrost wzmocnienia"
       },
-      "bypass_adjustment_interval": {
-        "name": "Interwał regulacji bypassu"
+      "bypass_adjustment_delay": {
+        "name": "Opóźnienie regulacji bypassu"
       },
       "bypass_extract_air_threshold": {
         "name": "Próg temperatury wywiewu dla bypassu"

@@ -188,7 +188,7 @@ BYPASS_OUTDOOR_AIR_THRESHOLD = _number(48, range(1, 31))
 """Whole °C: the heat recovery bypass is used only while the outdoor air is at least this warm."""
 WATER_COIL_BYPASS_OUTDOOR_AIR_THRESHOLDS = range(9, 31)
 """The values a unit with a water coil accepts in `BYPASS_OUTDOOR_AIR_THRESHOLD`; it refuses lower ones."""
-BYPASS_ADJUSTMENT_INTERVAL = _number(49, range(5, 31))
+BYPASS_ADJUSTMENT_DELAY = _number(49, range(5, 31))
 """Minutes between the heat recovery bypass's steps towards open or closed."""
 SUPPLY_AIR_MINIMUM = _number(50, range(10, 26))
 """Whole °C, not scaled."""

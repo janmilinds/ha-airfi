@@ -521,13 +521,13 @@
         <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <FanEntityFeature: 49>,
       }),
     ),
-    'number.airfi_model_60_l_bypass_adjustment_interval': tuple(
-      '12345678_bypass_adjustment_interval',
+    'number.airfi_model_60_l_bypass_adjustment_delay': tuple(
+      '12345678_bypass_adjustment_delay',
       '0',
       dict({
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
-        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Bypass adjustment interval',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Bypass adjustment delay',
         <NumberEntityCapabilityAttribute.MAX: 'max'>: 30.0,
         <NumberEntityCapabilityAttribute.MIN: 'min'>: 5.0,
         <NumberEntityCapabilityAttribute.MODE: 'mode'>: <NumberMode.BOX: 'box'>,
@@ -924,13 +924,13 @@
         <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <FanEntityFeature: 49>,
       }),
     ),
-    'number.airfi_model_60_l_bypass_adjustment_interval': tuple(
-      '12345678_bypass_adjustment_interval',
+    'number.airfi_model_60_l_bypass_adjustment_delay': tuple(
+      '12345678_bypass_adjustment_delay',
       '0',
       dict({
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
-        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Bypass adjustment interval',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Bypass adjustment delay',
         <NumberEntityCapabilityAttribute.MAX: 'max'>: 30.0,
         <NumberEntityCapabilityAttribute.MIN: 'min'>: 5.0,
         <NumberEntityCapabilityAttribute.MODE: 'mode'>: <NumberMode.BOX: 'box'>,
@@ -1361,13 +1361,13 @@
         <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <FanEntityFeature: 49>,
       }),
     ),
-    'number.airfi_model_60_l_bypass_adjustment_interval': tuple(
-      '12345678_bypass_adjustment_interval',
+    'number.airfi_model_60_l_bypass_adjustment_delay': tuple(
+      '12345678_bypass_adjustment_delay',
       '0',
       dict({
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
-        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Bypass adjustment interval',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Bypass adjustment delay',
         <NumberEntityCapabilityAttribute.MAX: 'max'>: 30.0,
         <NumberEntityCapabilityAttribute.MIN: 'min'>: 5.0,
         <NumberEntityCapabilityAttribute.MODE: 'mode'>: <NumberMode.BOX: 'box'>,
@@ -1814,13 +1814,13 @@
         <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <FanEntityFeature: 49>,
       }),
     ),
-    'number.airfi_model_60_l_bypass_adjustment_interval': tuple(
-      '12345678_bypass_adjustment_interval',
+    'number.airfi_model_60_l_bypass_adjustment_delay': tuple(
+      '12345678_bypass_adjustment_delay',
       '0',
       dict({
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
-        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Bypass adjustment interval',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Bypass adjustment delay',
         <NumberEntityCapabilityAttribute.MAX: 'max'>: 30.0,
         <NumberEntityCapabilityAttribute.MIN: 'min'>: 5.0,
         <NumberEntityCapabilityAttribute.MODE: 'mode'>: <NumberMode.BOX: 'box'>,
@@ -2275,13 +2275,13 @@
         <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <FanEntityFeature: 49>,
       }),
     ),
-    'number.airfi_model_60_l_bypass_adjustment_interval': tuple(
-      '12345678_bypass_adjustment_interval',
+    'number.airfi_model_60_l_bypass_adjustment_delay': tuple(
+      '12345678_bypass_adjustment_delay',
       '0',
       dict({
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
-        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Bypass adjustment interval',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Bypass adjustment delay',
         <NumberEntityCapabilityAttribute.MAX: 'max'>: 30.0,
         <NumberEntityCapabilityAttribute.MIN: 'min'>: 5.0,
         <NumberEntityCapabilityAttribute.MODE: 'mode'>: <NumberMode.BOX: 'box'>,
@@ -2749,13 +2749,13 @@
         <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfRatio.PERCENTAGE: '%'>,
       }),
     ),
-    'number.airfi_model_60_l_bypass_adjustment_interval': tuple(
-      '12345678_bypass_adjustment_interval',
+    'number.airfi_model_60_l_bypass_adjustment_delay': tuple(
+      '12345678_bypass_adjustment_delay',
       '0',
       dict({
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
-        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Bypass adjustment interval',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Bypass adjustment delay',
         <NumberEntityCapabilityAttribute.MAX: 'max'>: 30.0,
         <NumberEntityCapabilityAttribute.MIN: 'min'>: 5.0,
         <NumberEntityCapabilityAttribute.MODE: 'mode'>: <NumberMode.BOX: 'box'>,
@@ -3247,13 +3247,13 @@
         <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfRatio.PERCENTAGE: '%'>,
       }),
     ),
-    'number.airfi_model_60_l_bypass_adjustment_interval': tuple(
-      '12345678_bypass_adjustment_interval',
+    'number.airfi_model_60_l_bypass_adjustment_delay': tuple(
+      '12345678_bypass_adjustment_delay',
       '0',
       dict({
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
-        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Bypass adjustment interval',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Bypass adjustment delay',
         <NumberEntityCapabilityAttribute.MAX: 'max'>: 30.0,
         <NumberEntityCapabilityAttribute.MIN: 'min'>: 5.0,
         <NumberEntityCapabilityAttribute.MODE: 'mode'>: <NumberMode.BOX: 'box'>,
@@ -3773,13 +3773,13 @@
         <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfRatio.PERCENTAGE: '%'>,
       }),
     ),
-    'number.airfi_model_60_l_bypass_adjustment_interval': tuple(
-      '12345678_bypass_adjustment_interval',
+    'number.airfi_model_60_l_bypass_adjustment_delay': tuple(
+      '12345678_bypass_adjustment_delay',
       '0',
       dict({
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
-        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Bypass adjustment interval',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Bypass adjustment delay',
         <NumberEntityCapabilityAttribute.MAX: 'max'>: 30.0,
         <NumberEntityCapabilityAttribute.MIN: 'min'>: 5.0,
         <NumberEntityCapabilityAttribute.MODE: 'mode'>: <NumberMode.BOX: 'box'>,
