@@ -324,8 +324,14 @@
       "boost_increase": {
         "name": "Forceringstillägg"
       },
+      "bypass_adjustment_interval": {
+        "name": "Bypassens regleringsintervall"
+      },
       "bypass_extract_air_threshold": {
         "name": "Bypassens tröskel för frånluft"
+      },
+      "bypass_outdoor_air_threshold": {
+        "name": "Bypassens tröskel för uteluft"
       },
       "carbon_dioxide_boost_limit": {
         "name": "Gräns för koldioxidforcering"

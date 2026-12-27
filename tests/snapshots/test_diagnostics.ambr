@@ -267,10 +267,24 @@
             'platform': 'airfi_home',
           }),
           dict({
+            'disabled': True,
+            'disabled_by': 'integration',
+            'entity_id': 'number.airfi_model_60_l_bypass_adjustment_interval',
+            'original_name': 'Bypass adjustment interval',
+            'platform': 'airfi_home',
+          }),
+          dict({
             'disabled': False,
             'disabled_by': None,
             'entity_id': 'number.airfi_model_60_l_bypass_extract_air_threshold',
             'original_name': 'Bypass extract air threshold',
+            'platform': 'airfi_home',
+          }),
+          dict({
+            'disabled': False,
+            'disabled_by': None,
+            'entity_id': 'number.airfi_model_60_l_bypass_outdoor_air_threshold',
+            'original_name': 'Bypass outdoor air threshold',
             'platform': 'airfi_home',
           }),
           dict({
@@ -414,7 +428,7 @@
             'platform': 'airfi_home',
           }),
         ]),
-        'entity_count': 41,
+        'entity_count': 43,
         'manufacturer': 'Airfi',
         'model': 'Model 60 L',
         'name': 'Airfi Model 60 L',

@@ -137,8 +137,14 @@
       "boost_increase": {
         "default": "mdi:fan-plus"
       },
+      "bypass_adjustment_interval": {
+        "default": "mdi:timer-cog-outline"
+      },
       "bypass_extract_air_threshold": {
         "default": "mdi:home-thermometer"
+      },
+      "bypass_outdoor_air_threshold": {
+        "default": "mdi:sun-thermometer-outline"
       },
       "carbon_dioxide_boost_limit": {
         "default": "mdi:molecule-co2"

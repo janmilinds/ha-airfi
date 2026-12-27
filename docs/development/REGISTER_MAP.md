@@ -133,7 +133,7 @@ The integration does not support software 3.2.0.
 | `4x00046`      | Supply fan correction                           | 1–199     | %              | 100 = none, 95 = −5 %, 105 = +5 %                                                                       | 2.1   |
 | `4x00047`      | Bypass setpoint                                 | 15–30     | °C             | default 22[^bypass-setpoint]                                                                            | 2.1   |
 | `4x00048`      | Bypass outdoor air lower limit                  | 1–30      | °C             | water models at least 9; default 9                                                                      | 2.1   |
-| `4x00049`      | Bypass delay                                    | 5–30      | min            |                                                                                                         | 2.1   |
+| `4x00049`      | Bypass delay                                    | 5–30      | min            | default 5; the bypass moves one step per delay[^bypass-setpoint]                                        | 2.1   |
 | `4x00050`      | Supply air minimum                              | 10–25     | °C             | not scaled; default 14                                                                                  | 2.1   |
 | `4x00051`      | Enhanced cooling allowed                        | 0–1       |                |                                                                                                         | 2.1   |
 | `4x00052`      | Away temperature setpoint                       | 50–260    | °C ×10         | default 170                                                                                             | 2.3   |
