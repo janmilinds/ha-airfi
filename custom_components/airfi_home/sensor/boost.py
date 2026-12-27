@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 from custom_components.airfi_home.api.registers import BOOST_TIME
 from custom_components.airfi_home.entity import AirfiEntity
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription
+from homeassistant.core import callback
 from homeassistant.util import dt as dt_util
 
 if TYPE_CHECKING:
@@ -45,6 +46,7 @@ class AirfiBoostEndSensor(SensorEntity, AirfiEntity):
         """Return the end time of the running boost."""
         return self._end
 
+    @callback
     def _handle_coordinator_update(self) -> None:
         """Recompute the end time when new data arrives from the coordinator."""
         self._update_end()

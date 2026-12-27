@@ -7,6 +7,7 @@ from custom_components.airfi_home.api.registers import AWAY_MODE, FAN_SPEED, Reg
 from custom_components.airfi_home.entity import AirfiEntity
 from custom_components.airfi_home.utils.fan import DEFAULT_SPEED, SPEED_RANGE
 from homeassistant.components.fan import FanEntity, FanEntityDescription, FanEntityFeature
+from homeassistant.core import callback
 from homeassistant.util.percentage import percentage_to_ranged_value, ranged_value_to_percentage
 
 if TYPE_CHECKING:
@@ -132,6 +133,7 @@ class AirfiFan(FanEntity, AirfiEntity):
             speed = self._requested.speed
         return None if speed is None else ranged_value_to_percentage(SPEED_RANGE, speed)
 
+    @callback
     def _handle_coordinator_update(self) -> None:
         """Let the poll's values replace the written ones, once it read the unit after the last write."""
         if self.coordinator.data.writes_before >= self._written_after:

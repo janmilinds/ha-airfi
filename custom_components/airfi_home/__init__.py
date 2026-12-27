@@ -31,15 +31,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.loader import async_get_loaded_integration
 
 from .api import AirfiApiClient
-from .const import (
-    CONF_MODBUS_ID,
-    CONF_MODEL_NAME,
-    CONF_SERIAL_NUMBER,
-    DEFAULT_MODBUS_PORT,
-    DOMAIN,
-    LOGGER,
-    UPDATE_INTERVAL,
-)
+from .const import CONF_MODBUS_ID, CONF_MODEL_NAME, CONF_SERIAL_NUMBER, DEFAULT_MODBUS_PORT, DOMAIN, LOGGER
 from .coordinator import AirfiDataUpdateCoordinator, AirfiFirmwareCoordinator
 from .data import AirfiData
 from .utils.discovery import DATA_DISCOVERY_LISTENER, AirfiDiscoveredDevice, AirfiDiscoveryListener, entry_title
@@ -134,7 +126,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: AirfiConfigEntry) -> N
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: AirfiConfigEntry,
-) -> bool:
+) -> None:
     """
     Set up this integration using UI.
 
@@ -159,9 +151,6 @@ async def async_setup_entry(
         hass: The Home Assistant instance.
         entry: The config entry being set up.
 
-    Returns:
-        True if setup was successful.
-
     For more information:
     https://developers.home-assistant.io/docs/config_entries_index/#setting-up-an-entry
     """
@@ -173,13 +162,7 @@ async def async_setup_entry(
         unit_id=entry.data[CONF_MODBUS_ID],
     )
 
-    coordinator = AirfiDataUpdateCoordinator(
-        hass=hass,
-        logger=LOGGER,
-        name=DOMAIN,
-        config_entry=entry,
-        update_interval=UPDATE_INTERVAL,
-    )
+    coordinator = AirfiDataUpdateCoordinator(hass, entry)
 
     # Store runtime data
     entry.runtime_data = AirfiData(
@@ -203,8 +186,6 @@ async def async_setup_entry(
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
 
-    return True
-
 
 @callback
 def _async_remove_connectivity_sensor(hass: HomeAssistant, entry: AirfiConfigEntry) -> None:
@@ -219,7 +200,7 @@ def _async_remove_connectivity_sensor(hass: HomeAssistant, entry: AirfiConfigEnt
 async def async_unload_entry(
     hass: HomeAssistant,
     entry: AirfiConfigEntry,
-) -> bool:
+) -> None:
     """
     Unload a config entry.
 
@@ -231,14 +212,13 @@ async def async_unload_entry(
         hass: The Home Assistant instance.
         entry: The config entry being unloaded.
 
-    Returns:
-        True if unload was successful.
+    Raises:
+        ConfigEntryError: A platform could not be unloaded.
 
     For more information:
     https://developers.home-assistant.io/docs/config_entries_index/#unloading-entries
     """
-
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
 
 
 async def async_reload_entry(

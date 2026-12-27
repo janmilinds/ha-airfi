@@ -96,10 +96,10 @@ class AirfiApiClient:
         self._register_lengths: tuple[int, int] | None = None
 
     async def async_get_lookup_registers(self) -> list[int]:
-        """Read device lookup registers (firmware and modbus map version).
+        """Read device lookup registers (hardware, firmware and modbus map version).
 
         Returns:
-            List of lookup register values [unknown, firmware_version, modbus_register_version].
+            List of lookup register values [hardware_version, firmware_version, modbus_register_version].
 
         Raises:
             AirfiApiClientConnectionError: If unable to reach the device.

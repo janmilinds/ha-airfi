@@ -50,14 +50,7 @@ async def test_async_setup_uses_serial_number_and_caches_profile(hass, config_en
     client.async_get_data = AsyncMock(return_value={"input_registers": [], "holding_registers": []})
     client.set_register_profile = MagicMock()
 
-    coordinator = AirfiDataUpdateCoordinator(
-        hass=hass,
-        logger=MagicMock(),
-        name=DOMAIN,
-        config_entry=config_entry,
-        update_interval=None,
-        always_update=False,
-    )
+    coordinator = AirfiDataUpdateCoordinator(hass, config_entry)
     config_entry.runtime_data = AirfiData(
         client=client,
         coordinator=coordinator,
@@ -85,14 +78,7 @@ def _build_coordinator(hass, config_entry, mock_integration) -> tuple[AirfiDataU
     """Build a coordinator and its client mock for write bridge tests."""
     client = MagicMock()
     client.async_write_holding_register = AsyncMock()
-    coordinator = AirfiDataUpdateCoordinator(
-        hass=hass,
-        logger=MagicMock(),
-        name=DOMAIN,
-        config_entry=config_entry,
-        update_interval=None,
-        always_update=False,
-    )
+    coordinator = AirfiDataUpdateCoordinator(hass, config_entry)
     config_entry.runtime_data = AirfiData(
         client=client,
         coordinator=coordinator,
@@ -557,14 +543,7 @@ def _make_coordinator(
         client.async_get_lookup_registers = AsyncMock()
         client.async_write_holding_register = AsyncMock()
         client.set_register_profile = MagicMock()
-    coordinator = AirfiDataUpdateCoordinator(
-        hass=hass,
-        logger=MagicMock(),
-        name=DOMAIN,
-        config_entry=config_entry,
-        update_interval=None,
-        always_update=False,
-    )
+    coordinator = AirfiDataUpdateCoordinator(hass, config_entry)
     config_entry.runtime_data = AirfiData(
         client=client,
         coordinator=coordinator,
