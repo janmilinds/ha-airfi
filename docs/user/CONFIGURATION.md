@@ -180,13 +180,63 @@ The first three set how warm the air is that the unit brings into the rooms, not
 - **Supply air temperature setting**: how warm the unit heats the supply air while someone is at home. Airfi recommends 17 °C, which is also the factory setting: air 3–4 °C cooler than the room mixes well with the room air, and a higher setting uses more energy. On a unit with a water coil, the setting starts at 13 °C, the lowest the unit accepts there.
 - **Supply air away temperature setting**: the same while away mode is on (register map 2.3 or newer). Set it lower than the at-home setting to save heating energy while nobody is at home. Factory setting 17 °C.
 - **Supply air minimum temperature setting**: how cool the supply air may get when the unit cools the home with outdoor air (register map 2.1 or newer). Lower it for more cooling on summer nights, raise it if the incoming air feels cold. Factory setting 14 °C. In warm weather the bypass lets outdoor air pass the heat recovery cell to cool the home; when the supply air falls below the minimum, the unit turns the bypass back towards heat recovery. [Boosted cooling](#boosted-cooling) also runs only while the supply air is warmer than the minimum. The heater does not use the minimum.
-- **Cooling threshold**: the room temperature above which the unit starts cooling the supply air with outdoor air (register map 2.1 or newer). The unit compares it with the extract air, the air drawn from the rooms. Once the extract air is warmer than the setting, the unit leads the outdoor air past the heat recovery cell, so the supply air is no longer warmed by the air leaving the home; once the extract air is cooler again, the unit turns back to heat recovery. The unit cools only while the extract air is also warmer than the outdoor air, the supply air is warmer than the minimum, and the outdoor air is no colder than the bypass's lowest outdoor temperature. Factory setting 22 °C. Keep it above the room temperature you usually have: set lower, the unit cools whenever the outdoor air allows, also on mild winter days, and the supply air then stays at about the minimum. [Boosted cooling](#boosted-cooling) starts at the same threshold.
+- **Cooling threshold**: the room temperature above which the unit starts cooling the supply air with outdoor air (register map 2.1 or newer). The unit compares it with the extract air, the air drawn from the rooms. Once the extract air is warmer than the setting, the unit leads the outdoor air past the heat recovery cell, so the supply air is no longer warmed by the air leaving the home; once the extract air is cooler again, the unit turns back to heat recovery. The unit cools only while the extract air is also warmer than the outdoor air, the supply air is warmer than the minimum, and the outdoor air is no colder than the bypass's lowest outdoor temperature. Factory setting 22 °C. Above the room temperature you usually have, the bypass opens only when the home gets too warm. Set lower, it opens whenever the outdoor air allows, also on mild winter days, and holds the supply air at about the minimum. [Boosted cooling](#boosted-cooling) starts at the same threshold.
 
-While the bypass cools, the supply air therefore stays at about the minimum, even when the target is lower. For a lower supply air or away mode temperature to take effect in warm weather, set the minimum no higher than that temperature. Cool supply air can make moisture condense in the ducts, which is why the minimum is 14 °C from the factory: lower it only when the ducts are insulated against condensation.
+While the bypass cools, the supply air therefore stays at about the minimum, whatever the supply air temperature setting is. While it does not, the supply air is often warmer than the setting: the heat recovery cell warms it with heat from the air leaving the home, which costs nothing and lowers your home's heating need. The setting decides only how far the heater warms air that is colder. On a unit with an electric heater, the heater runs only while the outdoor air is colder than a limit set in the Airfi app or on the unit's control panel, 8 °C from the factory.
+
+To keep the supply air at the setting in mild weather too, set the minimum to the same temperature as the supply air temperature setting, and the cooling threshold below the room temperature. An [automation](#automations-for-the-temperature-settings) can keep the minimum with the setting. Whenever the outdoor air is warmer than the bypass's lowest outdoor temperature, the bypass then holds the supply air at about the setting, and the heat recovered above it is lost. For a lower supply air or away mode temperature to take effect in warm weather, set the minimum no higher than that temperature. Cool supply air can make moisture condense in the ducts, which is why the minimum is 14 °C from the factory: lower it only when the ducts are insulated against condensation.
 
 These are the unit's own four temperature settings, the same ones its control panel sets, and changing one of them never changes the others. They are settings rather than everyday controls, so Home Assistant shows them under **Configuration** on the device page and leaves them out of the dashboard it creates on its own.
 
 Earlier versions of the integration set the minimum to the supply air temperature setting whenever that setting changed. The unit keeps the minimum they last set until you change it.
+
+### Automations for the temperature settings
+
+The unit stores each of these settings permanently whenever it changes, so let an automation change them a few times a day, not every few minutes. The bypass moves one step at a time, every few minutes, so a change takes effect gradually.
+
+**Minimum that follows the supply air temperature setting:** for a steady supply air temperature, keep the minimum at the setting, or a little below it. This automation sets the minimum 2 °C below the setting whenever the setting changes; remove `- 2` to keep the two the same. The minimum accepts 10–25 °C, so the template keeps the value in that range.
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: number.airfi_model_60_l_supply_air_temperature_setting
+    not_to:
+      - unavailable
+      - unknown
+actions:
+  - action: number.set_value
+    target:
+      entity_id: number.airfi_model_60_l_supply_air_minimum_temperature_setting
+    data:
+      value: >-
+        {{ [[states('number.airfi_model_60_l_supply_air_temperature_setting') | float - 2, 10] | max, 25] | min }}
+```
+
+**Bypass by your own room thermometer:** the unit compares the cooling threshold with the extract air, which comes from every extract point at once: a heated sauna, the kitchen or a fireplace room warms it even when the other rooms are not warm. The bypass then opens and the supply air falls to the minimum, which can feel like a draft. To let a room thermometer decide instead, lower the threshold when the room gets warm and raise it when the room has cooled down:
+
+```yaml
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.living_room_temperature
+    above: 23.5
+    id: warm
+  - trigger: numeric_state
+    entity_id: sensor.living_room_temperature
+    below: 22.5
+    id: cool
+actions:
+  - action: number.set_value
+    target:
+      entity_id: number.airfi_model_60_l_cooling_threshold
+    data:
+      value: "{{ 15 if trigger.id == 'warm' else 30 }}"
+```
+
+At 15 °C the bypass may open whenever the outdoor air allows; at 30 °C it stays closed. The gap between 22.5 and 23.5 °C keeps the automation from changing the setting back and forth. Replace `sensor.living_room_temperature` with your own thermometer.
+
+**Sauna or fireplace only:** if the room thermometer automation is more than you need, raise the threshold to 30 °C when the sauna heater is turned on or the [fireplace function](#fireplace-function) turns on, and set it back when it turns off. Do it when the heater starts: the [sauna function](#sauna-function) does not keep the bypass closed.
+
+**Other ideas:** lower the minimum for the night in summer, when cool air does not bother anyone, and raise it again in the morning. Or keep the threshold high in the heating season, so that the heat recovered from the extract air stays in the home, and return it to 22 °C for the summer.
 
 ### Boosted cooling
 
