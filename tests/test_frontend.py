@@ -3,6 +3,7 @@
 import hashlib
 import json
 from pathlib import Path
+import re
 from unittest.mock import patch
 
 import pytest
@@ -23,6 +24,7 @@ from homeassistant.setup import async_setup_component
 CARD_SOURCES = Path(__file__).parent.parent / "frontend" / "src"
 CARD_ROLES = CARD_SOURCES / "roles.json"
 CARD_NOTICES = CARD_SOURCES / "notices.json"
+TRANSLATIONS = Path(__file__).parent.parent / "custom_components" / DOMAIN / "translations"
 
 
 @pytest.mark.integration
@@ -141,3 +143,19 @@ def test_a_notice_with_its_own_text_has_that_text() -> None:
     assert texts
     source = (CARD_SOURCES / "strings.ts").read_text(encoding="utf-8")
     assert all(f"{text}: string;" in source for text in texts)
+
+
+def test_the_card_has_the_languages_of_the_integration() -> None:
+    """The card has a text block for each language the integration is translated into, and its tests check each one."""
+    languages = {path.stem for path in TRANSLATIONS.glob("*.json")}
+    source = (CARD_SOURCES / "strings.ts").read_text(encoding="utf-8")
+    tests = (CARD_SOURCES.parent / "test" / "strings.test.ts").read_text(encoding="utf-8")
+
+    blocks = re.search(r"const STRINGS: Record<string, Strings> = \{([^}]*)\};", source)
+    tested = re.search(r"const LANGUAGES = \[([^\]]*)\];", tests)
+
+    assert languages
+    assert blocks is not None
+    assert tested is not None
+    assert {name.strip() for name in blocks[1].split(",")} == languages
+    assert {name.strip().strip('"') for name in tested[1].split(",")} == languages
