@@ -324,11 +324,11 @@
       "boost_increase": {
         "name": "Tehostuksen lisäys"
       },
+      "bypass_extract_air_threshold": {
+        "name": "Ohituksen poistoilman kynnyslämpötila"
+      },
       "carbon_dioxide_boost_limit": {
         "name": "Hiilidioksiditehostuksen raja"
-      },
-      "cooling_threshold": {
-        "name": "Viilennyksen kynnyslämpötila"
       },
       "supply_air_away_temperature_setting": {
         "name": "Tuloilman poissa-tilan lämpötila-asetus"

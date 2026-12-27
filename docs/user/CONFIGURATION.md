@@ -168,23 +168,23 @@ Replace `input_boolean.hazard_warning` with whatever tells you about the warning
 
 ### Temperature settings
 
-| Entity                                     | Type   | Range    | Description                                                                              |
-| ------------------------------------------ | ------ | -------- | ---------------------------------------------------------------------------------------- |
-| **Supply air temperature setting**         | number | 5–26 °C  | Target supply air temperature in at-home mode                                            |
-| **Supply air away temperature setting**    | number | 5–26 °C  | Target supply air temperature in away mode                                               |
-| **Supply air minimum temperature setting** | number | 10–25 °C | Lowest supply air temperature the heat recovery bypass cools to                          |
-| **Cooling threshold**                      | number | 15–30 °C | The room temperature above which the unit starts cooling the supply air with outdoor air |
+| Entity                                     | Type   | Range    | Description                                                           |
+| ------------------------------------------ | ------ | -------- | --------------------------------------------------------------------- |
+| **Supply air temperature setting**         | number | 5–26 °C  | Target supply air temperature in at-home mode                         |
+| **Supply air away temperature setting**    | number | 5–26 °C  | Target supply air temperature in away mode                            |
+| **Supply air minimum temperature setting** | number | 10–25 °C | Lowest supply air temperature the heat recovery bypass cools to       |
+| **Bypass extract air threshold**           | number | 15–30 °C | Extract air temperature above which the heat recovery bypass may open |
 
 The first three set how warm the air is that the unit brings into the rooms, not the room temperature; the fourth is compared with the air drawn from the rooms. The first two matter in cold weather, the other two in warm weather:
 
 - **Supply air temperature setting**: how warm the unit heats the supply air while someone is at home. Airfi recommends 17 °C, which is also the factory setting: air 3–4 °C cooler than the room mixes well with the room air, and a higher setting uses more energy. On a unit with a water coil, the setting starts at 13 °C, the lowest the unit accepts there.
 - **Supply air away temperature setting**: the same while away mode is on (register map 2.3 or newer). Set it lower than the at-home setting to save heating energy while nobody is at home. Factory setting 17 °C.
 - **Supply air minimum temperature setting**: how cool the supply air may get when the unit cools the home with outdoor air (register map 2.1 or newer). Lower it for more cooling on summer nights, raise it if the incoming air feels cold. Factory setting 14 °C. In warm weather the bypass lets outdoor air pass the heat recovery cell to cool the home; when the supply air falls below the minimum, the unit turns the bypass back towards heat recovery. [Boosted cooling](#boosted-cooling) also runs only while the supply air is warmer than the minimum. The heater does not use the minimum.
-- **Cooling threshold**: the room temperature above which the unit starts cooling the supply air with outdoor air (register map 2.1 or newer). The unit compares it with the extract air, the air drawn from the rooms. Once the extract air is warmer than the setting, the unit leads the outdoor air past the heat recovery cell, so the supply air is no longer warmed by the air leaving the home; once the extract air is cooler again, the unit turns back to heat recovery. The unit cools only while the extract air is also warmer than the outdoor air, the supply air is warmer than the minimum, and the outdoor air is no colder than the bypass's lowest outdoor temperature. Factory setting 22 °C. Above the room temperature you usually have, the bypass opens only when the home gets too warm. Set lower, it opens whenever the outdoor air allows, also on mild winter days, and holds the supply air at about the minimum. [Boosted cooling](#boosted-cooling) starts at the same threshold.
+- **Bypass extract air threshold**: how warm the extract air, the air drawn from the rooms, must be before the heat recovery bypass may open (register map 2.1 or newer). Above it, the unit leads the outdoor air past the heat recovery cell, so the supply air is no longer warmed by the air leaving the home; below it, the unit turns the bypass back towards heat recovery. The bypass also opens only while the extract air is warmer than the outdoor air, the supply air is warmer than the minimum, and the outdoor air is no colder than the bypass's lowest outdoor temperature. The extract air comes from every extract point at once, so a heated sauna or the kitchen can make it warmer than the rooms: compare the threshold with **Extract air temperature**, not with a room thermometer. Factory setting 22 °C. Above the extract air temperature you usually have, the bypass opens only when the home gets too warm. Set lower, it opens whenever the outdoor air allows, also on mild winter days, and holds the supply air at about the minimum. [Boosted cooling](#boosted-cooling) uses the same threshold.
 
 While the bypass cools, the supply air therefore stays at about the minimum, whatever the supply air temperature setting is. While it does not, the supply air is often warmer than the setting: the heat recovery cell warms it with heat from the air leaving the home, which costs nothing and lowers your home's heating need. The setting decides only how far the heater warms air that is colder. On a unit with an electric heater, the heater runs only while the outdoor air is colder than a limit set in the Airfi app or on the unit's control panel, 8 °C from the factory.
 
-To keep the supply air at the setting in mild weather too, set the minimum to the same temperature as the supply air temperature setting, and the cooling threshold below the room temperature. An [automation](#automations-for-the-temperature-settings) can keep the minimum with the setting. Whenever the outdoor air is warmer than the bypass's lowest outdoor temperature, the bypass then holds the supply air at about the setting, and the heat recovered above it is lost. For a lower supply air or away mode temperature to take effect in warm weather, set the minimum no higher than that temperature. Cool supply air can make moisture condense in the ducts, which is why the minimum is 14 °C from the factory: lower it only when the ducts are insulated against condensation.
+To keep the supply air at the setting in mild weather too, set the minimum to the same temperature as the supply air temperature setting, and the bypass extract air threshold below the extract air temperature you usually have. An [automation](#automations-for-the-temperature-settings) can keep the minimum with the setting. Whenever the outdoor air is warmer than the bypass's lowest outdoor temperature, the bypass then holds the supply air at about the setting, and the heat recovered above it is lost. For a lower supply air or away mode temperature to take effect in warm weather, set the minimum no higher than that temperature. Cool supply air can make moisture condense in the ducts, which is why the minimum is 14 °C from the factory: lower it only when the ducts are insulated against condensation.
 
 These are the unit's own four temperature settings, the same ones its control panel sets, and changing one of them never changes the others. They are settings rather than everyday controls, so Home Assistant shows them under **Configuration** on the device page and leaves them out of the dashboard it creates on its own.
 
@@ -212,7 +212,7 @@ actions:
         {{ [[states('number.airfi_model_60_l_supply_air_temperature_setting') | float - 2, 10] | max, 25] | min }}
 ```
 
-**Bypass by your own room thermometer:** the unit compares the cooling threshold with the extract air, which comes from every extract point at once: a heated sauna, the kitchen or a fireplace room warms it even when the other rooms are not warm. The bypass then opens and the supply air falls to the minimum, which can feel like a draft. To let a room thermometer decide instead, lower the threshold when the room gets warm and raise it when the room has cooled down:
+**Bypass by your own room thermometer:** the unit compares the bypass extract air threshold with the extract air, which comes from every extract point at once: a heated sauna, the kitchen or a fireplace room warms it even when the other rooms are not warm. The bypass then opens and the supply air falls to the minimum, which can feel like a draft. To let a room thermometer decide instead, lower the threshold when the room gets warm and raise it when the room has cooled down:
 
 ```yaml
 triggers:
@@ -227,7 +227,7 @@ triggers:
 actions:
   - action: number.set_value
     target:
-      entity_id: number.airfi_model_60_l_cooling_threshold
+      entity_id: number.airfi_model_60_l_bypass_extract_air_threshold
     data:
       value: "{{ 15 if trigger.id == 'warm' else 30 }}"
 ```
@@ -246,7 +246,7 @@ At 15 °C the bypass may open whenever the outdoor air allows; at 30 °C it stay
 
 **When the fans speed up:** turning the switch on does not speed them up at once. All of these have to be true:
 
-- The extract air, the air drawn from the rooms, is warmer than the outdoor air and warmer than the [cooling threshold](#temperature-settings), 22 °C from the factory.
+- The extract air, the air drawn from the rooms, is warmer than the outdoor air and warmer than the [bypass extract air threshold](#temperature-settings), 22 °C from the factory.
 - The outdoor air is no colder than the bypass's lowest outdoor temperature, 9 °C from the factory, and the unit leads all of it past the heat recovery cell.
 - The supply air is warmer than the [supply air minimum temperature setting](#temperature-settings).
 - Neither the [sauna function](#sauna-function) nor the unit's humidity boost is on.
@@ -446,7 +446,7 @@ What the unit does with the air on its own. Both sensors are diagnostic: they sh
 | **Heat recovery bypass** | yes     | On while the unit leads all or part of the outdoor air past the heat recovery cell; register map 3.4 or newer |
 | **Defrost**              | yes     | On while the unit defrosts its heat recovery cell; register map 2.8 or newer                                  |
 
-**Heat recovery bypass:** in summer, the unit can lead the outdoor air past the heat recovery cell, so that the warm extract air does not heat it. It can also bypass the cell only partly, for example in spring when the outdoor air warms up during the day. The sensor is on in both cases. The unit decides this itself from its bypass settings: the [cooling threshold](#temperature-settings), and on its control panel the lowest outdoor temperature for the bypass and a delay. The sensor shows the position the unit has set for the bypass damper, not a measured one: a damper that does not move shows as error **E2**.
+**Heat recovery bypass:** in summer, the unit can lead the outdoor air past the heat recovery cell, so that the warm extract air does not heat it. It can also bypass the cell only partly, for example in spring when the outdoor air warms up during the day. The sensor is on in both cases. The unit decides this itself from its bypass settings: the [bypass extract air threshold](#temperature-settings), and on its control panel the lowest outdoor temperature for the bypass and a delay. The sensor shows the position the unit has set for the bypass damper, not a measured one: a damper that does not move shows as error **E2**.
 
 **Defrost:** in freezing weather, moisture from the extract air freezes in the heat recovery cell. The unit's frost protection thaws the cell only when it needs to, with heat from the extract air. It can lead the outdoor air past the cell meanwhile, which makes the supply air cooler than usual; on register map 3.4 or newer, **Heat recovery bypass** then turns on too. A defrost started from the Airfi app shows here as well. During a defrost, the unit can raise a fan that runs slowly to a minimum speed.
 

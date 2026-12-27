@@ -324,11 +324,11 @@
       "boost_increase": {
         "name": "Boost increase"
       },
+      "bypass_extract_air_threshold": {
+        "name": "Bypass extract air threshold"
+      },
       "carbon_dioxide_boost_limit": {
         "name": "Carbon dioxide boost limit"
-      },
-      "cooling_threshold": {
-        "name": "Cooling threshold"
       },
       "supply_air_away_temperature_setting": {
         "name": "Supply air away temperature setting"

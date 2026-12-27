@@ -2,7 +2,7 @@
 
 from custom_components.airfi_home.api.registers import (
     AWAY_MODE_TEMPERATURE_SETPOINT,
-    COOLING_THRESHOLD,
+    BYPASS_EXTRACT_AIR_THRESHOLD,
     SUPPLY_AIR_MINIMUM,
     SUPPLY_AIR_TEMPERATURE_SETPOINT,
     WATER_COIL_SETPOINTS,
@@ -54,19 +54,19 @@ SETTING_DESCRIPTIONS: tuple[AirfiNumberEntityDescription, ...] = (
         mode=NumberMode.BOX,
     ),
     AirfiNumberEntityDescription(
-        key="cooling_threshold",
-        translation_key="cooling_threshold",
-        register=COOLING_THRESHOLD,
+        key="bypass_extract_air_threshold",
+        translation_key="bypass_extract_air_threshold",
+        register=BYPASS_EXTRACT_AIR_THRESHOLD,
         entity_category=EntityCategory.CONFIG,
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        native_min_value=float(COOLING_THRESHOLD.accepts[0]),
-        native_max_value=float(COOLING_THRESHOLD.accepts[-1]),
+        native_min_value=float(BYPASS_EXTRACT_AIR_THRESHOLD.accepts[0]),
+        native_max_value=float(BYPASS_EXTRACT_AIR_THRESHOLD.accepts[-1]),
         native_step=1.0,
         mode=NumberMode.BOX,
     ),
 )
-"""The away mode temperature, the supply air minimum and the cooling threshold, the same range on every model."""
+"""Settings with the same range on every model: away mode temperature, supply air minimum, bypass threshold."""
 
 
 class AirfiTemperatureNumber(AirfiRegisterNumber):

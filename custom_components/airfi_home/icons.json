@@ -137,11 +137,11 @@
       "boost_increase": {
         "default": "mdi:fan-plus"
       },
+      "bypass_extract_air_threshold": {
+        "default": "mdi:home-thermometer"
+      },
       "carbon_dioxide_boost_limit": {
         "default": "mdi:molecule-co2"
-      },
-      "cooling_threshold": {
-        "default": "mdi:snowflake-thermometer"
       },
       "supply_air_away_temperature_setting": {
         "default": "mdi:home-thermometer-outline"

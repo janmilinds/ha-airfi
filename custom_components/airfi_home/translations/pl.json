@@ -324,11 +324,11 @@
       "boost_increase": {
         "name": "Przyrost wzmocnienia"
       },
+      "bypass_extract_air_threshold": {
+        "name": "Próg temperatury wywiewu dla bypassu"
+      },
       "carbon_dioxide_boost_limit": {
         "name": "Próg wzmocnienia CO2"
-      },
-      "cooling_threshold": {
-        "name": "Próg chłodzenia"
       },
       "supply_air_away_temperature_setting": {
         "name": "Nastawa temperatury nawiewu w trybie poza domem"
