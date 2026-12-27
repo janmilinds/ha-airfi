@@ -73,9 +73,7 @@ updates:
           - "pytest-homeassistant"
 
   - package-ecosystem: "npm"
-    directories:
-      - "/"
-      - "/frontend"
+    directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
