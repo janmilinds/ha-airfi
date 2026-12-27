@@ -7,11 +7,7 @@ import pytest
 from custom_components.airfi_home.const import DOMAIN
 from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
 from custom_components.airfi_home.number.register import AirfiNumberEntityDescription, AirfiRegisterNumber
-from custom_components.airfi_home.number.temperature import (
-    ENTITY_DESCRIPTIONS,
-    SETTING_DESCRIPTIONS,
-    AirfiTemperatureNumber,
-)
+from custom_components.airfi_home.number.temperature import ENTITY_DESCRIPTIONS
 from homeassistant.const import EntityCategory, UnitOfTemperature
 
 
@@ -56,7 +52,7 @@ def test_native_unit() -> None:
     """Number entity exposes the setpoint in Celsius."""
     coordinator = _build_coordinator([0, 0, 0, 0, 200])
 
-    entity = AirfiTemperatureNumber(coordinator, ENTITY_DESCRIPTIONS[0])
+    entity = AirfiRegisterNumber(coordinator, ENTITY_DESCRIPTIONS[0])
 
     assert entity.native_unit_of_measurement == UnitOfTemperature.CELSIUS
 
@@ -65,7 +61,7 @@ def test_native_unit() -> None:
 def test_native_value_reads_register_5() -> None:
     """Test that native_value reads holding register 5 and divides by 10."""
     coordinator = _build_coordinator([0, 0, 0, 0, 200])  # HR5 = 200 => 20.0
-    entity = AirfiTemperatureNumber(coordinator, ENTITY_DESCRIPTIONS[0])
+    entity = AirfiRegisterNumber(coordinator, ENTITY_DESCRIPTIONS[0])
 
     assert entity.native_value == 20.0
 
@@ -74,7 +70,7 @@ def test_native_value_reads_register_5() -> None:
 def test_native_value_fractional() -> None:
     """Test that native_value returns fractional values correctly."""
     coordinator = _build_coordinator([0, 0, 0, 0, 185])  # HR5 = 185 => 18.5
-    entity = AirfiTemperatureNumber(coordinator, ENTITY_DESCRIPTIONS[0])
+    entity = AirfiRegisterNumber(coordinator, ENTITY_DESCRIPTIONS[0])
 
     assert entity.native_value == 18.5
 
@@ -83,7 +79,7 @@ def test_native_value_fractional() -> None:
 def test_native_value_returns_none_when_register_missing() -> None:
     """Test that native_value returns None when register 5 is out of range."""
     coordinator = _build_coordinator([0, 0, 0])  # Only 3 registers
-    entity = AirfiTemperatureNumber(coordinator, ENTITY_DESCRIPTIONS[0])
+    entity = AirfiRegisterNumber(coordinator, ENTITY_DESCRIPTIONS[0])
 
     assert entity.native_value is None
 
@@ -92,7 +88,7 @@ def test_native_value_returns_none_when_register_missing() -> None:
 async def test_set_value_writes_register_5() -> None:
     """Test that setting the value writes °C x 10 to register 5."""
     coordinator = _build_coordinator([0, 0, 0, 0, 200])
-    entity = AirfiTemperatureNumber(coordinator, ENTITY_DESCRIPTIONS[0])
+    entity = AirfiRegisterNumber(coordinator, ENTITY_DESCRIPTIONS[0])
 
     await entity.async_set_native_value(18.0)
 
@@ -103,7 +99,7 @@ async def test_set_value_writes_register_5() -> None:
 async def test_set_value_leaves_the_minimum_alone() -> None:
     """The supply air minimum is a setting of its own: changing the supply air temperature setting never writes it."""
     coordinator = _build_coordinator([0, 0, 0, 0, 200])
-    entity = AirfiTemperatureNumber(coordinator, ENTITY_DESCRIPTIONS[0])
+    entity = AirfiRegisterNumber(coordinator, ENTITY_DESCRIPTIONS[0])
 
     await entity.async_set_native_value(12.0)
 
@@ -114,7 +110,7 @@ async def test_set_value_leaves_the_minimum_alone() -> None:
 async def test_set_value_triggers_refresh() -> None:
     """Test that async_request_refresh is called after writing."""
     coordinator = _build_coordinator([0, 0, 0, 0, 200])
-    entity = AirfiTemperatureNumber(coordinator, ENTITY_DESCRIPTIONS[0])
+    entity = AirfiRegisterNumber(coordinator, ENTITY_DESCRIPTIONS[0])
 
     await entity.async_set_native_value(20.0)
 
@@ -142,7 +138,7 @@ def test_entity_description_constraints() -> None:
 def test_lowest_setting_follows_the_model(model_name: str, expected: float) -> None:
     """A unit with a water coil accepts no setting below 13 °C."""
     coordinator = _build_coordinator([0, 0, 0, 0, 200], model_name=model_name)
-    entity = AirfiTemperatureNumber(coordinator, ENTITY_DESCRIPTIONS[0])
+    entity = AirfiRegisterNumber(coordinator, ENTITY_DESCRIPTIONS[0])
 
     assert entity.native_min_value == expected
     assert entity.native_max_value == 26.0
@@ -150,7 +146,7 @@ def test_lowest_setting_follows_the_model(model_name: str, expected: float) -> N
 
 def _setting(key: str) -> AirfiNumberEntityDescription:
     """Return the description of the temperature setting with this key."""
-    return next(description for description in SETTING_DESCRIPTIONS if description.key == key)
+    return next(description for description in ENTITY_DESCRIPTIONS if description.key == key)
 
 
 @pytest.mark.unit

@@ -6,11 +6,7 @@ import pytest
 
 from custom_components.airfi_home.const import DOMAIN
 from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
-from custom_components.airfi_home.number.bypass import (
-    ENTITY_DESCRIPTIONS,
-    OUTDOOR_AIR_THRESHOLD_DESCRIPTIONS,
-    AirfiBypassOutdoorAirThresholdNumber,
-)
+from custom_components.airfi_home.number.bypass import ENTITY_DESCRIPTIONS
 from custom_components.airfi_home.number.register import AirfiNumberEntityDescription, AirfiRegisterNumber
 from homeassistant.const import EntityCategory, UnitOfTemperature, UnitOfTime
 
@@ -86,8 +82,8 @@ def test_setting_range_is_the_same_on_every_model(
 )
 def test_outdoor_air_threshold_lowest_value_follows_the_model(model_name: str, lowest: float) -> None:
     """A unit with a water coil accepts no outdoor air threshold below 9 °C."""
-    entity = AirfiBypassOutdoorAirThresholdNumber(
-        _build_coordinator([0] * 52, model_name=model_name), OUTDOOR_AIR_THRESHOLD_DESCRIPTIONS[0]
+    entity = AirfiRegisterNumber(
+        _build_coordinator([0] * 52, model_name=model_name), _setting("bypass_outdoor_air_threshold")
     )
 
     assert entity.native_min_value == lowest
@@ -100,10 +96,7 @@ def test_outdoor_air_threshold_lowest_value_follows_the_model(model_name: str, l
 @pytest.mark.unit
 def test_only_the_adjustment_interval_is_disabled_by_default() -> None:
     """The adjustment interval is rarely changed, so it starts disabled; the thresholds start enabled."""
-    enabled = {
-        description.key: description.entity_registry_enabled_default
-        for description in (*ENTITY_DESCRIPTIONS, *OUTDOOR_AIR_THRESHOLD_DESCRIPTIONS)
-    }
+    enabled = {description.key: description.entity_registry_enabled_default for description in ENTITY_DESCRIPTIONS}
 
     assert enabled == {
         "bypass_extract_air_threshold": True,
@@ -130,7 +123,7 @@ async def test_extract_air_threshold_reads_and_writes_register_47() -> None:
 async def test_outdoor_air_threshold_reads_and_writes_register_48() -> None:
     """The outdoor air threshold is whole °C in register 48, not scaled."""
     coordinator = _build_coordinator(_holding_registers(48, 9))
-    entity = AirfiBypassOutdoorAirThresholdNumber(coordinator, OUTDOOR_AIR_THRESHOLD_DESCRIPTIONS[0])
+    entity = AirfiRegisterNumber(coordinator, _setting("bypass_outdoor_air_threshold"))
 
     assert entity.native_value == 9
 
