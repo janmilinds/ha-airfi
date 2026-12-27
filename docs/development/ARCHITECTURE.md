@@ -13,31 +13,36 @@ custom_components/airfi_home/
 ├── diagnostics.py           # Diagnostic data (with automatic redaction)
 ├── icons.json               # Entity icon definitions and translations
 ├── manifest.json            # Integration metadata
+├── quality_scale.yaml       # Quality Scale rules and their status
 ├── repairs.py               # Repair flows (device_unreachable, ventilation_stopped)
 ├── api/                     # Modbus TCP communication, and the firmware list request
 │   ├── __init__.py          # Exports AirfiApiClient, exceptions
 │   ├── client.py            # Modbus TCP client (pymodbus)
 │   ├── firmware_list.py     # Newest firmware and Airfi's description of it, from Airfi's server (HTTPS)
 │   ├── register_map.py      # Register counts per map version
-│   └── registers.py         # One definition per register the integration reads or writes
+│   ├── registers.py         # One definition per register the integration reads or writes
+│   └── version.py           # Decodes the version numbers in the version registers
 ├── binary_sensor/           # Binary sensor platform
 │   ├── __init__.py          # Platform setup
 │   ├── alarms.py            # Faults, alarms and error codes
 │   ├── filter.py            # Filter change reminder
 │   ├── register.py          # Register-backed binary sensor entity
-│   └── running.py           # Whether both fans turn
+│   ├── running.py           # Whether both fans turn
+│   └── status.py            # Heat recovery bypass, defrost and cooker hood damper
 ├── button/                  # Button platform
 │   ├── __init__.py          # Platform setup
-│   └── filter.py            # Filter reminder reset
+│   ├── filter.py            # Filter reminder reset
+│   └── stop.py              # Stops both fans until something sets a speed again
 ├── config_flow_handler/     # Config flow implementation
 │   ├── __init__.py          # Package exports
 │   ├── config_flow.py       # Main flow (user, discovery, reconfigure)
-│   ├── schemas/             # Voluptuous schemas
+│   ├── schemas/             # Probatio schemas
 │   │   ├── __init__.py      # Schema exports
 │   │   └── config.py        # Config flow schemas
 │   └── validators/          # Input validation
 │       ├── __init__.py      # Validator exports
-│       └── connection.py    # Connection validation (Modbus TCP)
+│       ├── connection.py    # Connection validation (Modbus TCP)
+│       └── identity.py      # Which unit is at an address, from its announcements
 ├── coordinator/             # Data update coordinator package
 │   ├── __init__.py          # Exports AirfiDataUpdateCoordinator, AirfiFirmwareCoordinator
 │   ├── base.py              # Main coordinator class
@@ -195,8 +200,8 @@ is organized modularly to support complex flows without becoming monolithic.
 **Structure:**
 
 - `config_flow.py`: Main flow (user setup, discovery, reconfigure)
-- `schemas/`: Voluptuous schemas for all forms
-- `validators/`: Connection validation (Modbus TCP reachability)
+- `schemas/`: Probatio schemas for all forms
+- `validators/`: Connection validation (Modbus TCP reachability) and which unit is at an address
 
 **Supported flows:**
 
@@ -334,7 +339,9 @@ Tests mirror the source structure under `tests/`.
 
 Core dependencies (see `manifest.json`):
 
-- `aiohttp` - Async HTTP client
-- Home Assistant 2025.7.0+ - Platform requirements
+- `pymodbus` - Modbus TCP client for the unit
+- Home Assistant 2026.11.0+ - the minimum in `hacs.json`
+
+The firmware list request uses Home Assistant's shared `aiohttp` session, so it adds no requirement.
 
 Development dependencies (see `requirements_dev.txt`, `requirements_test.txt`).
