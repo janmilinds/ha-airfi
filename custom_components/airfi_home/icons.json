@@ -225,7 +225,10 @@
     },
     "switch": {
       "boosted_cooling": {
-        "default": "mdi:snowflake-thermometer"
+        "default": "mdi:snowflake-off",
+        "state": {
+          "on": "mdi:snowflake"
+        }
       },
       "carbon_dioxide_boost": {
         "default": "mdi:molecule-co2"
