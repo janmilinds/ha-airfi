@@ -19,7 +19,7 @@ describe("moveToDevice", () => {
       top: id("switch.fireplace_function"),
       top_name: "Fire",
       bottom: id("switch.sauna_function"),
-      readouts: [{ entity: id("sensor.humidity"), name: "RH" }],
+      readouts: [{ entity: id("sensor.humidity") }],
     };
     expect(moveToDevice(hass, config, OTHER_DEVICE)).toEqual({
       type: TYPE,
@@ -27,7 +27,7 @@ describe("moveToDevice", () => {
       top: id("switch.fireplace_function", OTHER_DEVICE),
       top_name: "Fire",
       bottom: id("switch.sauna_function", OTHER_DEVICE),
-      readouts: [{ entity: id("sensor.humidity", OTHER_DEVICE), name: "RH" }],
+      readouts: [{ entity: id("sensor.humidity", OTHER_DEVICE) }],
     });
   });
 

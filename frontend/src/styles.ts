@@ -78,7 +78,7 @@ export const cardStyles = css`
     gap: 6px;
   }
   .key .value {
-    font-size: 0.85rem;
+    font-size: var(--ha-font-size-l, 16px);
     font-weight: 500;
     font-variant-numeric: tabular-nums;
   }
@@ -90,6 +90,7 @@ export const cardStyles = css`
     opacity: 0.35;
   }
   .key:focus-visible,
+  .reading:focus-visible,
   .vseg button:focus-visible {
     outline: 2px solid var(--primary-color);
     outline-offset: 2px;
@@ -101,6 +102,7 @@ export const cardStyles = css`
   }
   .center {
     display: flex;
+    width: 100%;
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -140,20 +142,52 @@ export const cardStyles = css`
     vertical-align: baseline;
   }
   .readouts {
-    display: grid;
-    grid-template-columns: auto auto;
-    gap: 1px 8px;
-    font-size: 0.74rem;
-    margin: 4px 0 0;
-    font-variant-numeric: tabular-nums;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 4px -4px 0;
+    padding: 0;
+    list-style: none;
+    align-self: stretch;
   }
-  .readouts dt {
-    text-align: right;
+  .readouts li {
+    max-width: 100%;
   }
-  .readouts dd {
-    margin: 0;
-    text-align: left;
+  .reading {
+    font: inherit;
+    font-size: var(--ha-font-size-l, 16px);
     font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    color: inherit;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 30px;
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 2px 4px;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .reading .state {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .reading ha-state-icon {
+    --mdc-icon-size: 16px;
+    display: flex;
+    flex: none;
+    line-height: 0;
+  }
+  .turned {
+    display: inline-flex;
+    transform: rotate(90deg);
   }
   .column {
     display: flex;
@@ -187,6 +221,19 @@ export const cardStyles = css`
     }
     .card:not(.two-col) .panel .vseg small {
       display: none;
+    }
+  }
+  @container (max-width: 300px) {
+    .key .value,
+    .reading {
+      font-size: var(--ha-font-size-m, 14px);
+    }
+    .reading {
+      gap: 4px;
+      padding-inline: 0;
+    }
+    .reading ha-state-icon {
+      --mdc-icon-size: 14px;
     }
   }
   @container (max-width: 231px) {
@@ -293,7 +340,8 @@ export const cardStyles = css`
     --mdc-icon-size: 24px;
   }
   @media (hover: hover) {
-    .menu-key:hover {
+    .menu-key:hover,
+    .reading:hover {
       background: var(--c-hover);
     }
   }
@@ -418,7 +466,6 @@ export const cardStyles = css`
     color: var(--primary-text-color);
   }
   .status,
-  .readouts dt,
   .note {
     color: var(--secondary-text-color);
   }
@@ -441,7 +488,7 @@ export const cardStyles = css`
   }
   .vseg button {
     font: inherit;
-    font-size: 1rem;
+    font-size: var(--ha-font-size-l, 16px);
     font-weight: 500;
     min-height: 28px;
     flex: 1;
@@ -498,6 +545,9 @@ export const cardStyles = css`
   }
   .minimal .key.on .icon {
     color: var(--c-active);
+  }
+  .minimal .key .value {
+    margin-inline-start: -8px;
   }
   .minimal .key.on.switch .icon {
     color: var(--c-switch-on);

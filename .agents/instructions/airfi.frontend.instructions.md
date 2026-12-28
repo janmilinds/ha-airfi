@@ -39,6 +39,9 @@ startup, and browsers keep each URL for a month.
   not in `translations/*.json`.
 - The card finds entities by platform and `translation_key`, listed in `frontend/src/roles.json`.
   `tests/test_frontend.py` fails when a key there has no entity of that platform.
+- `frontend/src/icons.json` gives the fan sensors icons of the card's own, by translation key, as the integration's look
+  too much alike without a name beside them. An icon the user chose always goes before them and is never
+  turned.
 - The card's notices — faults, a stopped ventilation, a due filter change, a new firmware — are listed in `frontend/src/notices.json`, most
   serious first. `causes` names the entities whose notice makes this one redundant, as one cause turns several of the
   unit's flags on; `state` is the state that needs attention when it is not `on`, `text` the key in `strings.ts` of
@@ -62,6 +65,7 @@ startup, and browsers keep each URL for a month.
   its state rather than repeating it.
 - The card type `airfi-home-panel-card`, its option names (`device`, `name`, `style`, `top`, `top_name`, `bottom`,
   `bottom_name`, `labels`, `show_name`, `show_status`, `readouts`) and the `style` values `panel` and
-  `minimal` are in users' dashboards: renaming one is a breaking change.
+  `minimal` are in users' dashboards: renaming one is a breaking change. The card ignores an option it no longer has,
+  such as the `name` of a reading, and never reports it as an error.
 
 Source: docs/development/decisions/20261212-panel-card-built-at-release-missing-file-tolerated.md

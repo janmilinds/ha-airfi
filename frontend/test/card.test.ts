@@ -89,6 +89,7 @@ const boost = (option: string) => ({ ...BOOST, state: option });
 
 afterEach(() => {
   document.body.replaceChildren();
+  document.documentElement.style.fontSize = "";
   vi.useRealTimers();
 });
 
@@ -865,15 +866,234 @@ describe("the middle column", () => {
     expect(lastCall(hass)).toEqual(["light", "toggle", { entity_id: "light.kitchen" }]);
   });
 
-  it("shows the available readings", async () => {
+  it("shows the available readings as an icon and a value, naming them only for screen readers and the tooltip", async () => {
     const card = await mount(
       running(3, {
         "sensor.humidity": { state: "41", attributes: { friendly_name: "Humidity", unit_of_measurement: "%" } },
         "sensor.co2": "unavailable",
       }),
-      { readouts: [{ entity: "sensor.humidity", name: "RH" }, { entity: "sensor.co2" }] }
+      { readouts: [{ entity: "sensor.humidity" }, { entity: "sensor.co2" }] }
     );
-    expect(text(card, ".readouts")).toBe("RH 41 %");
+    expect(text(card, ".readouts")).toBe("41 %");
+    expect(card.shadowRoot.querySelectorAll(".reading ha-state-icon")).toHaveLength(1);
+    expect(button(card, "Humidity: 41 %").title).toBe("Humidity");
+  });
+
+  it("shows speeds, boost times and sensor values at 16 px, and only the values smaller on a narrow card", async () => {
+    // Home Assistant's own root size, which makes a rem smaller than the browser's 16 px.
+    document.documentElement.style.fontSize = "14px";
+    const hass = running(3, { "sensor.outdoor": { state: "-12.5", attributes: { unit_of_measurement: "°C" } } });
+    for (const [width, valueSize] of [
+      [340, "16px"],
+      [280, "14px"],
+    ] as const) {
+      const card = await mount(hass, {
+        style: "minimal",
+        top: "sensor.outdoor",
+        readouts: [{ entity: "sensor.outdoor" }],
+      });
+      card.style.width = `${width}px`;
+      const find = (selector: string) => card.shadowRoot.querySelector(selector) as HTMLElement;
+      const size = (selector: string) => getComputedStyle(find(selector)).fontSize;
+      expect(size(".column.start button"), `speed, ${width} px`).toBe("16px");
+      expect(size(".column.end button"), `boost, ${width} px`).toBe("16px");
+      expect(size(".reading"), `reading, ${width} px`).toBe(valueSize);
+      expect(size(".key .value"), `slot, ${width} px`).toBe(valueSize);
+      expect(find(".reading").clientHeight, `${width} px`).toBe(30);
+    }
+  });
+
+  it("centers a reading's icon on its line, whatever text line Home Assistant's icon element adds around it", async () => {
+    const hass = running(3, { "sensor.humidity": "41" });
+    const card = await mount(hass, { readouts: [{ entity: "sensor.humidity" }] });
+    const svg = document.createElement("span");
+    svg.style.cssText = "display: inline-flex; vertical-align: middle; width: 16px; height: 16px";
+    const icon = document.createElement("div");
+    icon.append(svg);
+    card.shadowRoot.querySelector(".reading ha-state-icon")?.append(icon);
+    const middle = (element: Element | null) => {
+      const { top, bottom } = (element as Element).getBoundingClientRect();
+      return (top + bottom) / 2;
+    };
+    expect(middle(svg)).toBeCloseTo(middle(card.shadowRoot.querySelector(".reading")), 1);
+  });
+
+  it("shows its own icons for the supply and extract fan sensors, in readings and slots, unless the user chose one", async () => {
+    const icons = {
+      "sensor.supply_fan_output": "mdi:arrow-down-bold-circle-outline",
+      "sensor.supply_fan_rotation_speed": "mdi:rotate-right turned",
+      "sensor.extract_fan_output": "mdi:arrow-up-bold-circle-outline",
+      "sensor.extract_fan_rotation_speed": "mdi:rotate-left turned",
+      "sensor.relative_humidity": "",
+    };
+    const keys = Object.keys(icons);
+    const states = { "fan.fan": fan(3), ...Object.fromEntries(keys.map((key) => [key, "63"])) };
+    const hass = makeHass({ states, extraKeys: keys });
+    const card = await mount(hass, {
+      top: id("sensor.supply_fan_rotation_speed"),
+      readouts: keys.map((key) => ({ entity: id(key) })),
+    });
+    const elements = () => [...card.shadowRoot.querySelectorAll<HTMLElement & { icon?: string }>("ha-state-icon")];
+    const shown = () => elements().map(({ icon, className }) => [icon, className].filter(Boolean).join(" "));
+    const [supply, supplySpeed, ...rest] = Object.values(icons);
+    expect(shown()).toEqual([supplySpeed, supply, supplySpeed, ...rest]);
+    // A quarter turn clockwise: rotate-right's arrow then points down and rotate-left's up.
+    const quarterTurn = "matrix(0, 1, -1, 0, 0, 0)";
+    expect(elements().map((element) => getComputedStyle(element).transform === quarterTurn)).toEqual([
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+    ]);
+
+    const output = id("sensor.supply_fan_output");
+    const speed = id("sensor.supply_fan_rotation_speed");
+    card.hass = {
+      ...hass,
+      entities: { ...hass.entities, [output]: { ...hass.entities[output], entity_id: output, icon: "mdi:star" } },
+      states: { ...hass.states, [speed]: { state: "1679", attributes: { icon: "mdi:heart" } } },
+    };
+    await card.updateComplete;
+    expect(shown()).toEqual(["", "", "", ...rest]);
+  });
+
+  it("shows a dash for a sensor without a value, and says its state to screen readers", async () => {
+    const hass = running(3, {
+      "sensor.boost_ends": { state: "unknown", attributes: { friendly_name: "Boost ends" } },
+      "sensor.co2": { state: "unavailable", attributes: { friendly_name: "CO2" } },
+    });
+    const card = await mount(hass, {
+      top: "sensor.boost_ends",
+      bottom: "sensor.co2",
+      readouts: [{ entity: "sensor.boost_ends" }],
+    });
+    expect(text(card, ".readouts")).toBe("–");
+    expect([...card.shadowRoot.querySelectorAll(".key .value")].map((value) => value.textContent)).toEqual(["–", "–"]);
+    const spoken = [...card.shadowRoot.querySelectorAll("button")].map((key) => key.getAttribute("aria-label"));
+    expect(spoken.filter((label) => label === "Boost ends: unknown")).toHaveLength(2);
+    expect(spoken).toContain("CO2: unavailable");
+  });
+
+  it("shows the end of a boost as the time left, following a boost just chosen", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"], now: Date.parse("2026-12-28T12:00:00Z") });
+    const boostEnd = id("sensor.boost_end");
+    const ends = (state: string) => ({ state, attributes: { friendly_name: "Boost ends" } });
+    for (const [end, left] of [
+      ["2026-12-28T12:28:30Z", "29 min"],
+      ["2026-12-28T13:00:00Z", "1 h"],
+      ["2026-12-28T13:25:00Z", "1 h 25 min"],
+      ["2026-12-28T14:00:00Z", "2 h"],
+    ]) {
+      const card = await mount(running(3, { "select.boost_timer": boost("120"), "sensor.boost_end": ends(end) }), {
+        top: boostEnd,
+        readouts: [{ entity: boostEnd }],
+      });
+      expect(text(card, ".reading"), end).toBe(left);
+      expect(text(card, ".key .value"), end).toBe(left);
+      expect(card.shadowRoot.querySelectorAll(`button[aria-label="Boost ends: ${left}"]`), end).toHaveLength(2);
+    }
+
+    const card = await mount(running(3, { "sensor.boost_end": ends("unknown") }), { readouts: [{ entity: boostEnd }] });
+    expect(text(card, ".reading")).toBe("–");
+    expect(button(card, "Boost ends: unknown").textContent?.trim()).toBe("–");
+    await press(card, "Boost for 90 minutes");
+    expect(text(card, ".reading")).toBe("1 h 30 min");
+  });
+
+  it("says no end time for a boost that is over or just turned off, while the sensor still has the old one", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"], now: Date.parse("2026-12-28T12:00:00Z") });
+    const boostEnd = id("sensor.boost_end");
+    const withEnd = (state: string) =>
+      running(3, {
+        "select.boost_timer": boost("30"),
+        "sensor.boost_end": { state, attributes: { friendly_name: "Boost ends" } },
+      });
+    const over = await mount(withEnd("2026-12-28T11:59:30Z"), { readouts: [{ entity: boostEnd }] });
+    expect(button(over, "Boost ends: unknown").textContent?.trim()).toBe("–");
+
+    const card = await mount(withEnd("2026-12-28T12:20:00Z"), { readouts: [{ entity: boostEnd }] });
+    expect(text(card, ".reading")).toBe("20 min");
+    await press(card, "Boost for 30 minutes");
+    expect(button(card, "Boost ends: unknown").textContent?.trim()).toBe("–");
+  });
+
+  it("cuts a long state short rather than drawing it over the keys", async () => {
+    const hass = running(3, { "sensor.long": "Monday, 28 December 2026 at 13:36:00" });
+    const card = await mount(hass, { readouts: [{ entity: "sensor.long" }] });
+    for (const width of [500, 340, 280]) {
+      card.style.width = `${width}px`;
+      const box = (selector: string) => (card.shadowRoot.querySelector(selector) as Element).getBoundingClientRect();
+      expect(box(".reading").left, `${width} px`).toBeGreaterThanOrEqual(box(".column.start .vseg").right);
+      expect(box(".reading").right, `${width} px`).toBeLessThanOrEqual(box(".column.end .vseg").left);
+    }
+  });
+
+  it("asks for the rows its readings and key names need, so that the lowest keys stay on the card", async () => {
+    document.documentElement.style.fontSize = "14px";
+    const ids = Array.from({ length: 9 }, (_, index) => `sensor.reading_${index}`);
+    const hass = {
+      ...running(3, {
+        "select.boost_timer": boost("90"),
+        "switch.sauna_function": { state: "off", attributes: { friendly_name: "Bastu" } },
+        ...Object.fromEntries(ids.map((entity) => [entity, "21.5"])),
+      }),
+      // Swedish has the longest key names together with Polish.
+      language: "sv",
+    };
+    const labelled = { labels: true } as const;
+    const minimal = { labels: true, style: "minimal" } as const;
+    for (const [count, rows, minRows, config] of [
+      [0, 6, 5, {}],
+      [2, 6, 5, {}],
+      [3, 6, 6, {}],
+      [4, 6, 6, {}],
+      [5, 7, 7, {}],
+      [7, 8, 8, {}],
+      [9, 9, 9, {}],
+      [0, 6, 6, labelled],
+      [2, 6, 6, labelled],
+      [4, 7, 7, labelled],
+      [6, 8, 8, labelled],
+      [0, 6, 6, minimal],
+      [4, 7, 7, minimal],
+    ] as const) {
+      const shown = `${count} readings, ${JSON.stringify(config)}`;
+      const readouts = ids.slice(0, count).map((entity) => ({ entity }));
+      const card = await mount(hass, {
+        name: "Airfi Model 60 R",
+        bottom: id("switch.sauna_function"),
+        readouts,
+        ...config,
+      });
+      expect(card.getGridOptions(), shown).toMatchObject({ rows, min_rows: minRows });
+      // A phone's width, where the name and the status wrap, with Home Assistant's line height.
+      const section = document.createElement("div");
+      section.style.cssText = `width: 340px; height: ${minRows * 64 - 8}px; font: 14px/1.6 sans-serif`;
+      document.body.append(section);
+      section.append(card);
+      (card.shadowRoot.querySelector("ha-card") as HTMLElement).style.display = "block";
+      const bottoms = [...card.shadowRoot.querySelectorAll(".key")].map((key) => key.getBoundingClientRect().bottom);
+      expect(Math.max(...bottoms), shown).toBeLessThanOrEqual(section.getBoundingClientRect().bottom);
+    }
+  });
+
+  it("opens a reading's dialog when it is pressed", async () => {
+    const hass = running(3, { "sensor.humidity": { state: "41", attributes: { friendly_name: "Humidity" } } });
+    const card = await mount(hass, { readouts: [{ entity: "sensor.humidity" }] });
+    const opened = vi.fn();
+    card.addEventListener("hass-more-info", (event) => opened((event as CustomEvent).detail));
+    button(card, "Humidity: 41").click();
+    expect(opened).toHaveBeenCalledWith({ entityId: "sensor.humidity" });
+  });
+
+  it("ignores the name that older settings can give a reading", async () => {
+    const hass = running(3, { "sensor.humidity": { state: "41", attributes: { friendly_name: "Humidity" } } });
+    const named = { entity: "sensor.humidity", name: "RH" };
+    const card = await mount(hass, { readouts: [named] });
+    expect(text(card, ".readouts")).toBe("41");
+    expect(button(card, "Humidity: 41").title).toBe("Humidity");
   });
 
   it("is left out when it has nothing to show, and the card takes half the width", async () => {
@@ -926,7 +1146,7 @@ describe("updates", () => {
     const card = await mount(hass, { readouts: [{ entity: "sensor.humidity" }] });
     card.hass = { ...hass, states: { ...hass.states, "sensor.humidity": { state: "42", attributes: {} } } };
     await card.updateComplete;
-    expect(text(card, ".readouts dd")).toBe("42");
+    expect(text(card, ".reading")).toBe("42");
   });
 });
 
