@@ -53,7 +53,7 @@ The unit reports its software and map version as three digits, one per version p
 | 2.9 | 3.7.0               | 1–47  | 1–65    | airflow, AUX1 status, boost blocking                             |
 | 3.0 | 3.8.0               | 1–47  | 1–65    | fan rpm                                                          |
 | 3.4 | 4.0.0               | 1–50  | 1–68    | status output valve, bypass state, CO2 reading, Modbus sensors   |
-| 3.6 | 4.1.0               | 1–52  | 1–68    | `3x00051`–`52`                                                   |
+| 3.6 | 4.1.0               | 1–52  | 1–68    | measured pressures                                               |
 
 ### What each software version provides
 
@@ -83,59 +83,60 @@ fails when that one is among them.
 
 ## Input registers (`3x`, read only)
 
-| Register       | Name                                     | Range   | Unit / scale   | Values and notes                                                                                                                                            | Since |
-| -------------- | ---------------------------------------- | ------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `3x00001`      | Hardware version                         |         |                | see [map versions](#map-versions)                                                                                                                           | 2.0   |
-| `3x00002`      | Software version                         |         |                | as `3x00001`                                                                                                                                                | 2.0   |
-| `3x00003`      | Map version                              |         |                | as `3x00001`                                                                                                                                                | 2.0   |
-| `3x00004`      | T1 outdoor air temperature               |         | °C ×10         | signed 16-bit                                                                                                                                               | 2.0   |
-| `3x00005`      | T2 supply air temperature                |         | °C ×10         | [^no-sensor]                                                                                                                                                | 2.0   |
-| `3x00006`      | T3 extract air temperature               |         | °C ×10         |                                                                                                                                                             | 2.0   |
-| `3x00007`      | T4 exhaust air temperature               |         | °C ×10         |                                                                                                                                                             | 2.0   |
-| `3x00008`      | T5 supply air temperature                |         | °C ×10         | into the home, after the post-heater                                                                                                                        | 2.0   |
-| `3x00009`      | T6 freeze protection temperature         |         | °C ×10         | water models only[^no-sensor]                                                                                                                               | 2.0   |
-| `3x00010`      | reserved                                 |         |                |                                                                                                                                                             | 2.0   |
-| `3x00011`      | Extract fan control                      | 0–100   | %              | [^fan-percent]                                                                                                                                              | 2.0   |
-| `3x00012`      | Supply fan control                       | 0–100   | %              | [^fan-percent]                                                                                                                                              | 2.0   |
-| `3x00013`      | AUX3 mode                                | 0–3     |                | 0 not in use, 1 switch, 2 transmitter, 3 filter guard                                                                                                       | 2.0   |
-| `3x00014`      | AUX4 mode                                | 0–3     |                | as `3x00013`                                                                                                                                                | 2.0   |
-| `3x00015`      | Fireplace / pressure equalization (AUX1) | 0–1     |                | 0 off, 1 on                                                                                                                                                 | 2.0   |
-| `3x00016`      | Home / away                              | 0–1     |                | 0 home, 1 away                                                                                                                                              | 2.0   |
-| `3x00017`      | Emergency stop                           | 0–1     |                | 0 off, 1 on[^emergency-stop]                                                                                                                                | 2.0   |
-| `3x00018`      | Freezing risk alarm                      | 0–1     |                | water coil                                                                                                                                                  | 2.0   |
-| `3x00019`      | Unit fault                               | 0–1     |                | 0 no fault, 1 fault[^unit-fault]                                                                                                                            | 2.0   |
-| `3x00020`      | reserved                                 |         |                |                                                                                                                                                             | 2.0   |
-| `3x00021`      | Supply fan speed                         |         | rpm            | [^rpm]                                                                                                                                                      | 3.0   |
-| `3x00022`      | Extract fan speed                        |         | rpm            | [^rpm]                                                                                                                                                      | 3.0   |
-| `3x00023`      | Measured humidity                        | 25–100  | %RH            | internal sensor                                                                                                                                             | 2.0   |
-| `3x00024`      | Fan speed                                | 0–5     |                | [^fan-speed]                                                                                                                                                | 2.0   |
-| `3x00025`      | Forced control                           | 0–3     |                | values unknown                                                                                                                                              | 2.0   |
-| `3x00026`      | Direct control on / off                  | 0–1     |                |                                                                                                                                                             | 2.0   |
-| `3x00027`      | Direct control                           | 0–100   | %              | Model 250: at most 75 %                                                                                                                                     | 2.0   |
-| `3x00028`      | Temperature setpoint                     | 0–260   | °C ×10         |                                                                                                                                                             | 2.0   |
-| `3x00029`      | AUX3 setpoint                            |         |                | depends on the actuator                                                                                                                                     | 2.0   |
-| `3x00030`      | AUX4 setpoint                            |         |                | depends on the actuator                                                                                                                                     | 2.0   |
-| `3x00031`      | Filter change interval                   | 0–6     | times per year |                                                                                                                                                             | 2.0   |
-| `3x00032`      | Error info                               | bitmask |                | see [error codes](#error-codes)                                                                                                                             | 2.0   |
-| `3x00033`      | AUX3 read value                          |         |                | humidity, CO2 or other, depending on the actuator                                                                                                           | 2.0   |
-| `3x00034`      | AUX4 read value                          |         |                | as `3x00033`                                                                                                                                                | 2.0   |
-| `3x00035`      | Constant pressure alarm, supply          | 0–9     |                | 0 none, 1 no setpoint entered, 2 deviation, 9 possible failure                                                                                              | 2.0   |
-| `3x00036`      | Constant pressure alarm, extract         | 0–9     |                | as `3x00035`                                                                                                                                                | 2.0   |
-| `3x00037`      | Filter guard alarm                       | 0–7     |                | 0 none, 1 supply filter dirty, 2 extract filter dirty, 3 both, 4 sensor fault supply, 5 sensor fault extract, 6 sensor fault both, 7 inaccurate calibration | 2.0   |
-| `3x00038`      | AUX2 status                              | 0–1     |                |                                                                                                                                                             | 2.0   |
-| `3x00039`      | Fire risk alarm                          | 0–1     |                |                                                                                                                                                             | 2.0   |
-| `3x00040`      | Cooker hood damper                       | 0–1     |                | 0 closed or no cooker hood, 1 open                                                                                                                          | 2.0   |
-| `3x00041`      | S1 read value                            |         |                | humidity, CO2 or other, depending on the actuator                                                                                                           | 2.6   |
-| `3x00042`      | Room sensor                              |         | °C             | temperature of the selected measurement                                                                                                                     | 2.7   |
-| `3x00043`      | Post-heating control valve               | 0–100   | /10            | water models with an electric control valve                                                                                                                 | 2.8   |
-| `3x00044`      | Defrost active                           | 0–1     |                | [^defrost]                                                                                                                                                  | 2.8   |
-| `3x00045`      | Airflow, supply                          | 0–3000  | m³/h           | C series                                                                                                                                                    | 2.9   |
-| `3x00046`      | Airflow, extract                         | 0–3000  | m³/h           | C series                                                                                                                                                    | 2.9   |
-| `3x00047`      | AUX1 status                              | 0–1     |                |                                                                                                                                                             | 2.9   |
-| `3x00048`      | Status output valve control              | 0–100   | %              | 0 when the status output does not drive a valve                                                                                                             | 3.4   |
-| `3x00049`      | Bypass state                             | 0–1     |                | 0 winter, 1 summer or dynamic[^bypass]                                                                                                                      | 3.4   |
-| `3x00050`      | CO2                                      | 0–2000  | ppm            | 0 when there is none[^co2]                                                                                                                                  | 3.4   |
-| `3x00051`–`52` | unknown                                  |         |                |                                                                                                                                                             | 3.6   |
+| Register  | Name                                     | Range   | Unit / scale   | Values and notes                                                                                                                                                           | Since |
+| --------- | ---------------------------------------- | ------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `3x00001` | Hardware version                         |         |                | see [map versions](#map-versions)                                                                                                                                          | 2.0   |
+| `3x00002` | Software version                         |         |                | as `3x00001`                                                                                                                                                               | 2.0   |
+| `3x00003` | Map version                              |         |                | as `3x00001`                                                                                                                                                               | 2.0   |
+| `3x00004` | T1 outdoor air temperature               |         | °C ×10         | signed 16-bit                                                                                                                                                              | 2.0   |
+| `3x00005` | T2 supply air temperature                |         | °C ×10         | [^no-sensor]                                                                                                                                                               | 2.0   |
+| `3x00006` | T3 extract air temperature               |         | °C ×10         |                                                                                                                                                                            | 2.0   |
+| `3x00007` | T4 exhaust air temperature               |         | °C ×10         |                                                                                                                                                                            | 2.0   |
+| `3x00008` | T5 supply air temperature                |         | °C ×10         | into the home, after the post-heater                                                                                                                                       | 2.0   |
+| `3x00009` | T6 freeze protection temperature         |         | °C ×10         | water models only[^no-sensor]                                                                                                                                              | 2.0   |
+| `3x00010` | reserved                                 |         |                |                                                                                                                                                                            | 2.0   |
+| `3x00011` | Extract fan control                      | 0–100   | %              | [^fan-percent]                                                                                                                                                             | 2.0   |
+| `3x00012` | Supply fan control                       | 0–100   | %              | [^fan-percent]                                                                                                                                                             | 2.0   |
+| `3x00013` | AUX3 mode                                | 0–3     |                | 0 not in use, 1 switch, 2 transmitter, 3 filter guard[^aux-mode]                                                                                                           | 2.0   |
+| `3x00014` | AUX4 mode                                | 0–3     |                | as `3x00013`                                                                                                                                                               | 2.0   |
+| `3x00015` | Fireplace / pressure equalization (AUX1) | 0–1     |                | 0 off, 1 on                                                                                                                                                                | 2.0   |
+| `3x00016` | Home / away                              | 0–1     |                | 0 home, 1 away                                                                                                                                                             | 2.0   |
+| `3x00017` | Emergency stop                           | 0–1     |                | 0 off, 1 on[^emergency-stop]                                                                                                                                               | 2.0   |
+| `3x00018` | Freezing risk alarm                      | 0–1     |                | freeze protection has stopped both fans[^freezing-risk]                                                                                                                    | 2.0   |
+| `3x00019` | Unit fault                               | 0–1     |                | 0 no fault, 1 fault[^unit-fault]                                                                                                                                           | 2.0   |
+| `3x00020` | reserved                                 |         |                |                                                                                                                                                                            | 2.0   |
+| `3x00021` | Supply fan speed                         |         | rpm            | [^rpm]                                                                                                                                                                     | 3.0   |
+| `3x00022` | Extract fan speed                        |         | rpm            | [^rpm]                                                                                                                                                                     | 3.0   |
+| `3x00023` | Measured humidity                        | 25–100  | %RH            | internal sensor[^humidity]                                                                                                                                                 | 2.0   |
+| `3x00024` | Fan speed                                | 0–5     |                | [^fan-speed]                                                                                                                                                               | 2.0   |
+| `3x00025` | Forced control                           | 0–3     |                | 0 none, 1 emergency stop, 2 away[^forced-control]                                                                                                                          | 2.0   |
+| `3x00026` | Direct control on / off                  | 0–1     |                | [^wired-control]                                                                                                                                                           | 2.0   |
+| `3x00027` | Direct control                           | 0–100   | %              | Model 250: at most 75 %[^wired-control]                                                                                                                                    | 2.0   |
+| `3x00028` | Temperature setpoint                     | 0–260   | °C ×10         | reads `4x00005`, also in away mode[^setpoint-copies]                                                                                                                       | 2.0   |
+| `3x00029` | AUX3 setpoint                            |         |                | reads `4x00006`[^setpoint-copies]                                                                                                                                          | 2.0   |
+| `3x00030` | AUX4 setpoint                            |         |                | reads `4x00007`[^setpoint-copies]                                                                                                                                          | 2.0   |
+| `3x00031` | Filter change interval                   | 0–6     | times per year | reads `4x00008`[^setpoint-copies]                                                                                                                                          | 2.0   |
+| `3x00032` | Error info                               | bitmask |                | see [error codes](#error-codes)                                                                                                                                            | 2.0   |
+| `3x00033` | AUX3 read value                          |         |                | humidity, CO2 or other, depending on the actuator; whole numbers[^aux-reading]                                                                                             | 2.0   |
+| `3x00034` | AUX4 read value                          |         |                | as `3x00033`                                                                                                                                                               | 2.0   |
+| `3x00035` | Constant pressure alarm, supply          | 0–9     |                | 0 none, 1 no setpoint entered, 2 deviation, 3 no pressure measured, 9 possible failure[^pressure-alarm]                                                                    | 2.0   |
+| `3x00036` | Constant pressure alarm, extract         | 0–9     |                | as `3x00035`                                                                                                                                                               | 2.0   |
+| `3x00037` | Filter guard alarm                       | 0–7     |                | 0 none, 1 supply filter dirty, 2 extract filter dirty, 3 both, 4 sensor fault supply, 5 sensor fault extract, 6 sensor fault both, 7 inaccurate calibration[^filter-guard] | 2.0   |
+| `3x00038` | AUX2 status                              | 0–1     |                |                                                                                                                                                                            | 2.0   |
+| `3x00039` | Fire risk alarm                          | 0–1     |                |                                                                                                                                                                            | 2.0   |
+| `3x00040` | Cooker hood damper                       | 0–1     |                | 0 closed or no cooker hood, 1 open[^cooker-hood]                                                                                                                           | 2.0   |
+| `3x00041` | S1 read value                            |         |                | humidity, CO2 or other, depending on the actuator; whole numbers[^aux-reading]                                                                                             | 2.6   |
+| `3x00042` | Room sensor                              |         | °C ×10         | sensor T7, signed 16-bit[^room-sensor]                                                                                                                                     | 2.7   |
+| `3x00043` | Post-heating control valve               | 0–100   | V ×10          | the valve's feedback voltage, 0.0–10.0 V; water models with an electric control valve[^valve-feedback]                                                                     | 2.8   |
+| `3x00044` | Defrost active                           | 0–1     |                | [^defrost]                                                                                                                                                                 | 2.8   |
+| `3x00045` | Airflow, supply                          | 0–3000  | m³/h           | C series[^airflow]                                                                                                                                                         | 2.9   |
+| `3x00046` | Airflow, extract                         | 0–3000  | m³/h           | C series[^airflow]                                                                                                                                                         | 2.9   |
+| `3x00047` | AUX1 status                              | 0–1     |                |                                                                                                                                                                            | 2.9   |
+| `3x00048` | Status output valve control              | 0–100   | %              | 0 when the status output does not drive a valve                                                                                                                            | 3.4   |
+| `3x00049` | Bypass state                             | 0–1     |                | 0 winter, 1 summer or dynamic[^bypass]                                                                                                                                     | 3.4   |
+| `3x00050` | CO2                                      | 0–2000  | ppm            | 0 when there is none[^co2]                                                                                                                                                 | 3.4   |
+| `3x00051` | Measured supply pressure                 |         | Pa             | 0 while `4x00009` is 0[^pressure]                                                                                                                                          | 3.6   |
+| `3x00052` | Measured extract pressure                |         | Pa             | as `3x00051`                                                                                                                                                               | 3.6   |
 
 ## Holding registers (`4x`, read and write)
 
@@ -234,14 +235,22 @@ to.[^start-speed]
 | E2   | 2   | Bypass damper fault                                                      |
 | E3   | 3   | Supply fan not turning                                                   |
 | E4   | 4   | Extract fan not turning                                                  |
-| E5   | 5   | Water coil freeze protection                                             |
+| E5   | 5   | Freeze protection, on every model                                        |
 | E6   | 6   | Sensor fault                                                             |
 | E7   | 7   | Frost protection pressure transmitter fault                              |
 | E8   | 8   | Supply and extract temperatures implausible: check the unit's handedness |
 | E9   | 9   | Constant pressure control alarm                                          |
-| E10  | 10  | Memory write test failed at startup; not in the published map            |
+| E10  | 10  | Memory write test failed at startup; not in the published map[^e10]      |
 
-Software 4.3.3: E0 is on while the fire risk alarm (`3x00039`) is, or while the unit's serial number, model or product ID is unset, and goes off as soon as neither holds. E1 is the emergency stop flag `3x00017`. E3 and E4 come on when the fan turns slower than 50 rpm on consecutive checks for 2 minutes (5 minutes on C5 models) while the unit drives it at 15 % or more, and go off at the first check it turns again.
+When the codes are on, in software 4.3.3:
+
+- **E0:** while the fire risk alarm (`3x00039`) is, or while the unit's serial number, model or product ID is unset.
+- **E1:** while the emergency stop flag `3x00017` is.
+- **E3 and E4:** after the fan has turned slower than 50 rpm on consecutive checks for 2 minutes (5 minutes on C5
+  models) while the unit drives it at 15 % or more, until the first check it turns again.
+- **E5:** while `3x00018` is, and while an electric control valve reports less than 1.2 V. With the outdoor air at 7 °C
+  or warmer, the valve alone turns on only E5, and the fans keep running.
+- **E9:** while `3x00035` or `3x00036` is not 0, so also when no setpoint has been entered.
 
 ## Sources
 
@@ -254,19 +263,19 @@ and readings from a unit.
 
 [^reported]: Software 3.0.0, 3.0.2 and 3.2.0 report the previous map version, 2.4.5, 2.5 and 2.6. Software 3.0.2 and 3.2.0 still have the input registers of the map in this row. Seen on a unit, software 3.0.0, 3.0.2 and 3.2.0.
 
-[^no-sensor]: About −60 to −63 °C (64906–64936) when no sensor is fitted; `3x00009` reads 0 instead on some software. Below −55 °C the unit treats a temperature input as missing or broken (E6), and the integration shows that temperature as unknown.
+[^no-sensor]: About −60 to −63 °C (64906–64936) when no sensor is fitted; `3x00009` reads 0 instead on some software. Seen on a unit, software 2.6.2–4.3.3. Below −55 °C the unit treats a temperature input as missing or broken (E6), and the integration shows that temperature as unknown. Software 4.3.3.
 
-[^fan-percent]: The control percentage the unit commands, equal to the fan's speed setting (`4x00035`–`44`), raised by a running boost; 0 at speed 0. Filled from map 2.4 on; reads 0 on 2.1.
+[^fan-percent]: The control percentage the unit commands, equal to the fan's speed setting (`4x00035`–`44`), raised by a running boost; 0 at speed 0. Filled from map 2.4 on; reads 0 on 2.1. Seen on a unit, software 2.6.2–4.3.3.
 
-[^fan-speed]: The speed step the unit runs at: 1 in away mode, when `4x00001` also reads 1 and `4x00002` and `3x00025` read 2; a running boost leaves it at the selected step. Away mode started during a stop by speed 0 starts the fans at 1. Seen on software 4.3.3.
+[^fan-speed]: The speed step the unit runs at: 1 in away mode, when `4x00001` also reads 1 and `4x00002` and `3x00025` read 2; a running boost leaves it at the selected step. Away mode started during a stop by speed 0 starts the fans at 1. Seen on a unit, software 4.3.3.
 
-[^rpm]: Reads 0 on software 3.4.0 and older. About 600 rpm at the lowest speed setting, about 2 700 rpm at 100 %, 0 or a few dozen rpm when stopped (29 and 59 rpm seen on software 4.3.3).
+[^rpm]: Reads 0 on software 3.4.0 and older. About 600 rpm at the lowest speed setting, about 2 700 rpm at 100 %, 0 or a few dozen rpm when stopped. Seen on a unit, software 2.6.2–4.3.3.
 
 [^emergency-stop]: On after `4x00002` = 1, and while the fire risk alarm or the hardwired stop input is; shown as E1. Speed 0 in `4x00001` does not set it. While it is on, `4x00001` and `3x00024` read 0, and a speed written meanwhile is kept and used once it ends. `4x00002` = 0 ends a stop started with `4x00002` = 1. `4x00002` = 2 ends it too and starts away mode, unless `4x00027` is 1; `4x00012` = 1 does not end it. While `4x00027` is 1, the stop also stays on after its cause has gone, until `4x00002` = 0 or `4x00027` = 0. Software 4.3.3. A power cut ended it on a unit wired to start at a fixed speed, which then ran at that speed. Seen on a unit, software 4.3.3.
 
-[^unit-fault]: On while error E3 or E4 is, that is while a fan does not turn; the unit derives it on every read. Software 4.3.3.
+[^unit-fault]: On while error E3 or E4 is, that is while a fan does not turn; the unit derives it on every read. Software 2.8.0–4.3.3.
 
-[^defrost]: The defrost that starts when the frost protection pressure transmitter (E7) reads a pressure above the unit's defrost limit, and a forced defrost started from the Airfi app. During a defrost, `3x00049` can read 1 and stay 1 for about a minute after `3x00044` returns to 0. The software has a defrost phase with the bypass set to summer and the post-heater at full power in which `3x00044` reads 0, ending once the outdoor air is above −4 °C, or after 30 minutes; not yet seen on a unit. When the pressure-triggered defrost starts, the unit raises a fan running below a stored minimum to that minimum, which no register shows. Software 4.3.3.
+[^defrost]: The defrost that starts when the frost protection pressure transmitter (E7) reads a pressure above the unit's defrost limit. Software 4.3.3. Also a forced defrost started from the Airfi app, after which `3x00049` can stay 1 for about a minute. Seen on a unit, software 4.3.3. In another defrost phase, with the bypass set to summer and the post-heater at full power, `3x00044` reads 0; it ends once the outdoor air is above −4 °C, or after 30 minutes. When the pressure-triggered defrost starts, the unit raises a fan running below a stored minimum to that minimum, which no register shows. Software 4.3.3.
 
 [^bypass]: The damper position the unit has set, not a measured one; its three positions (winter, summer, dynamic) read 0 for winter and 1 for both others. Software 4.3.3.
 
@@ -315,3 +324,31 @@ and readings from a unit.
 [^menu-lock]: Locks the menu of the control panel and nothing else. Software 4.3.3.
 
 [^modbus-sensors]: A written value stays until the next write or power cut; it does not expire. 65535 is refused in `4x00066` and `4x00067`. No function of the unit uses `4x00068`. Software 4.0.0–4.3.3.
+
+[^e10]: Software 4.3.3. Software 2.8.0–4.1.0 never sets it.
+
+[^aux-mode]: Also reads 4: a second humidity transmitter for the humidity boost. Software 4.3.3.
+
+[^freezing-risk]: On water models: the coil temperature (`3x00009`) is below the limit, 8 °C by default while the outdoor air is at most 5 °C and otherwise 4 °C, until it is 2 °C above it; or an electric control valve reports less than 1.2 V with the outdoor air below 7 °C. On any model: the freeze protection of the D7 output, when the outdoor and supply air are both below 3 °C or either sensor fails, until the supply air reaches 5 °C; or an external cooling coil with the supply air below 2 °C. Software 4.3.3.
+
+[^humidity]: Reads 25 for anything lower and 90 for anything higher. Software 4.3.3.
+
+[^forced-control]: The range is the published one; software 2.8.0–4.3.3 never returns 3. 2 in away mode: seen on a unit, software 4.3.3.
+
+[^wired-control]: Also shows a control voltage wired to the unit, which then sets both fans: `3x00026` and `4x00003` read 1, and `3x00027` and `4x00004` the percentage. Software 4.3.3.
+
+[^setpoint-copies]: Software 4.3.3.
+
+[^aux-reading]: Decimals are dropped. Software 4.3.3.
+
+[^pressure-alarm]: 3 is not in the published map: both fans have run for about 5 minutes without a measured pressure. Reads 0 while `4x00009` is 0. Software 4.3.3.
+
+[^cooker-hood]: 1 while a hood on the unit's RS485 bus reports its damper open, for at most 2 hours, or while the wired speed input is open on a unit set to compensate for a hood. Software 4.3.3.
+
+[^room-sensor]: Without the sensor, about −62 °C (64907–64910) on software 3.2.0–4.0.0, and varying values that mean nothing, such as 1917 and 62651, on 4.3.3. Seen on a unit, software 3.2.0–4.3.3. The sensor, scale and sign: software 4.3.3.
+
+[^valve-feedback]: Software 4.3.3.
+
+[^airflow]: Computed from a pressure difference of 0–1500 Pa, so at most about 2 980 m³/h. Software 4.3.3.
+
+[^pressure]: Rounded to whole pascals; a negative pressure reads 0. Software 4.3.3. Reads 0 on a unit without constant pressure control: seen on a unit, software 4.3.3.
