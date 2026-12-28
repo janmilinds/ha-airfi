@@ -210,7 +210,7 @@ to.[^start-speed]
 | `4x00052`      | Away temperature setpoint                       | 50–260    | °C ×10         | default 170; whole degrees only, as `4x00005`[^whole-degrees]                                                     | 2.3   |
 | `4x00053`      | Cooling temperature limit                       | 10–25, 99 | °C             | 99 = controlled by `4x00055`                                                                                      | 2.3   |
 | `4x00054`      | Preheating temperature limit                    | 2–6, 99   | °C             | below zero, written without the sign: 2 = −2 °C; 99 = controlled by `4x00055`[^preheating]                        | 2.3   |
-| `4x00055`      | AUX2 forced control                             | 0–1       |                | 0 off, 1 on                                                                                                       | 2.3   |
+| `4x00055`      | AUX2 forced control                             | 0–1       |                | 0 off, 1 on; reads 2 when not in use[^aux2]                                                                       | 2.3   |
 | `4x00056`      | Internal humidity transmitter mode              | 0–2       |                | 0 switch, 1 transmitter, 2 not in use                                                                             | 2.5   |
 | `4x00057`      | Sauna mode                                      | 0–1       |                | 0 off, 1 on[^sauna]                                                                                               | 2.5   |
 | `4x00058`      | Pressure equalization / fireplace               | 0–1       |                | on for at most 1 h per on command; also reads 1 while AUX1 is active, except in motion detection mode[^fireplace] | 2.5   |
@@ -282,7 +282,7 @@ version 160.
 
 [^reported]: Software 3.0.0, 3.0.2 and 3.2.0 report the previous map version, 2.4.5, 2.5 and 2.6. Software 3.0.2 and 3.2.0 still have the input registers of the map in this row. Seen on a unit, software 3.0.0, 3.0.2 and 3.2.0.
 
-[^no-sensor]: About −60 to −63 °C (64906–64936) when no sensor is fitted; `3x00009` reads 0 instead on some software. Seen on a unit, software 2.6.2–4.3.3. Below −55 °C the unit treats a temperature input as missing or broken (E6), and the integration shows that temperature as unknown. Software 4.3.3.
+[^no-sensor]: About −60 to −63 °C (64906–64936) when no sensor is fitted; `3x00009` and other temperatures can read 0 just after the unit has started. Seen on a unit, software 2.6.2–4.3.3. Below −55 °C the unit treats a temperature input as missing or broken (E6), and the integration shows that temperature as unknown. Software 4.3.3.
 
 [^fan-percent]: The control percentage the unit commands, equal to the fan's speed setting (`4x00035`–`44`), raised by a running boost; 0 at speed 0. Filled from map 2.4 on; reads 0 on 2.1. Seen on a unit, software 2.6.2–4.3.3.
 
@@ -322,7 +322,7 @@ version 160.
 
 [^start-speed]: The start at the set speed: Airfi's instructions, from software 3.4.0. A speed set in the app is used even when the SPEED inputs are wired to another one: seen on a unit, software 4.3.3. `4x00001` itself is not kept, and writing a new speed to it also clears the stored start speed: software 3.4.0–4.3.3. Older software stores no speed at all: software 2.8.0–3.2.0. A unit stopped by `4x00001` = 0 started at its wired speed: seen on a unit, software 4.3.3.
 
-[^speed-zero]: Seen on a unit, software 4.3.3. Software 2.8.0–3.4.0 refuses 0 with exception 3 on every model but 250 and 350; it refuses it on their ENT models too. Software 3.8.1–4.3.3 accepts it on every model.
+[^speed-zero]: Seen on a unit, software 4.3.3. Software 2.8.0–3.4.0 refuses 0 with exception 3 on every model but 250 and 350; it refuses it on their ENT models too. Software 3.8.1–4.3.3 accepts it on every model. The refusal: seen on a unit, software 3.4.0.
 
 [^whole-degrees]: Decimals are dropped. Software 4.3.3.
 
@@ -371,3 +371,5 @@ version 160.
 [^airflow]: Computed from a pressure difference of 0–1500 Pa, so at most about 2 980 m³/h. Software 4.3.3.
 
 [^pressure]: Rounded to whole pascals; a negative pressure reads 0. Software 4.3.3. Reads 0 on a unit without constant pressure control: seen on a unit, software 4.3.3.
+
+[^aux2]: Reads 2 while neither `4x00053` nor `4x00054` is 99. Software 2.9.3–4.3.3. 2 with both limits in use: seen on a unit, software 2.9.3–4.3.3.
