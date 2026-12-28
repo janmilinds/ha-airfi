@@ -10,6 +10,8 @@ export interface HassEntityRegistryEntry {
   device_id?: string;
   platform?: string;
   translation_key?: string;
+  /** Only an icon the user chose; the integration's own is not here. */
+  icon?: string;
 }
 
 /** What the entity name selector stores: free text, or the parts the name is built from. */

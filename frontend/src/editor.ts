@@ -75,7 +75,6 @@ function editorSchema(hass: HomeAssistant, device: string | undefined, t: String
               required: true,
               selector: entitySelector(hass, device, READOUT_DOMAINS),
             },
-            name: { label: t.editor.readoutName, selector: NAME_SELECTOR },
           },
         },
       },

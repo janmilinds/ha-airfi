@@ -8,11 +8,11 @@ describe("readoutConfigs", () => {
     expect(readoutConfigs([])).toEqual([]);
   });
 
-  it("takes a bare entity ID, alone or in a list", () => {
+  it("takes a bare entity ID, alone or in a list, and only the entity of a reading", () => {
     expect(readoutConfigs("sensor.co2")).toEqual([{ entity: "sensor.co2" }]);
     expect(readoutConfigs(["sensor.co2", { entity: "sensor.humidity", name: "RH" }])).toEqual([
       { entity: "sensor.co2" },
-      { entity: "sensor.humidity", name: "RH" },
+      { entity: "sensor.humidity" },
     ]);
   });
 

@@ -34,18 +34,21 @@ export interface AirfiPanelCardConfig extends LovelaceCardConfig {
 
 export interface ReadoutConfig {
   entity: string;
-  name?: EntityNameConfig;
 }
 
-/** How the card names a slot or a reading the settings leave unnamed; the name picker shows it as the default. */
+/** How the card names a slot the settings leave unnamed; the name picker shows it as the default. */
 export const DEFAULT_ENTITY_NAME: EntityNameConfig = { type: "entity" };
 
-/** The readings in the settings, dropping any without an entity; YAML may list a bare entity ID. */
+/**
+ * The readings in the settings, dropping any without an entity; YAML may list a bare entity ID.
+ *
+ * Only the entity is taken: settings from before 2.4.0 can still give a reading a name.
+ */
 export function readoutConfigs(value: unknown): ReadoutConfig[] {
   const items: unknown[] = Array.isArray(value) ? value : value === undefined ? [] : [value];
   return items.flatMap((item): ReadoutConfig[] => {
     if (typeof item === "string") return [{ entity: item }];
     const readout = item as Partial<ReadoutConfig> | null;
-    return typeof readout?.entity === "string" ? [readout as ReadoutConfig] : [];
+    return typeof readout?.entity === "string" ? [{ entity: readout.entity }] : [];
   });
 }

@@ -42,7 +42,6 @@ interface Strings {
     show_status: string;
     readouts: string;
     readoutEntity: string;
-    readoutName: string;
   };
 }
 
@@ -86,7 +85,6 @@ const en: Strings = {
     show_status: "Show the status",
     readouts: "States in the middle",
     readoutEntity: "Entity",
-    readoutName: "Name",
   },
 };
 
@@ -132,7 +130,6 @@ const fi: Strings = {
     show_status: "Näytä tila",
     readouts: "Keskellä näytettävät tilat",
     readoutEntity: "Entiteetti",
-    readoutName: "Nimi",
   },
 };
 
@@ -176,7 +173,6 @@ const sv: Strings = {
     show_status: "Visa statusen",
     readouts: "Tillstånd i mitten",
     readoutEntity: "Entitet",
-    readoutName: "Namn",
   },
 };
 
@@ -220,7 +216,6 @@ const pl: Strings = {
     show_status: "Pokaż stan",
     readouts: "Stany na środku",
     readoutEntity: "Encja",
-    readoutName: "Nazwa",
   },
 };
 

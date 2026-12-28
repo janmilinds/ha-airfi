@@ -11,6 +11,7 @@ import {
 } from "./config";
 import { EDITOR_TYPE, loadHaForm } from "./editor";
 import type { EntityNameConfig, HassEntity, HomeAssistant } from "./hass";
+import ICONS from "./icons.json";
 import { NOTICE_ENTITY_KEYS, activeNotices, type Notice } from "./notices";
 import { PendingValue } from "./pending";
 import ROLES from "./roles.json";
@@ -32,6 +33,13 @@ const NO_STATE = new Set(["unavailable", "unknown"]);
 type Role = keyof typeof ROLES;
 const CARD_ENTITY_KEYS = new Set([...Object.values(ROLES).map((entity) => entity.join(".")), ...NOTICE_ENTITY_KEYS]);
 
+/**
+ * The card's icons for sensors that differ too little by their own, by translation key.
+ *
+ * A turned one is drawn a quarter turn clockwise, so that its arrow points down or up instead of right or left.
+ */
+const CARD_ICONS: Record<string, { icon: string; turned?: boolean } | undefined> = ICONS;
+
 /** What a key requests of the fan: a speed step, away mode, or to turn on at the speed the unit then reports. */
 type FanTarget = number | "away" | "on";
 
@@ -49,6 +57,26 @@ function roleId(ids: EntityIds, role: Role): string | undefined {
  */
 function entityLabel(hass: HomeAssistant, stateObj: HassEntity, name: EntityNameConfig | undefined): string {
   return (name && hass.formatEntityName(stateObj, name)) || hass.formatEntityName(stateObj, DEFAULT_ENTITY_NAME);
+}
+
+/** The entity's icon: the one the user chose, else the card's own for it, else the integration's. */
+function entityIcon(hass: HomeAssistant, entityId: string, stateObj: HassEntity | undefined): TemplateResult {
+  const entry = hass.entities[entityId];
+  const chosen = entry?.icon || stateObj?.attributes.icon;
+  const own = !chosen && entry?.platform === DOMAIN ? CARD_ICONS[`${entry.translation_key}`] : undefined;
+  return html`<ha-state-icon
+    class=${own?.turned ? "turned" : nothing}
+    .hass=${hass}
+    .stateObj=${stateObj}
+    .icon=${own?.icon}
+  ></ha-state-icon>`;
+}
+
+/** Minutes as "45 min", "2 h" or "1 h 25 min"; the symbols are the same in every language of the card. */
+function duration(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return [hours && `${hours} h`, rest && `${rest} min`].filter(Boolean).join(" ");
 }
 
 /** The entities on the device that have a role on the card or a notice, in one pass over the entity registry. */
@@ -339,6 +367,21 @@ class AirfiPanelCard extends LitElement {
     return Number(this._boostOption) || 0;
   }
 
+  /**
+   * The entity's state as shown beside its icon, and as spoken.
+   *
+   * The end of a boost shows as the time left, as in the status line, and a missing state as a dash that is spoken in
+   * words: a date and the words are too long there.
+   */
+  private _shortState(hass: HomeAssistant, entityId: string, stateObj: HassEntity): { shown: string; spoken: string } {
+    const state = hass.formatEntityState(stateObj);
+    if (entityId === roleId(this._ids, "boostEnd") && stateObj.state !== "unavailable") {
+      const left = this._boostLeft;
+      return left > 0 ? { shown: duration(left), spoken: duration(left) } : { shown: "–", spoken: state };
+    }
+    return { shown: NO_STATE.has(stateObj.state) ? "–" : state, spoken: state };
+  }
+
   private async _call(service: string, role: Role, data: Record<string, unknown> = {}): Promise<void> {
     const entityId = roleId(this._ids, role);
     if (!this.hass || !entityId) return;
@@ -429,7 +472,7 @@ class AirfiPanelCard extends LitElement {
     return html`<button
       type="button"
       class="key ${options.cls ?? ""} ${options.on ? "on" : ""}"
-      aria-label=${options.value === undefined ? (options.spoken ?? label) : `${label}: ${options.value}`}
+      aria-label=${options.spoken ?? label}
       aria-pressed=${options.pressed === undefined ? nothing : String(options.pressed)}
       ?disabled=${options.disabled}
       @click=${action}
@@ -555,12 +598,14 @@ class AirfiPanelCard extends LitElement {
     const stateObj = hass.states[entityId];
     const name = this._config?.[`${slot}_name`];
     const label = stateObj ? entityLabel(hass, stateObj, name) : typeof name === "string" && name ? name : entityId;
-    const icon = html`<ha-state-icon .hass=${hass} .stateObj=${stateObj}></ha-state-icon>`;
+    const icon = entityIcon(hass, entityId, stateObj);
     const [domain] = entityId.split(".");
     if (domain === "sensor") {
+      const state = stateObj && this._shortState(hass, entityId, stateObj);
       return this._key(() => this._openMoreInfo(entityId), icon, label, {
         disabled: !stateObj,
-        value: stateObj ? hass.formatEntityState(stateObj) : undefined,
+        value: state?.shown,
+        spoken: state && `${label}: ${state.spoken}`,
       });
     }
     const on = stateObj?.state === "on";
@@ -577,10 +622,10 @@ class AirfiPanelCard extends LitElement {
   }
 
   /** The readings chosen for the middle whose entity is available. */
-  private get _readouts(): [ReadoutConfig, HassEntity][] {
-    return this._readoutConfigs.flatMap((readout) => {
-      const stateObj = this._available(readout.entity);
-      return stateObj ? [[readout, stateObj] as [ReadoutConfig, HassEntity]] : [];
+  private get _readouts(): [string, HassEntity][] {
+    return this._readoutConfigs.flatMap(({ entity }): [string, HassEntity][] => {
+      const stateObj = this._available(entity);
+      return stateObj ? [[entity, stateObj]] : [];
     });
   }
 
@@ -594,8 +639,24 @@ class AirfiPanelCard extends LitElement {
     );
   }
 
-  private _center(faultCode: string | undefined): TemplateResult {
-    const hass = this.hass;
+  /** An entity's icon and state; its name is only spoken and in the tooltip, and pressing it opens its dialog. */
+  private _reading(hass: HomeAssistant, entityId: string, stateObj: HassEntity): TemplateResult {
+    const name = entityLabel(hass, stateObj, undefined);
+    const { shown, spoken } = this._shortState(hass, entityId, stateObj);
+    return html`<li>
+      <button
+        type="button"
+        class="reading"
+        aria-label=${`${name}: ${spoken}`}
+        title=${name}
+        @click=${() => this._openMoreInfo(entityId)}
+      >
+        ${entityIcon(hass, entityId, stateObj)}<span class="state">${shown}</span>
+      </button>
+    </li>`;
+  }
+
+  private _center(hass: HomeAssistant, faultCode: string | undefined): TemplateResult {
     const readouts = this._readouts;
     const alert = !this._fanWithoutState && (this._stopped || faultCode);
     return html`<div class="center">
@@ -611,13 +672,9 @@ class AirfiPanelCard extends LitElement {
       }
       ${
         readouts.length
-          ? html`<dl class="readouts">
-              ${readouts.map(
-                ([readout, stateObj]) =>
-                  html`<dt>${hass && entityLabel(hass, stateObj, readout.name)}</dt>
-                    <dd>${hass?.formatEntityState(stateObj)}</dd>`
-              )}
-            </dl>`
+          ? html`<ul class="readouts">
+              ${readouts.map(([entityId, stateObj]) => this._reading(hass, entityId, stateObj))}
+            </ul>`
           : nothing
       }
     </div>`;
@@ -675,7 +732,7 @@ class AirfiPanelCard extends LitElement {
           <div class="column start">
             ${this._segment(speeds, speed, t.speedGroup, t.speed, String, (n) => this._fanTarget.choose(n), !fan || this._held)}
           </div>
-          ${middle ? this._center(this._faultCode(notices)) : nothing}
+          ${middle ? this._center(this.hass, this._faultCode(notices)) : nothing}
           <div class="column end ${boostSupported ? "" : "dim"}">
             ${this._segment(
               boostTimes,

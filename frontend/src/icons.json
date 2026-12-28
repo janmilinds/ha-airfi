@@ -1,0 +1,6 @@
+{
+  "supply_fan_output": { "icon": "mdi:arrow-down-bold-circle-outline" },
+  "supply_fan_rotation_speed": { "icon": "mdi:rotate-right", "turned": true },
+  "extract_fan_output": { "icon": "mdi:arrow-up-bold-circle-outline" },
+  "extract_fan_rotation_speed": { "icon": "mdi:rotate-left", "turned": true }
+}

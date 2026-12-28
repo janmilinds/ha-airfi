@@ -24,6 +24,7 @@ from homeassistant.setup import async_setup_component
 CARD_SOURCES = Path(__file__).parent.parent / "frontend" / "src"
 CARD_ROLES = CARD_SOURCES / "roles.json"
 CARD_NOTICES = CARD_SOURCES / "notices.json"
+CARD_ICONS = CARD_SOURCES / "icons.json"
 TRANSLATIONS = Path(__file__).parent.parent / "custom_components" / DOMAIN / "translations"
 
 
@@ -76,6 +77,23 @@ async def test_every_entity_the_card_looks_for_exists(
     registered = {
         (entry.domain, entry.translation_key)
         for entry in er.async_entries_for_config_entry(entity_registry, init_map_2_9_integration.entry_id)
+    }
+
+    assert wanted
+    assert wanted <= registered, wanted - registered
+
+
+@pytest.mark.integration
+async def test_every_sensor_the_card_has_an_icon_for_exists(
+    entity_registry: er.EntityRegistry,
+    init_map_3_4_integration: MockConfigEntry,
+) -> None:
+    """The card gives sensors its own icon by translation key, so a renamed key would bring back the integration's."""
+    wanted = set(json.loads(CARD_ICONS.read_text(encoding="utf-8")))
+    registered = {
+        entry.translation_key
+        for entry in er.async_entries_for_config_entry(entity_registry, init_map_3_4_integration.entry_id)
+        if entry.domain == Platform.SENSOR
     }
 
     assert wanted
