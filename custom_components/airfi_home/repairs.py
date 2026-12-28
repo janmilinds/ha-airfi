@@ -9,7 +9,7 @@ from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
-from .api.registers import AWAY_MODE, FAN_SPEED, FORCED_CONTROL
+from .api.registers import AWAY_MODE, FAN_SPEED
 from .config_flow_handler.schemas import get_address_schema, get_confirm_schema, get_modbus_id_schema, get_speed_schema
 from .config_flow_handler.validators import AddressIdentity, check_address_identity, connection_error
 from .const import (
@@ -22,7 +22,7 @@ from .const import (
 )
 from .utils import unit_name
 from .utils.error_mapping import ERROR_NO_RESPONSE
-from .utils.fan import DEFAULT_SPEED, FORCED_CONTROL_OFF, RELEASE_CHECK_DELAY_SECONDS
+from .utils.fan import DEFAULT_SPEED, RELEASE_CHECK_DELAY_SECONDS
 
 if TYPE_CHECKING:
     from .coordinator import AirfiDataUpdateCoordinator
@@ -201,6 +201,6 @@ class EmergencyStopRepairFlow(VentilationStoppedRepairFlow):
 
     async def _async_write(self, coordinator: AirfiDataUpdateCoordinator, speed: int) -> None:
         """Release the stop first, and leave the unit the time to turn it on again."""
-        await coordinator.async_write(FORCED_CONTROL, FORCED_CONTROL_OFF)
+        await coordinator.async_set_emergency_stop(on=False)
         await super()._async_write(coordinator, speed)
         await asyncio.sleep(RELEASE_CHECK_DELAY_SECONDS)

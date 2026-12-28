@@ -1,5 +1,6 @@
 """Test the buttons that turn the unit's emergency stop on and release it."""
 
+from collections.abc import Callable, Coroutine
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import call
@@ -71,12 +72,10 @@ async def _press(hass: HomeAssistant, key: str) -> None:
 @pytest.mark.usefixtures("init_integration")
 @pytest.mark.parametrize("key", [ACTIVATE, RELEASE])
 async def test_buttons_are_disabled_settings_out_of_voice_assistants_and_homekit(
-    entity_registry: er.EntityRegistry, key: str
+    entity_registry: er.EntityRegistry, entity_id_of: Callable[[str, str], str], key: str
 ) -> None:
     """A control that stops the ventilation has to be enabled by hand, and its category keeps it to settings."""
-    registered = entity_registry.async_get(
-        entity_registry.async_get_entity_id(BUTTON_DOMAIN, DOMAIN, f"12345678_{key}") or ""
-    )
+    registered = entity_registry.async_get(entity_id_of(BUTTON_DOMAIN, key))
 
     assert registered is not None
     assert registered.disabled_by is er.RegistryEntryDisabler.INTEGRATION
@@ -103,14 +102,15 @@ async def test_enabling_the_stop_enables_its_release(
     hass: HomeAssistant,
     entity_registry: er.EntityRegistry,
     init_integration: MockConfigEntry,
+    entity_id_of: Callable[[str, str], str],
     activate: er.RegistryEntryDisabler | None,
     release: er.RegistryEntryDisabler | None,
     expected: er.RegistryEntryDisabler | None,
 ) -> None:
     """Whoever can stop the ventilation can start it again; only the user's own choice keeps the release away."""
-    entity_ids: dict[str, Any] = {}
+    entity_ids: dict[str, str] = {}
     for key, disabled_by in ((ACTIVATE, activate), (RELEASE, release)):
-        entity_ids[key] = entity_registry.async_get_entity_id(BUTTON_DOMAIN, DOMAIN, f"12345678_{key}")
+        entity_ids[key] = entity_id_of(BUTTON_DOMAIN, key)
         entity_registry.async_update_entity(entity_ids[key], disabled_by=disabled_by)
 
     await hass.config_entries.async_reload(init_integration.entry_id)
@@ -120,6 +120,24 @@ async def test_enabling_the_stop_enables_its_release(
     assert registered is not None
     assert registered.disabled_by is expected
     assert (hass.states.get(entity_ids[RELEASE]) is not None) is (expected is None)
+
+
+async def test_release_is_enabled_by_the_next_poll_also_when_new_entities_are_turned_off(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    init_integration: MockConfigEntry,
+    entity_id_of: Callable[[str, str], str],
+    poll_unit: Callable[[], Coroutine[None, None, None]],
+) -> None:
+    """The user chose the stop, and must not be left without its release."""
+    hass.config_entries.async_update_entry(init_integration, pref_disable_new_entities=True)
+    entity_registry.async_update_entity(entity_id_of(BUTTON_DOMAIN, ACTIVATE), disabled_by=None)
+
+    await poll_unit()
+
+    registered = entity_registry.async_get(entity_id_of(BUTTON_DOMAIN, RELEASE))
+    assert registered is not None
+    assert registered.disabled_by is None
 
 
 @pytest.mark.usefixtures("entity_registry_enabled_by_default", "init_integration")

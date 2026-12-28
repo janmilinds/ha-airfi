@@ -367,22 +367,16 @@ async def test_stopped_repair_writes_nothing_while_the_entry_is_not_loaded(
 async def emergency_stop_issue(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
-    mock_api: SimpleNamespace,
+    emergency_stop: Callable[..., None],
     init_integration: MockConfigEntry,
 ) -> str:
     """Raise the emergency stop issue for the loaded entry, whose unit reports the stop, and return its ID."""
     monkeypatch.setattr("custom_components.airfi_home.repairs.RELEASE_CHECK_DELAY_SECONDS", 0)
-    _report_emergency_stop(mock_api, on=True)
+    emergency_stop(on=True)
     await init_integration.runtime_data.coordinator.async_refresh()
     return await _raise_issue(
         hass, init_integration, ISSUE_VENTILATION_FAULT, f"{ISSUE_VENTILATION_FAULT}_emergency_stop"
     )
-
-
-def _report_emergency_stop(mock_api: SimpleNamespace, *, on: bool) -> None:
-    data = mock_api.get_data.return_value
-    data["input_registers"][17 - 1] = data["holding_registers"][2 - 1] = int(on)
-    data["holding_registers"][1 - 1] = 0 if on else 2
 
 
 @pytest.mark.integration
@@ -391,13 +385,14 @@ async def test_emergency_stop_repair_releases_the_stop_and_starts_the_fans(
     hass_client: ClientSessionGenerator,
     issue_registry: ir.IssueRegistry,
     mock_api: SimpleNamespace,
+    emergency_stop: Callable[..., None],
     emergency_stop_issue: str,
 ) -> None:
     """The release goes first, then the end of away mode and the speed."""
 
     async def write(address: int, value: int) -> None:
         if (address, value) == (2, 0):
-            _report_emergency_stop(mock_api, on=False)
+            emergency_stop(on=False)
 
     mock_api.write_holding_register.side_effect = write
     client = await hass_client()
@@ -494,13 +489,14 @@ async def test_emergency_stop_repair_looks_for_an_alarm_before_the_release(
 async def test_emergency_stop_repair_names_an_alarm_that_comes_on_during_the_release(
     hass_client: ClientSessionGenerator,
     mock_api: SimpleNamespace,
+    emergency_stop: Callable[..., None],
     emergency_stop_issue: str,
 ) -> None:
     """The freeze protection can stop the fans without the emergency stop, which is no successful start either."""
 
     async def write(address: int, value: int) -> None:
         if (address, value) == (2, 0):
-            _report_emergency_stop(mock_api, on=False)
+            emergency_stop(on=False)
             mock_api.get_data.return_value["input_registers"][18 - 1] = 1
 
     mock_api.write_holding_register.side_effect = write
@@ -518,6 +514,7 @@ async def test_emergency_stop_repair_succeeds_after_a_freeze_that_has_ended(
     hass_client: ClientSessionGenerator,
     freezer: FrozenDateTimeFactory,
     mock_api: SimpleNamespace,
+    emergency_stop: Callable[..., None],
     init_integration: MockConfigEntry,
     emergency_stop_issue: str,
 ) -> None:
@@ -532,7 +529,7 @@ async def test_emergency_stop_repair_succeeds_after_a_freeze_that_has_ended(
 
     async def write(address: int, value: int) -> None:
         if (address, value) == (2, 0):
-            _report_emergency_stop(mock_api, on=False)
+            emergency_stop(on=False)
 
     mock_api.write_holding_register.side_effect = write
     client = await hass_client()

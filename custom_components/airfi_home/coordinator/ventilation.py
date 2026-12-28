@@ -129,6 +129,11 @@ class VentilationMonitor:
         self._running = {register: FanReadings() for register in FAN_ROTATION_SPEEDS}
         self._driven = {register: FanReadings() for register in FAN_ROTATION_SPEEDS}
 
+    @property
+    def held_by_alarm(self) -> bool:
+        """Return whether an alarm keeps the fans stopped, unlike a freeze that is only still named as the cause."""
+        return bool(self._alarms)
+
     def update(self, data: AirfiDeviceData, now: float) -> bool:
         """Take in a poll and return whether both fans turn, as far as the unit's register map shows it."""
         if data.stopped_by_speed:

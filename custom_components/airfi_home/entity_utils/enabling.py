@@ -24,6 +24,8 @@ def async_add_entities_enabled_when_ready[DescriptionT: EntityDescription](
     platform: Platform,
     entity_class: Callable[[AirfiDataUpdateCoordinator, DescriptionT], AirfiEntity],
     descriptions: Sequence[tuple[DescriptionT, Callable[[AirfiDeviceData], bool]]],
+    *,
+    also_when_new_entities_are_off: bool = False,
 ) -> None:
     """
     Add entities enabled by default only while their check passes, and enable them once it passes later.
@@ -31,7 +33,8 @@ def async_add_entities_enabled_when_ready[DescriptionT: EntityDescription](
     The check alone decides, so an entity that is disabled by default for another reason does not belong here. Home
     Assistant uses an entity's default only when it registers the entity, so without the second half an entity
     registered disabled stays disabled after the unit starts to report what it needs. An entity the user disabled
-    stays disabled, and none is enabled while the user has turned off new entities for the config entry.
+    stays disabled. While the user has turned off new entities for the config entry, none is enabled either, unless
+    `also_when_new_entities_are_off` is set.
     """
     if not descriptions:
         return
@@ -47,7 +50,7 @@ def async_add_entities_enabled_when_ready[DescriptionT: EntityDescription](
 
     @callback
     def _async_enable() -> None:
-        if entry.pref_disable_new_entities:
+        if entry.pref_disable_new_entities and not also_when_new_entities_are_off:
             return
         entity_registry = er.async_get(coordinator.hass)
         for unique_id, ready in checks:

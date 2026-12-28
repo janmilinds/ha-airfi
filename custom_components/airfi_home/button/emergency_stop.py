@@ -1,8 +1,6 @@
 """Button that turns on the unit's emergency stop, which holds until something releases it."""
 
-from custom_components.airfi_home.api.registers import FORCED_CONTROL
 from custom_components.airfi_home.entity import AirfiEntity
-from custom_components.airfi_home.utils.fan import FORCED_CONTROL_STOP
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
 from homeassistant.const import EntityCategory
 
@@ -21,5 +19,5 @@ class AirfiActivateEmergencyStopButton(ButtonEntity, AirfiEntity):
 
     async def async_press(self) -> None:
         """Turn the emergency stop on, then read the unit at once, so whether the ventilation runs follows."""
-        await self.coordinator.async_write(FORCED_CONTROL, FORCED_CONTROL_STOP)
+        await self.coordinator.async_set_emergency_stop(on=True)
         await self.coordinator.async_refresh()

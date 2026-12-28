@@ -2,10 +2,10 @@
 
 import asyncio
 
-from custom_components.airfi_home.api.registers import AWAY_MODE, FORCED_CONTROL
+from custom_components.airfi_home.api.registers import AWAY_MODE
 from custom_components.airfi_home.const import DOMAIN
 from custom_components.airfi_home.entity import AirfiEntity
-from custom_components.airfi_home.utils.fan import FORCED_CONTROL_OFF, RELEASE_CHECK_DELAY_SECONDS
+from custom_components.airfi_home.utils.fan import RELEASE_CHECK_DELAY_SECONDS
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
 from homeassistant.const import CONF_HOST, EntityCategory
 from homeassistant.exceptions import HomeAssistantError
@@ -44,7 +44,7 @@ class AirfiReleaseEmergencyStopButton(ButtonEntity, AirfiEntity):
 
         away = coordinator.data.is_on(AWAY_MODE)
         try:
-            await coordinator.async_write(FORCED_CONTROL, FORCED_CONTROL_OFF)
+            await coordinator.async_set_emergency_stop(on=False)
             await asyncio.sleep(RELEASE_CHECK_DELAY_SECONDS)
             if away:
                 await coordinator.async_write(AWAY_MODE, True)
