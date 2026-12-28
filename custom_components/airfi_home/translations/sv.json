@@ -182,7 +182,7 @@
     },
     "unsupported_firmware": {
       "title": "{name} behöver en programvaruuppdatering",
-      "description": "Den här integrationen stöder inte enhetens programvara: firmware {firmware_version}, registerkarta {map_version}. Den kräver registerkarta 2.0 eller nyare, och firmware 3.2.0 fungerar inte med den.\n\n1. Uppdatera enhetens programvara enligt supportavsnittet på [Airfis webbplats]({airfi_url}) (**airfi.fi/sv** > **Stöd** > **Programuppdatering**).\n2. Ladda om integrationen: **Inställningar** > **Enheter och tjänster** > **Airfi** > ⋮ > **Ladda om**."
+      "description": "Den här integrationen stöder inte enhetens programvara: firmware {firmware_version}, registerkarta {map_version}. Den kräver firmware 2.3.0 eller nyare, och firmware 3.2.0 fungerar inte med den.\n\n1. Uppdatera enhetens programvara enligt supportavsnittet på [Airfis webbplats]({airfi_url}) (**airfi.fi/sv** > **Stöd** > **Programuppdatering**).\n2. Ladda om integrationen: **Inställningar** > **Enheter och tjänster** > **Airfi** > ⋮ > **Ladda om**."
     },
     "ventilation_fault_fan_fault": {
       "title": "En fläkt i {name} har stannat",
