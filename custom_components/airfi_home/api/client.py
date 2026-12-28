@@ -119,7 +119,8 @@ class AirfiApiClient:
             AirfiApiClientError: If the register profile was never set.
             AirfiApiClientConnectionError: If the device is unreachable.
             AirfiApiClientNoResponseError: If the device takes the connection but does not respond.
-            AirfiApiClientModbusError: If the Modbus exchange fails.
+            AirfiApiClientModbusError: If the Modbus exchange fails, or the version registers read 0, which setup
+                refuses too: the unit may still be starting up.
         """
         if self._register_lengths is None:
             msg = "The register profile must be set before polling"
@@ -130,6 +131,9 @@ class AirfiApiClient:
             input_registers = await self._async_read(client, RegisterTable.INPUT, 1, input_length)
         _MODBUS_DUMP_LOGGER.debug("Input registers (length=%d): %s", len(input_registers), input_registers)
         _MODBUS_DUMP_LOGGER.debug("Holding registers (length=%d): %s", len(holding_registers), holding_registers)
+        if 0 in input_registers[1:3]:
+            msg = f"Device at {self._host}:{self._port} reports no firmware and register map version"
+            raise AirfiApiClientModbusError(msg)
 
         return {
             "firmware_version": version_string(input_registers[1]),

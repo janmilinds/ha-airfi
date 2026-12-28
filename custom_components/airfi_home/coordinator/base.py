@@ -6,7 +6,7 @@ and updates for all entities in the integration. It handles refresh cycles,
 and error handling.
 
 A unit that stays unreachable for RECOVERY_ISSUE_SECONDS raises a repairs issue,
-which the first successful poll resolves. Fans stopped by speed 0 for STOPPED_ISSUE_SECONDS
+which the first response resolves, also an error. Fans stopped by speed 0 for STOPPED_ISSUE_SECONDS
 raise another, which the first poll without the stop resolves. A fan that stands for any other reason raises a third,
 which names the cause and closes once the fans turn or speed 0 stops them, after the delay fault_issue_delay() gives.
 An emergency stop this integration made is remembered over a restart, so that its issue waits as long as one by speed 0.
@@ -232,6 +232,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
                 self._async_on_connection_lost()
                 log_connection_failure(exception, "data fetch")
             else:
+                self._async_on_connection_restored()
                 # Modbus read failed. Try a lightweight lookup (addr 1-3) to detect
                 # firmware changes that may explain the failure — e.g. fw 3.2.0 has
                 # a hidden register at addr 10 that makes full reads fail, but the
@@ -302,7 +303,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
             )
 
     def _async_on_connection_restored(self) -> None:
-        """Handle a successful connection: stop the outage timer and resolve the repairs issue."""
+        """Handle a unit that responds, with values or an error: stop the outage timer and resolve its issue."""
         if self._connection_lost_at is None:
             return
 
@@ -420,13 +421,13 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         """Check firmware via a minimal lookup read (addr 1-3) when a full poll failed.
 
         addr 1-3 is always readable regardless of per-firmware register restrictions.
-        Silently ignored if the lookup itself fails.
+        Silently ignored if the lookup itself fails or holds no version.
         """
         try:
             lookup = await self.config_entry.runtime_data.client.async_get_lookup_registers()
         except AirfiApiClientError:
             return
-        if len(lookup) > 2:
+        if len(lookup) > 2 and 0 not in lookup[1:]:
             self._check_runtime_firmware(version_string(lookup[1]), version_string(lookup[2]))
 
     def _check_runtime_firmware(self, firmware_version: str, modbus_register_version: str = "") -> None:

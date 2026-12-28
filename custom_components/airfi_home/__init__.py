@@ -171,6 +171,7 @@ async def async_setup_entry(
         integration=async_get_loaded_integration(hass, entry.domain),
         coordinator=coordinator,
         firmware_coordinator=AirfiFirmwareCoordinator(hass, entry, async_get_clientsession(hass)),
+        entry_data=entry.data,
     )
 
     # https://developers.home-assistant.io/docs/integration_fetching_data#coordinated-single-api-poll-for-data-for-all-entities
@@ -232,11 +233,11 @@ async def async_reload_entry(
     entry: AirfiConfigEntry,
 ) -> None:
     """
-    Reload config entry.
+    Reload the config entry when its data has changed.
 
-    This is called when the entry data changes, such as a new address from
-    reconfiguring, a repair, or an announcement from another address. It unloads and then reloads the
-    integration with the new connection details.
+    The data changes with a new address or Modbus ID from reconfiguring, a repair, or an announcement from another
+    address. Home Assistant also calls this for changes that need no reload, such as a new title, and calls it a second
+    time when it stores the discovery key of an announced address.
 
     Args:
         hass: The Home Assistant instance.
@@ -245,4 +246,7 @@ async def async_reload_entry(
     For more information:
     https://developers.home-assistant.io/docs/config_entries_index/#reloading-entries
     """
+    if entry.data == entry.runtime_data.entry_data:
+        return
+    entry.runtime_data.entry_data = entry.data
     await hass.config_entries.async_reload(entry.entry_id)
