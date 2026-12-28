@@ -102,6 +102,7 @@
       "invalid_serial": "Syötä sarjanumero pelkkinä numeroina.",
       "wrong_device": "Tämä IP-osoite kuuluu toiselle Airfi-laitteelle. Tarkista osoite ja yritä uudelleen.",
       "serial_mismatch": "Tässä IP-osoitteessa olevalla laitteella on eri sarjanumero. Tarkista IP-osoite ja sarjanumero.",
+      "address_in_use": "{unit} on jo lisätty tällä IP-osoitteella. Tarkista IP-osoite ja sarjanumero. Jos laite on vaihdettu uuteen, poista {unit} ensin.",
       "unsupported_device": "Laitteen ohjelmisto on liian vanha tai sitä ei tueta. Päivitä laitteen ohjelmisto ja yritä sitten uudelleen."
     },
     "abort": {

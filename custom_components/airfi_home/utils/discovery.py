@@ -307,6 +307,12 @@ class AirfiDiscoveryListener(asyncio.DatagramProtocol):
 DATA_DISCOVERY_LISTENER: HassKey[AirfiDiscoveryListener] = HassKey(f"{DOMAIN}_discovery_listener")
 
 
+def announced_device(hass: HomeAssistant, serial: str) -> AirfiDiscoveredDevice | None:
+    """Return the unit with this serial number as it last announced itself to the running listener, if it has."""
+    listener = hass.data.get(DATA_DISCOVERY_LISTENER)
+    return listener.device_with_serial(serial) if listener else None
+
+
 def announced_device_at(hass: HomeAssistant, host: str) -> AirfiDiscoveredDevice | None:
     """Return the unit that last announced itself from this address to the running listener, if any."""
     listener = hass.data.get(DATA_DISCOVERY_LISTENER)
@@ -318,6 +324,7 @@ __all__ = [
     "AirfiDiscoveredDevice",
     "AirfiDiscoveryListener",
     "AirfiDiscoveryService",
+    "announced_device",
     "announced_device_at",
     "create_discovery_socket",
     "get_model_name",

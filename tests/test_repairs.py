@@ -120,7 +120,7 @@ async def test_repair_saves_the_new_address_and_reloads(
     setups_before = mock_api.get_lookup_registers.await_count
 
     with patch.object(AirfiApiClient, "async_get_lookup_registers", AsyncMock(return_value=SUPPORTED_UNIT_LOOKUP)):
-        result = await process_repair_fix_flow(client, flow["flow_id"], {CONF_HOST: "10.0.0.1"})
+        result = await process_repair_fix_flow(client, flow["flow_id"], {CONF_HOST: " 10.0.0.1 "})
     assert result["step_id"] == "unverified"
     assert result["description_placeholders"] == {"host": "10.0.0.1", "name": "Airfi Model 60 L"}
     result = await process_repair_fix_flow(client, flow["flow_id"], {})

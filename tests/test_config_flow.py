@@ -32,7 +32,13 @@ from custom_components.airfi_home.const import (
 )
 from custom_components.airfi_home.utils.discovery import AirfiDiscoveredDevice, AirfiDiscoveryService
 from custom_components.airfi_home.utils.error_mapping import map_connection_exception_to_error
-from homeassistant.config_entries import SOURCE_USER, ConfigEntryState, ConfigFlowResult
+from homeassistant.config_entries import (
+    SOURCE_RECONFIGURE,
+    SOURCE_USER,
+    ConfigEntryDisabler,
+    ConfigEntryState,
+    ConfigFlowResult,
+)
 from homeassistant.const import CONF_HOST, CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -354,6 +360,190 @@ async def test_manual_serial_of_another_unit_at_the_address_is_refused(
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["result"].unique_id == "67890"
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("mock_api")
+async def test_manual_serial_differing_from_the_found_unit_is_refused(hass: HomeAssistant) -> None:
+    """The search's own result counts too, as no listener runs before the first unit is set up."""
+    with _scan_finds(_discovered_device("192.168.1.60", 67890, 3)):
+        result = await _start_user_flow(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"device": DISCOVERY_OPTION_MANUAL})
+    form = {CONF_HOST: "192.168.1.60", CONF_SERIAL_NUMBER: "67809", CONF_MODEL_NAME: "Model 100 L"}
+
+    with patch.object(AirfiApiClient, "async_get_lookup_registers", AsyncMock(return_value=SUPPORTED_UNIT_LOOKUP)):
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], form)
+        assert result["errors"] == {"base": "serial_mismatch"}
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {**form, CONF_SERIAL_NUMBER: "67890"}
+        )
+        await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == "67890"
+
+
+@pytest.mark.integration
+async def test_manual_address_of_a_unit_already_set_up_is_refused(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    """Without an announcement, the unit an entry reaches at the address counts, so one unit is not added twice."""
+    result = await _open_manual_form(hass)
+    form = {CONF_HOST: init_integration.data[CONF_HOST], CONF_SERIAL_NUMBER: "67890", CONF_MODEL_NAME: "Model 100 L"}
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], form)
+
+    assert result["step_id"] == "manual"
+    assert result["errors"] == {"base": "address_in_use"}
+    assert result["description_placeholders"]["unit"] == "Model 60 L 12345678"
+
+
+@pytest.mark.integration
+async def test_manual_address_of_a_unit_with_another_modbus_id_is_refused_once_the_id_is_entered(
+    hass: HomeAssistant, mock_api: SimpleNamespace, init_integration: MockConfigEntry
+) -> None:
+    """The unit an entry reaches with another Modbus ID is not added twice; the manual form comes back to correct it."""
+    hass.config_entries.async_update_entry(init_integration, data={**init_integration.data, CONF_MODBUS_ID: 5})
+    await hass.async_block_till_done()
+    result = await _open_manual_form(hass)
+    form = {CONF_HOST: init_integration.data[CONF_HOST], CONF_SERIAL_NUMBER: "67890", CONF_MODEL_NAME: "Model 100 L"}
+    with patch.object(
+        AirfiApiClient, "async_get_lookup_registers", AsyncMock(side_effect=AirfiApiClientNoResponseError("silent"))
+    ):
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], form)
+    assert result["step_id"] == "modbus_id"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_MODBUS_ID: 5})
+
+    assert result["step_id"] == "manual"
+    assert result["errors"] == {"base": "address_in_use"}
+    assert result["description_placeholders"]["unit"] == "Model 60 L 12345678"
+    assert {key: _default(result["data_schema"], key) for key in form} == form
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("mock_api")
+async def test_second_dialog_for_a_unit_with_another_modbus_id_ends_as_already_set_up(hass: HomeAssistant) -> None:
+    """When another dialog has added the unit while this one waits for the Modbus ID, it is already set up."""
+    form = {CONF_HOST: "192.168.1.60", CONF_SERIAL_NUMBER: "67890", CONF_MODEL_NAME: "Model 100 L"}
+    first, second = await _open_manual_form(hass), await _open_manual_form(hass)
+    with patch.object(
+        AirfiApiClient, "async_get_lookup_registers", AsyncMock(side_effect=AirfiApiClientNoResponseError("silent"))
+    ):
+        for flow in (first, second):
+            await hass.config_entries.flow.async_configure(flow["flow_id"], form)
+    result = await hass.config_entries.flow.async_configure(first["flow_id"], {CONF_MODBUS_ID: 5})
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    result = await hass.config_entries.flow.async_configure(second["flow_id"], {CONF_MODBUS_ID: 5})
+
+    assert result["reason"] == "already_configured"
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("disabled", [pytest.param(True, id="disabled"), pytest.param(False, id="unreachable")])
+async def test_manual_address_of_an_entry_that_reaches_no_unit_is_accepted(
+    hass: HomeAssistant, mock_api: SimpleNamespace, init_integration: MockConfigEntry, disabled: bool
+) -> None:
+    """An entry left from a replaced unit says nothing about the unit now at its address."""
+    if disabled:
+        await hass.config_entries.async_set_disabled_by(init_integration.entry_id, ConfigEntryDisabler.USER)
+    else:
+        mock_api.get_data.side_effect = AirfiApiClientConnectionError("timeout")
+        await init_integration.runtime_data.coordinator.async_refresh()
+    result = await _open_manual_form(hass)
+    form = {CONF_HOST: init_integration.data[CONF_HOST], CONF_SERIAL_NUMBER: "67890", CONF_MODEL_NAME: "Model 100 L"}
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], form)
+    await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+@pytest.mark.integration
+async def test_manual_address_that_an_entry_still_has_is_accepted_for_the_unit_announcing_there(
+    hass: HomeAssistant, announce: Callable[..., None], init_integration: MockConfigEntry
+) -> None:
+    """A unit that took over the address of another one can be added, as its announcement outweighs the entry."""
+    announce(init_integration.data[CONF_HOST], 67890, 3)
+    await hass.async_block_till_done()
+    result = await _open_manual_form(hass)
+    with patch.object(AirfiApiClient, "async_get_lookup_registers", AsyncMock(return_value=SUPPORTED_UNIT_LOOKUP)):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {
+                CONF_HOST: init_integration.data[CONF_HOST],
+                CONF_SERIAL_NUMBER: "67890",
+                CONF_MODEL_NAME: "Model 100 L",
+            },
+        )
+        await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+@pytest.mark.integration
+async def test_manual_serial_already_set_up_ends_the_setup_without_a_connection(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    """A unit already set up is reported as such, also when the typed address does not work."""
+    result = await _open_manual_form(hass)
+    with patch.object(
+        AirfiApiClient, "async_get_lookup_registers", AsyncMock(side_effect=AirfiApiClientConnectionError("refused"))
+    ) as test_connection:
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {
+                CONF_HOST: "192.168.1.60",
+                CONF_SERIAL_NUMBER: init_integration.data[CONF_SERIAL_NUMBER],
+                CONF_MODEL_NAME: "Model 60 L",
+            },
+        )
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    test_connection.assert_not_awaited()
+
+
+@pytest.mark.integration
+async def test_unit_is_offered_while_a_manual_form_for_it_is_open(
+    hass: HomeAssistant, announce: Callable[..., None], init_integration: MockConfigEntry
+) -> None:
+    """A form left open after an error does not use up the unit's only offer under Discovered."""
+    result = await _open_manual_form(hass)
+    with patch.object(
+        AirfiApiClient, "async_get_lookup_registers", AsyncMock(side_effect=AirfiApiClientConnectionError("refused"))
+    ):
+        await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {CONF_HOST: "192.168.1.61", CONF_SERIAL_NUMBER: "67890", CONF_MODEL_NAME: "Model 100 L"},
+        )
+    announce("192.168.1.60", 67890, 3)
+    await hass.async_block_till_done()
+
+    offers = hass.config_entries.flow.async_progress_by_handler(DOMAIN, match_context={"unique_id": "67890"})
+    assert [offer["step_id"] for offer in offers] == ["discovery_confirm"]
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("mock_api")
+async def test_spaces_around_the_address_are_dropped(hass: HomeAssistant) -> None:
+    """An address pasted with spaces, in manual setup and when reconfiguring, is stored without them."""
+    result = await _open_manual_form(hass)
+    with patch.object(AirfiApiClient, "async_get_lookup_registers", AsyncMock(return_value=SUPPORTED_UNIT_LOOKUP)):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {CONF_HOST: " 192.168.1.60 ", CONF_SERIAL_NUMBER: "67890", CONF_MODEL_NAME: "Model 100 L"},
+        )
+        await hass.async_block_till_done()
+        entry: MockConfigEntry = result["result"]
+        assert entry.data[CONF_HOST] == "192.168.1.60"
+
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": SOURCE_RECONFIGURE, "entry_id": entry.entry_id}
+        )
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], _reconfigure_input(" 192.168.1.61 "))
+        await hass.config_entries.flow.async_configure(result["flow_id"], {})
+        await hass.async_block_till_done()
+
+    assert entry.data[CONF_HOST] == "192.168.1.61"
 
 
 @pytest.mark.integration
@@ -696,7 +886,12 @@ async def test_discovery_confirm_shows_error_on_failure(hass) -> None:
 
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "cannot_connect"}
-    assert result["description_placeholders"] == {"host": "192.168.1.50", "serial": "12345", "model": "Model 60 L"}
+    assert result["description_placeholders"] == {
+        "host": "192.168.1.50",
+        "serial": "12345",
+        "model": "Model 60 L",
+        "unit": "",
+    }
 
 
 @pytest.mark.unit
