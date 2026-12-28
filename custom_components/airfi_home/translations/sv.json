@@ -189,6 +189,7 @@
       "fix_flow": {
         "error": {
           "alarm_active": "Stoppet återställdes inte, eftersom brandrisklarmet eller frostvakten nu håller fläktarna stoppade. Stäng det här fönstret och kontrollera larmet på enheten innan du startar ventilationen.",
+          "alarm_after_release": "Stoppet återställdes, men brandrisklarmet eller frostvakten håller nu fläktarna stoppade. Stäng det här fönstret och kontrollera larmet på enheten. Fläktarna startar på den hastighet du valde när larmet inte längre stoppar dem.",
           "start_failed": "Ventilationen kunde inte startas, eftersom enheten inte svarade eller inte godtog kommandot. Kontrollera att den är påslagen och ansluten till ditt nätverk och försök sedan igen.",
           "stop_held": "Nödstoppet slogs på igen, så något håller det fortfarande på, troligen en apparat eller ett system som är anslutet till enhetens nödstoppskrets. Ta reda på vad det är. Fläktarna startar på den hastighet du valde när inget längre håller stoppet på. Om de inte startar, försök igen här eller stäng av enheten och slå på den igen. Kontakta din installatör vid behov."
         },

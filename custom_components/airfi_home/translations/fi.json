@@ -189,6 +189,7 @@
       "fix_flow": {
         "error": {
           "alarm_active": "Pysäytystä ei vapautettu, koska palovaarahälytys tai jäätymissuoja pitää nyt puhaltimet pysäytettyinä. Sulje tämä ikkuna ja tarkista hälytys laitteesta ennen kuin käynnistät ilmanvaihdon.",
+          "alarm_after_release": "Pysäytys vapautettiin, mutta palovaarahälytys tai jäätymissuoja pitää nyt puhaltimet pysäytettyinä. Sulje tämä ikkuna ja tarkista hälytys laitteesta. Puhaltimet käynnistyvät valitsemallasi nopeudella, kun hälytys ei enää pysäytä niitä.",
           "start_failed": "Ilmanvaihtoa ei voitu käynnistää, koska laite ei vastannut tai ei hyväksynyt komentoa. Tarkista, että laite on päällä ja yhdistetty verkkoosi, ja yritä sitten uudelleen.",
           "stop_held": "Hätäpysäytys meni uudelleen päälle, joten jokin pitää sitä edelleen päällä, todennäköisesti laitteen hätäpysäytyspiiriin kytketty laite tai järjestelmä. Selvitä, mikä se on. Puhaltimet käynnistyvät valitsemallasi nopeudella, kun mikään ei enää pidä pysäytystä päällä. Jos ne eivät käynnisty, yritä tässä uudelleen tai sammuta laite ja käynnistä se uudelleen. Ota tarvittaessa yhteyttä asentajaan."
         },

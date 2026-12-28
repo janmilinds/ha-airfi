@@ -189,6 +189,7 @@
       "fix_flow": {
         "error": {
           "alarm_active": "The stop was not released, because the fire risk alarm or the freeze protection now keeps the fans stopped. Close this window, and check the alarm on the device before you start the ventilation.",
+          "alarm_after_release": "The stop was released, but the fire risk alarm or the freeze protection now keeps the fans stopped. Close this window, and check the alarm on the device. The fans start at the speed you chose once the alarm no longer stops them.",
           "start_failed": "The ventilation could not be started, because the device did not respond or did not accept the command. Check that it is powered on and connected to your network, then try again.",
           "stop_held": "The emergency stop came on again, so something still holds it, most likely a device or system wired to the unit's emergency stop circuit. Find out what it is. The fans start at the speed you chose once it no longer holds the stop. If they do not, try again here, or switch the unit off and on again. Contact your installer if needed."
         },

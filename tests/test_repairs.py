@@ -507,7 +507,7 @@ async def test_emergency_stop_repair_names_an_alarm_that_comes_on_during_the_rel
     result = await process_repair_fix_flow(client, flow["flow_id"], {CONF_SPEED: 3})
 
     assert result["type"] == FlowResultType.FORM
-    assert result["errors"] == {"base": "alarm_active"}
+    assert result["errors"] == {"base": "alarm_after_release"}
 
 
 @pytest.mark.integration

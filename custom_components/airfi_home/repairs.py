@@ -188,20 +188,20 @@ class EmergencyStopRepairFlow(VentilationStoppedRepairFlow):
             return "start_failed"
         coordinator = self._entry.runtime_data.coordinator
         await coordinator.async_refresh()
-        if (error := self._poll_error(coordinator)) is not None:
+        if (error := self._poll_error(coordinator, alarm_error="alarm_active")) is not None:
             return error
         if (error := await super()._async_start(speed)) is not None:
             return error
-        if (error := self._poll_error(coordinator)) is not None:
+        if (error := self._poll_error(coordinator, alarm_error="alarm_after_release")) is not None:
             return error
         return "stop_held" if coordinator.data.emergency_stop else None
 
     @staticmethod
-    def _poll_error(coordinator: AirfiDataUpdateCoordinator) -> str | None:
-        """Return the error to show when the last poll failed or shows an alarm behind the stop, or None."""
+    def _poll_error(coordinator: AirfiDataUpdateCoordinator, *, alarm_error: str) -> str | None:
+        """Return the error to show when the last poll failed, or alarm_error when it shows an alarm, or None."""
         if not coordinator.last_update_success:
             return "start_failed"
-        return "alarm_active" if coordinator.stop_cause in ALARM_CAUSES else None
+        return alarm_error if coordinator.stop_cause in ALARM_CAUSES else None
 
     async def _async_write(self, coordinator: AirfiDataUpdateCoordinator, speed: int) -> None:
         """Release the stop first, and leave the unit the time to turn it on again."""
