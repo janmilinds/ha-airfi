@@ -173,6 +173,7 @@ rename it there. Renaming the unit in the list changes only the list.
 | **Supply air temperature setting**                       | `number`           | Target temperature of the supply air (°C)                                                                |
 | **Supply air away temperature setting**                  | `number`           | Target temperature of the supply air in away mode (°C, register map 2.3 or newer)                        |
 | **Supply air minimum temperature setting**               | `number`           | How far the heat recovery bypass may cool the supply air (°C, register map 2.1 or newer)                 |
+| **Bypass extract air threshold**                         | `number`           | Extract air temperature above which the heat recovery bypass may open (°C, register map 2.1 or newer)    |
 | **Boost timer**                                          | `select`           | Starts a boost of 30–120 minutes; 0 stops it (register map 2.9 or newer)                                 |
 | **Boost ends**                                           | `sensor`           | When the running boost ends (register map 2.9 or newer)                                                  |
 | **Boost increase**                                       | `number`           | How much a boost raises the fan speeds (disabled by default, register map 2.9 or newer)                  |

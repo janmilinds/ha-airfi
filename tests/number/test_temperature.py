@@ -159,11 +159,12 @@ def _setting(key: str) -> AirfiNumberEntityDescription:
     [
         pytest.param("supply_air_away_temperature_setting", 5.0, 26.0, id="away-temperature"),
         pytest.param("supply_air_minimum_temperature_setting", 10.0, 25.0, id="minimum-temperature"),
+        pytest.param("bypass_extract_air_threshold", 15.0, 30.0, id="bypass-extract-air-threshold"),
     ],
 )
 @pytest.mark.parametrize("model_name", ["60 L", "250 L Water"])
 def test_setting_range_is_the_same_on_every_model(key: str, lowest: float, highest: float, model_name: str) -> None:
-    """The away mode temperature and the supply air minimum accept the same range with or without a water coil."""
+    """These settings accept the same range with or without a water coil."""
     coordinator = _build_coordinator([0] * 52, model_name=model_name)
     entity = AirfiRegisterNumber(coordinator, _setting(key))
 
@@ -203,4 +204,20 @@ async def test_minimum_reads_and_writes_register_50() -> None:
     await entity.async_set_native_value(16.0)
 
     assert _writes(coordinator) == [(50, 16)]
+    coordinator.async_request_refresh.assert_awaited_once()
+
+
+@pytest.mark.unit
+async def test_bypass_extract_air_threshold_reads_and_writes_register_47() -> None:
+    """The bypass extract air threshold is whole °C in register 47, not scaled."""
+    holding_registers = [0] * 52
+    holding_registers[46] = 22
+    coordinator = _build_coordinator(holding_registers)
+    entity = AirfiRegisterNumber(coordinator, _setting("bypass_extract_air_threshold"))
+
+    assert entity.native_value == 22
+
+    await entity.async_set_native_value(24.0)
+
+    assert _writes(coordinator) == [(47, 24)]
     coordinator.async_request_refresh.assert_awaited_once()

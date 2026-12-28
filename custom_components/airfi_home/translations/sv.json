@@ -324,6 +324,9 @@
       "boost_increase": {
         "name": "Forceringstillägg"
       },
+      "bypass_extract_air_threshold": {
+        "name": "Bypassens tröskel för frånluft"
+      },
       "carbon_dioxide_boost_limit": {
         "name": "Gräns för koldioxidforcering"
       },

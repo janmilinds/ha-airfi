@@ -137,6 +137,9 @@
       "boost_increase": {
         "default": "mdi:fan-plus"
       },
+      "bypass_extract_air_threshold": {
+        "default": "mdi:home-thermometer"
+      },
       "carbon_dioxide_boost_limit": {
         "default": "mdi:molecule-co2"
       },
@@ -225,7 +228,10 @@
     },
     "switch": {
       "boosted_cooling": {
-        "default": "mdi:snowflake-thermometer"
+        "default": "mdi:snowflake-off",
+        "state": {
+          "on": "mdi:snowflake"
+        }
       },
       "carbon_dioxide_boost": {
         "default": "mdi:molecule-co2"
