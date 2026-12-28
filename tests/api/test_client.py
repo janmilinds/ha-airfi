@@ -128,6 +128,16 @@ async def test_poll_before_the_profile_is_set_is_refused(unit: SimpleNamespace) 
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize("address", [2, 3])
+async def test_poll_without_a_version_fails(unit: SimpleNamespace, address: int) -> None:
+    """A unit whose version registers read 0, as while it starts, has nothing to tell yet."""
+    unit.input_registers = [*INPUTS[: address - 1], 0, *INPUTS[address:]]
+
+    with pytest.raises(AirfiApiClientModbusError, match="no firmware and register map version"):
+        await _poll(_client())
+
+
+@pytest.mark.unit
 async def test_lookup_registers_are_the_first_three_input_registers(unit: SimpleNamespace) -> None:
     """The setup check reads input registers 1 to 3 and closes the connection."""
     assert await _client().async_get_lookup_registers() == INPUTS[:3]

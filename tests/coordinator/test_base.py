@@ -1,6 +1,7 @@
 """Test the airfi coordinator."""
 
 import asyncio
+from collections.abc import Callable, Coroutine
 import contextlib
 from datetime import timedelta
 from itertools import pairwise
@@ -57,6 +58,7 @@ async def test_async_setup_uses_serial_number_and_caches_profile(hass, config_en
         coordinator=coordinator,
         firmware_coordinator=MagicMock(),
         integration=mock_integration,
+        entry_data=config_entry.data,
     )
 
     with (
@@ -85,6 +87,7 @@ def _build_coordinator(hass, config_entry, mock_integration) -> tuple[AirfiDataU
         coordinator=coordinator,
         firmware_coordinator=MagicMock(),
         integration=mock_integration,
+        entry_data=config_entry.data,
     )
     coordinator.data = AirfiDeviceData(
         firmware_version="3.1.0",
@@ -535,6 +538,47 @@ async def test_modbus_error_does_not_start_the_outage_timer(
     assert coordinator._connection_lost_at is None  # noqa: SLF001
 
 
+@pytest.mark.integration
+async def test_modbus_error_ends_an_outage(
+    hass: HomeAssistant,
+    mock_api: SimpleNamespace,
+    init_integration: MockConfigEntry,
+    issue_registry: ir.IssueRegistry,
+    advance: Callable[..., Coroutine[None, None, None]],
+) -> None:
+    """A unit that responds with an error between two lost connections was not unreachable all that time."""
+    mock_api.get_data.side_effect = AirfiApiClientConnectionError("timeout")
+    await advance(UPDATE_INTERVAL.total_seconds())
+    mock_api.get_data.side_effect = AirfiApiClientModbusError("illegal")
+    await advance(RECOVERY_ISSUE_SECONDS)
+    mock_api.get_data.side_effect = AirfiApiClientConnectionError("timeout")
+    await advance(UPDATE_INTERVAL.total_seconds())
+
+    assert issue_registry.async_get_issue(DOMAIN, f"{ISSUE_DEVICE_UNREACHABLE}_{init_integration.entry_id}") is None
+
+
+@pytest.mark.integration
+async def test_unit_that_reports_no_version_while_running_is_not_called_unsupported(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    mock_api: SimpleNamespace,
+    init_integration: MockConfigEntry,
+    issue_registry: ir.IssueRegistry,
+    poll_unit: Callable[[], Coroutine[None, None, None]],
+) -> None:
+    """Version registers that hold nothing fail the poll, as they fail the setup, and say nothing of the software."""
+    mock_api.get_data.side_effect = AirfiApiClientModbusError("no version")
+    mock_api.get_lookup_registers.return_value = [0, 0, 0]
+
+    await poll_unit()
+
+    assert init_integration.runtime_data.coordinator.last_update_success is False
+    assert issue_registry.async_get_issue(DOMAIN, f"{ISSUE_UNSUPPORTED_FIRMWARE}_{init_integration.entry_id}") is None
+    device = device_registry.async_get_device_by_identifier((DOMAIN, "12345678"), init_integration.entry_id)
+    assert device is not None
+    assert device.sw_version == "3.1.0"
+
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -556,6 +600,7 @@ def _make_coordinator(
         coordinator=coordinator,
         firmware_coordinator=MagicMock(),
         integration=mock_integration,
+        entry_data=config_entry.data,
     )
     return coordinator, client
 

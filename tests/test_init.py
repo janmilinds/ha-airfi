@@ -1,13 +1,14 @@
 """Tests for the Airfi integration __init__.py."""
 
-from types import SimpleNamespace
+from types import MappingProxyType, SimpleNamespace
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
-from custom_components.airfi_home import async_reload_entry, async_setup_entry, async_unload_entry
+from custom_components.airfi_home import async_setup_entry, async_unload_entry
 
 # Force coverage of re-export shim
 import custom_components.airfi_home.config_flow  # noqa: F401
@@ -24,6 +25,7 @@ from homeassistant.const import CONF_HOST, CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers.discovery_flow import DiscoveryKey
 from homeassistant.setup import async_setup_component
 
 
@@ -106,13 +108,34 @@ async def test_async_unload_entry_raises_when_a_platform_fails(hass, entry) -> N
         await async_unload_entry(hass, entry)
 
 
-@pytest.mark.unit
-async def test_async_reload_entry_calls_reload(hass, entry) -> None:
-    """Test that async_reload_entry delegates to config_entries.async_reload."""
-    with patch.object(hass.config_entries, "async_reload", new=AsyncMock()) as reload_mock:
-        await async_reload_entry(hass, entry)
+@pytest.mark.integration
+async def test_changed_address_reloads_the_entry_once(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    """Home Assistant stores the discovery key of an announced address as a second change while the reload runs."""
+    with patch.object(hass.config_entries, "async_reload", wraps=hass.config_entries.async_reload) as reload_mock:
+        hass.config_entries.async_update_entry(
+            init_integration, data={**init_integration.data, CONF_HOST: "192.168.1.77"}
+        )
+        hass.config_entries.async_update_entry(
+            init_integration,
+            discovery_keys=MappingProxyType({DOMAIN: (DiscoveryKey(domain=DOMAIN, key="12345678", version=1),)}),
+        )
+        await hass.async_block_till_done()
 
-    reload_mock.assert_awaited_once_with(entry.entry_id)
+    reload_mock.assert_awaited_once_with(init_integration.entry_id)
+    assert init_integration.state is ConfigEntryState.LOADED
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("change", [{"title": "Something else"}, {"pref_disable_new_entities": True}])
+async def test_change_that_is_not_in_the_data_does_not_reload_the_entry(
+    hass: HomeAssistant, init_integration: MockConfigEntry, change: dict[str, Any]
+) -> None:
+    """A reload would make every entity unavailable and start the timers of the repair issues again."""
+    with patch.object(hass.config_entries, "async_reload", new=AsyncMock()) as reload_mock:
+        hass.config_entries.async_update_entry(init_integration, **change)
+        await hass.async_block_till_done()
+
+    reload_mock.assert_not_awaited()
 
 
 @pytest.mark.unit
