@@ -1002,6 +1002,23 @@ describe("the middle column", () => {
     expect(text(card, ".reading")).toBe("1 h 30 min");
   });
 
+  it("says no end time for a boost that is over or just turned off, while the sensor still has the old one", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"], now: Date.parse("2026-12-28T12:00:00Z") });
+    const boostEnd = id("sensor.boost_end");
+    const withEnd = (state: string) =>
+      running(3, {
+        "select.boost_timer": boost("30"),
+        "sensor.boost_end": { state, attributes: { friendly_name: "Boost ends" } },
+      });
+    const over = await mount(withEnd("2026-12-28T11:59:30Z"), { readouts: [{ entity: boostEnd }] });
+    expect(button(over, "Boost ends: unknown").textContent?.trim()).toBe("–");
+
+    const card = await mount(withEnd("2026-12-28T12:20:00Z"), { readouts: [{ entity: boostEnd }] });
+    expect(text(card, ".reading")).toBe("20 min");
+    await press(card, "Boost for 30 minutes");
+    expect(button(card, "Boost ends: unknown").textContent?.trim()).toBe("–");
+  });
+
   it("cuts a long state short rather than drawing it over the keys", async () => {
     const hass = running(3, { "sensor.long": "Monday, 28 December 2026 at 13:36:00" });
     const card = await mount(hass, { readouts: [{ entity: "sensor.long" }] });
@@ -1010,6 +1027,55 @@ describe("the middle column", () => {
       const box = (selector: string) => (card.shadowRoot.querySelector(selector) as Element).getBoundingClientRect();
       expect(box(".reading").left, `${width} px`).toBeGreaterThanOrEqual(box(".column.start .vseg").right);
       expect(box(".reading").right, `${width} px`).toBeLessThanOrEqual(box(".column.end .vseg").left);
+    }
+  });
+
+  it("asks for the rows its readings and key names need, so that the lowest keys stay on the card", async () => {
+    document.documentElement.style.fontSize = "14px";
+    const ids = Array.from({ length: 9 }, (_, index) => `sensor.reading_${index}`);
+    const hass = {
+      ...running(3, {
+        "select.boost_timer": boost("90"),
+        "switch.sauna_function": { state: "off", attributes: { friendly_name: "Bastu" } },
+        ...Object.fromEntries(ids.map((entity) => [entity, "21.5"])),
+      }),
+      // Swedish has the longest key names together with Polish.
+      language: "sv",
+    };
+    const labelled = { labels: true } as const;
+    const minimal = { labels: true, style: "minimal" } as const;
+    for (const [count, rows, minRows, config] of [
+      [0, 6, 5, {}],
+      [2, 6, 5, {}],
+      [3, 6, 6, {}],
+      [4, 6, 6, {}],
+      [5, 7, 7, {}],
+      [7, 8, 8, {}],
+      [9, 9, 9, {}],
+      [0, 6, 6, labelled],
+      [2, 6, 6, labelled],
+      [4, 7, 7, labelled],
+      [6, 8, 8, labelled],
+      [0, 6, 6, minimal],
+      [4, 7, 7, minimal],
+    ] as const) {
+      const shown = `${count} readings, ${JSON.stringify(config)}`;
+      const readouts = ids.slice(0, count).map((entity) => ({ entity }));
+      const card = await mount(hass, {
+        name: "Airfi Model 60 R",
+        bottom: id("switch.sauna_function"),
+        readouts,
+        ...config,
+      });
+      expect(card.getGridOptions(), shown).toMatchObject({ rows, min_rows: minRows });
+      // A phone's width, where the name and the status wrap, with Home Assistant's line height.
+      const section = document.createElement("div");
+      section.style.cssText = `width: 340px; height: ${minRows * 64 - 8}px; font: 14px/1.6 sans-serif`;
+      document.body.append(section);
+      section.append(card);
+      (card.shadowRoot.querySelector("ha-card") as HTMLElement).style.display = "block";
+      const bottoms = [...card.shadowRoot.querySelectorAll(".key")].map((key) => key.getBoundingClientRect().bottom);
+      expect(Math.max(...bottoms), shown).toBeLessThanOrEqual(section.getBoundingClientRect().bottom);
     }
   });
 
@@ -1022,7 +1088,7 @@ describe("the middle column", () => {
     expect(opened).toHaveBeenCalledWith({ entityId: "sensor.humidity" });
   });
 
-  it("ignores the name that settings from before 2.4.0 can give a reading", async () => {
+  it("ignores the name that older settings can give a reading", async () => {
     const hass = running(3, { "sensor.humidity": { state: "41", attributes: { friendly_name: "Humidity" } } });
     const named = { entity: "sensor.humidity", name: "RH" };
     const card = await mount(hass, { readouts: [named] });

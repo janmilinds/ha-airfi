@@ -42,7 +42,7 @@ export const DEFAULT_ENTITY_NAME: EntityNameConfig = { type: "entity" };
 /**
  * The readings in the settings, dropping any without an entity; YAML may list a bare entity ID.
  *
- * Only the entity is taken: settings from before 2.4.0 can still give a reading a name.
+ * Only the entity is taken: settings saved while a reading could have a name still give one.
  */
 export function readoutConfigs(value: unknown): ReadoutConfig[] {
   const items: unknown[] = Array.isArray(value) ? value : value === undefined ? [] : [value];

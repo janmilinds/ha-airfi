@@ -167,9 +167,17 @@ class AirfiPanelCard extends LitElement {
     return 6;
   }
 
-  /** With the middle column the card takes the section's full width; without it, half is enough. */
+  /**
+   * With the middle column the card takes the section's full width; without it, half is enough.
+   *
+   * Every two readings beyond the first two need a row more, or the keys below them would leave the card where the name
+   * and the status take two lines each. Names under the keys need one more, as they wrap as well.
+   */
   getGridOptions() {
-    return { columns: 12, min_columns: this._hasMiddle ? 12 : 6, rows: 6, min_rows: 5 };
+    const forReadings = Math.ceil(Math.max(0, this._readoutConfigs.length - 2) / 2);
+    const forLabels = this._config?.labels ? 1 : 0;
+    const minRows = 5 + forReadings + forLabels;
+    return { columns: 12, min_columns: this._hasMiddle ? 12 : 6, rows: Math.max(6, minRows), min_rows: minRows };
   }
 
   /**
@@ -371,13 +379,15 @@ class AirfiPanelCard extends LitElement {
    * The entity's state as shown beside its icon, and as spoken.
    *
    * The end of a boost shows as the time left, as in the status line, and a missing state as a dash that is spoken in
-   * words: a date and the words are too long there.
+   * words: a date and the words are too long there. The end time of a boost that is over, or just turned off on the
+   * card, counts as missing.
    */
   private _shortState(hass: HomeAssistant, entityId: string, stateObj: HassEntity): { shown: string; spoken: string } {
     const state = hass.formatEntityState(stateObj);
     if (entityId === roleId(this._ids, "boostEnd") && stateObj.state !== "unavailable") {
       const left = this._boostLeft;
-      return left > 0 ? { shown: duration(left), spoken: duration(left) } : { shown: "–", spoken: state };
+      if (left > 0) return { shown: duration(left), spoken: duration(left) };
+      return { shown: "–", spoken: hass.formatEntityState({ ...stateObj, state: "unknown" }) };
     }
     return { shown: NO_STATE.has(stateObj.state) ? "–" : state, spoken: state };
   }
