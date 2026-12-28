@@ -14,13 +14,19 @@
 
 <!-- ha-marketplace:exclude-end -->
 
-A user-friendly Home Assistant integration for Airfi ventilation units: local control, with native Home Assistant
-entities that are ready for Apple Home and voice assistants.
+A user-friendly Home Assistant integration for Airfi ventilation units (air handling units with heat
+recovery), with local control over Modbus TCP. It supports Airfi Models 53 mini, 60, 100, 130, 150, 250 and 350, the C5,
+ENT and Arctic models, and ReFit 10, with firmware 2.3.0 or newer (not firmware 3.2.0).
+
+<!-- ha-marketplace:exclude-start -->
+
+[Install it](#installation) from the Marketplace in Home Assistant 2026.11 or newer.
+
+<!-- ha-marketplace:exclude-end -->
 
 > [!CAUTION]
-> **Updating from 1.x?** Version 2.0.0 moves the integration to a domain of its own, and the Marketplace cannot
-> update it in place. Before you update, follow [Moving from version 1.x](#moving-from-version-1x): delete your
-> units, uninstall Airfi and download it again, then add the units back with the same names.
+> **Updating from 1.x?** Follow [Moving from version 1.x](#moving-from-version-1x) before you update: delete your units,
+> uninstall Airfi and download it again, then add the units back with the same names.
 
 ## Why Airfi for Home Assistant
 

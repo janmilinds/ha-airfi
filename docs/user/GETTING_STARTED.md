@@ -361,4 +361,3 @@ No other cleanup is needed: the integration does not create any files outside of
 ## Support
 
 - [GitHub Issues](https://github.com/janmilinds/ha-airfi/issues) — bug reports and feature requests
-- [GitHub Discussions](https://github.com/janmilinds/ha-airfi/discussions) — questions and help
