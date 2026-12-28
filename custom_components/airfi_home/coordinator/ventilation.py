@@ -49,6 +49,10 @@ class StopCause(StrEnum):
     FAN_PROBLEM = "fan_problem"
 
 
+ALARM_CAUSES = frozenset({StopCause.FIRE_RISK_ALARM, StopCause.FREEZING_RISK})
+"""Causes that protect the building or the unit, whose stop Home Assistant does not release."""
+
+
 def fault_issue_key(cause: StopCause, *, water_coil: bool) -> str:
     """Return the translation key of the issue that names the cause, with its own text for freezing without a coil."""
     if cause is StopCause.FREEZING_RISK and not water_coil:
@@ -191,7 +195,7 @@ class VentilationMonitor:
 
     def restore_alarm(self, cause: str) -> None:
         """Take over an alarm a stop was named after before a restart: the unit may still hold it until it is reset."""
-        if cause in (StopCause.FIRE_RISK_ALARM, StopCause.FREEZING_RISK):
+        if cause in ALARM_CAUSES:
             self._alarms.add(StopCause(cause))
 
     def _clear_unexplained(self) -> None:

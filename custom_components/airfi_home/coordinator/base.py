@@ -126,6 +126,11 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         """Return the issue ID for the stopped-ventilation repairs for this entry."""
         return f"{ISSUE_VENTILATION_STOPPED}_{self.config_entry.entry_id}"
 
+    @property
+    def stop_cause(self) -> StopCause | None:
+        """Return why the fans stand although the speed is not 0, as of the last poll, or None while they do not."""
+        return self._ventilation.unexplained_stop
+
     async def async_initial_setup(self) -> None:
         """
         Perform the initial one-time device handshake.
@@ -319,15 +324,18 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         learn_more_url: str | None = None,
         extra_data: dict[str, str] | None = None,
     ) -> None:
-        """Raise the issue once the stop has lasted for the delay, and resolve it while there is no stop."""
+        """Raise the issue once the stop has lasted for the delay, and resolve it while there is no stop.
+
+        An issue that names another cause closes at once, also before the delay of the new cause is over.
+        """
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, issue_id)
+        if issue is not None and issue.active and issue.translation_key != translation_key:
+            # Updating an issue keeps its dismissal, which would hide a new cause the user has not seen.
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
         if since is None:
             # Not only an issue this coordinator raised: the one from before a reload is open too.
             ir.async_delete_issue(self.hass, DOMAIN, issue_id)
         elif now - since >= delay:
-            issue = ir.async_get(self.hass).async_get_issue(DOMAIN, issue_id)
-            if issue is not None and issue.active and issue.translation_key != translation_key:
-                # Updating an issue keeps its dismissal, which would hide a new cause the user has not seen.
-                ir.async_delete_issue(self.hass, DOMAIN, issue_id)
             ir.async_create_issue(
                 self.hass,
                 DOMAIN,

@@ -198,6 +198,38 @@ async def test_emergency_stop_raises_an_issue_on_the_second_poll_that_names_the_
     assert _issue(issue_registry, init_integration) is None
 
 
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("flag", "stop_stays"),
+    [pytest.param(FREEZING_RISK, True, id="freeze protection"), pytest.param(FAN_FAULT, False, id="fan fault")],
+)
+async def test_emergency_stop_issue_closes_as_soon_as_another_cause_takes_over(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    issue_registry: ir.IssueRegistry,
+    mock_api: SimpleNamespace,
+    emergency_stop: EmergencyStop,
+    init_integration: MockConfigEntry,
+    flag: int,
+    stop_stays: bool,
+) -> None:
+    """A cause with a longer delay must not leave the old issue, and its release, open until its own is due."""
+    emergency_stop(on=True)
+    await _poll(hass, freezer)
+    await _poll(hass, freezer)
+    assert _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT) is not None
+
+    emergency_stop(on=stop_stays)
+    mock_api.get_data.return_value["input_registers"][flag - 1] = 1
+    await _poll(hass, freezer)
+    assert _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT) is None
+
+    await _poll(hass, freezer, UNEXPLAINED_STOP_ISSUE_SECONDS)
+    issue = _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT)
+    assert issue is not None
+    assert not issue.is_fixable
+
+
 @pytest.mark.unit
 def test_one_poll_never_raises_the_emergency_stop_issue() -> None:
     """The delay is over by the second poll and not before it."""

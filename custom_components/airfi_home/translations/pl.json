@@ -188,6 +188,7 @@
       "title": "Zatrzymanie awaryjne zatrzymało wentylację urządzenia {name}",
       "fix_flow": {
         "error": {
+          "alarm_active": "Zatrzymanie nie zostało zwolnione, ponieważ alarm zagrożenia pożarem lub funkcja przeciwzamrożeniowa nie pozwala teraz wentylatorom pracować. Zamknij to okno i sprawdź alarm na urządzeniu, zanim uruchomisz wentylację.",
           "start_failed": "Nie udało się uruchomić wentylacji, ponieważ urządzenie nie odpowiedziało lub nie przyjęło polecenia. Sprawdź, czy jest włączone i podłączone do sieci, a następnie spróbuj ponownie.",
           "stop_held": "Zatrzymanie awaryjne włączyło się ponownie, więc coś nadal je podtrzymuje, najpewniej urządzenie lub system podłączony do obwodu zatrzymania awaryjnego. Ustal, co to jest. Wentylatory ruszą z wybraną prędkością, gdy nic nie będzie już podtrzymywać zatrzymania. Jeśli nie ruszą, spróbuj ponownie tutaj albo wyłącz urządzenie i włącz je ponownie. W razie potrzeby skontaktuj się z instalatorem."
         },
