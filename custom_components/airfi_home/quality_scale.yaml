@@ -129,7 +129,7 @@ rules:
     comment: README.md "Supported models" and docs/user/CONFIGURATION.md "Supported Devices".
   docs-supported-functions:
     status: done
-    comment: README.md "Created entities" and docs/user/CONFIGURATION.md "Entities" and "Control panel card".
+    comment: README.md "Features" and docs/user/CONFIGURATION.md "Entities" and "Control panel card".
   docs-troubleshooting:
     status: done
     comment: README.md "Troubleshooting" and docs/user/GETTING_STARTED.md "Troubleshooting".

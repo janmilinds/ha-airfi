@@ -35,8 +35,8 @@ The notes are read in Home Assistant's update dialog, and the full changelog is 
 
 1. Anything a user must do **before or while updating** comes first, as numbered steps, with nothing above it but one
    sentence of context. A release that moves the integration to a new domain, or otherwise needs units deleted and added
-   again, repeats the steps from the README's "Moving from version 1.x" section word for word, including what carries
-   over and what must be set again.
+   again, repeats the steps from the "Moving from version 1.x" section of `docs/user/GETTING_STARTED.md` word for word,
+   including what carries over and what must be set again.
 2. Other changes that break something a user relies on: say what stops working and what to do instead. Only in a
    major release; in a minor one, such a change goes under what is new or the fixes.
 3. What is new, grouped by what the user notices, not by code area.
