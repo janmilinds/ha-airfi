@@ -3,9 +3,8 @@
 import { vi } from "vitest";
 
 import { CARD_TYPE, DOMAIN, type AirfiPanelCardConfig } from "../src/config";
+import { CARD_ENTITY_KEYS } from "../src/entities";
 import type { EntityNameConfig, HassEntity, HassEntityRegistryEntry, HomeAssistant } from "../src/hass";
-import { NOTICE_ENTITY_KEYS } from "../src/notices";
-import ROLES from "../src/roles.json";
 
 export const DEVICE = "device-1";
 export const OTHER_DEVICE = "device-2";
@@ -18,9 +17,7 @@ export function id(key: string, device = DEVICE): string {
 }
 
 /** Every entity the card drives, reads or shows a notice for, on the device. */
-export const CARD_KEYS = [
-  ...new Set([...Object.values(ROLES).map((entity) => entity.join(".")), ...NOTICE_ENTITY_KEYS]),
-];
+export const CARD_KEYS = [...CARD_ENTITY_KEYS];
 
 function registry(device: string, keys: string[]): Record<string, HassEntityRegistryEntry> {
   return Object.fromEntries(

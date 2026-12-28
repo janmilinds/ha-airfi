@@ -1,6 +1,6 @@
 /** The card's visual editor: Home Assistant's form, limited to the chosen device's entities. */
 
-import { LitElement, html, nothing, type TemplateResult } from "lit";
+import { LitElement, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 
 import {
   CARD_TYPE,
@@ -13,6 +13,7 @@ import {
   readoutConfigs,
   type AirfiPanelCardConfig,
 } from "./config";
+import { deviceEntries, entityDomain, entityKey } from "./entities";
 import type { HomeAssistant } from "./hass";
 import { strings } from "./strings";
 
@@ -22,17 +23,11 @@ const NAME_SELECTOR = { entity_name: { default_name: DEFAULT_ENTITY_NAME } };
 
 type Strings = ReturnType<typeof strings>;
 
-function entityDomain(entityId: string): string {
-  return entityId.split(".")[0];
-}
-
 /** This integration's entities on the device, in the given domains. */
 function deviceEntities(hass: HomeAssistant, device: string, domains: string[]): string[] {
-  return Object.values(hass.entities).flatMap((entry) =>
-    entry?.device_id === device && entry.platform === DOMAIN && domains.includes(entityDomain(entry.entity_id))
-      ? [entry.entity_id]
-      : []
-  );
+  return deviceEntries(hass, device)
+    .map((entry) => entry.entity_id)
+    .filter((entityId) => domains.includes(entityDomain(entityId)));
 }
 
 /** An entity picker for this integration's entities in the domains, on the device once one is chosen. */
@@ -92,14 +87,10 @@ function counterpart(hass: HomeAssistant, entityId: string, device: string): str
   const entry = hass.entities[entityId];
   if (entry?.platform !== DOMAIN) return undefined;
   if (entry.device_id === device) return entityId;
-  const domain = entityDomain(entityId);
   const deviceClass = (id: string) => hass.states[id]?.attributes.device_class;
-  return Object.values(hass.entities).find(
+  return deviceEntries(hass, device).find(
     (other) =>
-      other?.device_id === device &&
-      other.platform === DOMAIN &&
-      other.translation_key === entry.translation_key &&
-      entityDomain(other.entity_id) === domain &&
+      entityKey(other) === entityKey(entry) &&
       (entry.translation_key !== undefined || deviceClass(other.entity_id) === deviceClass(entityId))
   )?.entity_id;
 }
@@ -151,9 +142,20 @@ export class AirfiPanelCardEditor extends LitElement {
 
   hass?: HomeAssistant;
   private _config?: AirfiPanelCardConfig;
+  private _schema: ReturnType<typeof editorSchema> = [];
 
   setConfig(config: AirfiPanelCardConfig): void {
     this._config = config;
+  }
+
+  /** Rebuild the form only for a change it shows: `hass` is replaced on every state change in Home Assistant. */
+  protected willUpdate(changed: PropertyValues<{ hass: HomeAssistant; _config: AirfiPanelCardConfig }>): void {
+    if (!this.hass || !this._config) return;
+    const { entities, language } = this.hass;
+    const old = changed.get("hass");
+    if (changed.has("_config") || !old || old.entities !== entities || old.language !== language) {
+      this._schema = editorSchema(this.hass, this._config.device, strings(language));
+    }
   }
 
   protected render(): TemplateResult | typeof nothing {
@@ -167,7 +169,7 @@ export class AirfiPanelCardEditor extends LitElement {
     return html`<ha-form
       .hass=${this.hass}
       .data=${{ ...this._config, style, ...(readouts === undefined ? {} : { readouts: readoutConfigs(readouts) }) }}
-      .schema=${editorSchema(this.hass, this._config.device, t)}
+      .schema=${this._schema}
       .computeLabel=${(schema: { name: string }) => {
         const label = (t.editor as Record<string, unknown>)[schema.name];
         return typeof label === "string" ? label : schema.name;

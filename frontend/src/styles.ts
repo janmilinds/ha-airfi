@@ -12,6 +12,22 @@ export const cardStyles = css`
   ha-state-icon {
     --mdc-icon-size: 26px;
   }
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  button:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
 
   .card {
     color: var(--primary-text-color);
@@ -44,6 +60,7 @@ export const cardStyles = css`
     grid-template-columns: var(--side) var(--side);
   }
   .cell {
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -56,13 +73,7 @@ export const cardStyles = css`
   }
   .key {
     font: inherit;
-    border: 0;
-    cursor: pointer;
-    color: inherit;
-    display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
     gap: 4px;
     width: 100%;
     max-width: var(--key-max-width);
@@ -86,18 +97,10 @@ export const cardStyles = css`
     font-size: 0.74rem;
   }
   .key:disabled {
-    cursor: not-allowed;
     opacity: 0.35;
-  }
-  .key:focus-visible,
-  .reading:focus-visible,
-  .vseg button:focus-visible {
-    outline: 2px solid var(--primary-color);
-    outline-offset: 2px;
   }
   .notice:focus-visible,
   .menu-key:focus-visible {
-    outline: 2px solid var(--primary-color);
     outline-offset: -2px;
   }
   .center {
@@ -159,14 +162,7 @@ export const cardStyles = css`
     font-size: var(--ha-font-size-l, 16px);
     font-weight: 500;
     font-variant-numeric: tabular-nums;
-    border: 0;
     border-radius: 8px;
-    cursor: pointer;
-    color: inherit;
-    background: transparent;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     gap: 6px;
     min-height: 30px;
     box-sizing: border-box;
@@ -187,10 +183,10 @@ export const cardStyles = css`
     line-height: 0;
   }
   .turned {
-    display: inline-flex;
     transform: rotate(90deg);
   }
   .column {
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -206,10 +202,6 @@ export const cardStyles = css`
     text-align: center;
   }
 
-  .cell,
-  .column {
-    box-sizing: border-box;
-  }
   .panel .start {
     padding-inline-start: var(--gutter);
   }
@@ -326,15 +318,9 @@ export const cardStyles = css`
     z-index: 2;
     width: 40px;
     height: 40px;
-    border: 0;
     border-radius: 50%;
     padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
     color: var(--secondary-text-color);
-    background: transparent;
     -webkit-tap-highlight-color: transparent;
   }
   .menu-key ha-icon {
@@ -413,11 +399,6 @@ export const cardStyles = css`
     font-weight: 500;
     line-height: 20px;
     text-align: start;
-    border: 0;
-    cursor: pointer;
-    color: var(--primary-text-color);
-    display: flex;
-    align-items: center;
     gap: 10px;
     width: 100%;
     padding: 10px 8px 10px 12px;
@@ -493,14 +474,7 @@ export const cardStyles = css`
     font-weight: 500;
     min-height: 28px;
     flex: 1;
-    border: 0;
     border-radius: 10px;
-    background: transparent;
-    color: var(--primary-text-color);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     font-variant-numeric: tabular-nums;
   }
   .vseg button small {
@@ -517,9 +491,6 @@ export const cardStyles = css`
   .vseg button.selected {
     background: var(--c-primary);
     color: var(--text-primary-color, #fff);
-  }
-  .vseg button:disabled {
-    cursor: not-allowed;
   }
 
   .icon,
