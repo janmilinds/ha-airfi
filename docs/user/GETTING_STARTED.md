@@ -113,7 +113,7 @@ Select **Add**, give the unit a name if you want one, and select **Submit**.
 1. Go to **Settings** > **Devices & services**.
 2. Select **Add integration**.
 3. Search for **Airfi**.
-4. The integration searches your network for Airfi units.
+4. The integration searches your network for Airfi units. This usually takes about 5 seconds, and up to about 15 seconds on some networks.
 
 If an Airfi unit is found, you will see a list of discovered devices showing the serial number and model. Select your device and select **Submit**.
 
@@ -361,4 +361,3 @@ No other cleanup is needed: the integration does not create any files outside of
 ## Support
 
 - [GitHub Issues](https://github.com/janmilinds/ha-airfi/issues) — bug reports and feature requests
-- [GitHub Discussions](https://github.com/janmilinds/ha-airfi/discussions) — questions and help

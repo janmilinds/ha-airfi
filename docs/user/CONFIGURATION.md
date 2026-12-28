@@ -31,7 +31,7 @@ You can find the Modbus ID in the Airfi app under **Info**, or on the unit in th
 
 ### Reconfigure
 
-To change the device IP address or Modbus ID after setup:
+To change the device IP address or Modbus ID after setup (the serial number and model cannot be changed):
 
 1. Go to **Settings** > **Devices & services**
 2. Find **Airfi**
@@ -744,7 +744,7 @@ Ensure:
 
 - Home Assistant and the ventilation unit are on the same network (or routable)
 - Port 502 is not blocked by firewalls
-- UDP multicast is allowed if using automatic discovery
+- UDP multicast is allowed if using automatic discovery; between different VLANs or subnets, it needs multicast routing. Manual setup works without multicast
 - Optional: HTTPS to `cloud.airfi.fi`, port 16000, for the [firmware update check](#firmware-updates)
 - For DHCP discovery, Home Assistant needs direct access to the network: Home Assistant OS, or a container with host networking
 
