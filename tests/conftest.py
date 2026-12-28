@@ -1,15 +1,17 @@
 """Shared fixtures for Airfi tests."""
 
 from collections.abc import Callable, Coroutine, Generator
+from datetime import timedelta
 import logging
 import socket
 import struct
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from freezegun.api import FrozenDateTimeFactory
 from pymodbus.exceptions import ModbusIOException
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.airfi_home.api import AirfiApiClient, AirfiFirmwareRelease
 from custom_components.airfi_home.api.client import DEFAULT_MODBUS_ID
@@ -25,6 +27,7 @@ from custom_components.airfi_home.const import (
     DISCOVERY_DEVICE_PORT,
     DISCOVERY_MULTICAST_PORT,
     DOMAIN,
+    UPDATE_INTERVAL,
 )
 from custom_components.airfi_home.utils.discovery import DATA_DISCOVERY_LISTENER
 from homeassistant.config_entries import ConfigEntryState
@@ -218,6 +221,42 @@ def poll_unit(hass: HomeAssistant, config_entry: MockConfigEntry) -> Callable[[]
         await hass.async_block_till_done()
 
     return _poll
+
+
+@pytest.fixture
+def advance(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> Callable[..., Coroutine[None, None, None]]:
+    """
+    Let time pass, which runs the poll that is due by then.
+
+    Returns:
+        A coroutine function taking the seconds, by default until the next poll.
+
+    """
+
+    async def _advance(seconds: float = UPDATE_INTERVAL.total_seconds()) -> None:
+        freezer.tick(timedelta(seconds=seconds))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    return _advance
+
+
+@pytest.fixture
+def emergency_stop(mock_api: SimpleNamespace) -> Callable[..., None]:
+    """
+    Run the unit at speed 3, and turn its emergency stop on or off in every register that shows it.
+
+    Returns:
+        A function taking `on` as a keyword.
+
+    """
+
+    def _switch(*, on: bool) -> None:
+        _set_registers(mock_api, "input_registers", {17: int(on)})
+        _set_registers(mock_api, "holding_registers", {1: 0 if on else 3, 2: int(on)})
+
+    _switch(on=False)
+    return _switch
 
 
 @pytest.fixture

@@ -8,8 +8,8 @@ and error handling.
 A unit that stays unreachable for RECOVERY_ISSUE_SECONDS raises a repairs issue,
 which the first successful poll resolves. Fans stopped by speed 0 for STOPPED_ISSUE_SECONDS
 raise another, which the first poll without the stop resolves. A fan that stands for any other reason raises a third,
-which names the cause and closes once the fans turn or speed 0 stops them: for the unit's emergency stop after
-EMERGENCY_STOP_ISSUE_SECONDS, for every other cause after UNEXPLAINED_STOP_ISSUE_SECONDS.
+which names the cause and closes once the fans turn or speed 0 stops them, after the delay fault_issue_delay() gives.
+An emergency stop this integration made is remembered over a restart, so that its issue waits as long as one by speed 0.
 
 A written value takes the place of the polled one until a poll that started after the write has read the unit, because
 an earlier poll can still hold the old value.
@@ -23,7 +23,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from custom_components.airfi_home.api import AirfiApiClientConnectionError, AirfiApiClientError
-from custom_components.airfi_home.api.registers import Register
+from custom_components.airfi_home.api.registers import FORCED_CONTROL, Register
 from custom_components.airfi_home.api.version import version_string
 from custom_components.airfi_home.const import (
     CONF_SERIAL_NUMBER,
@@ -53,9 +53,12 @@ from custom_components.airfi_home.coordinator.ventilation import (
     fault_issue_key,
 )
 from custom_components.airfi_home.utils import has_water_coil, masked_serial, unit_device, unit_name
+from custom_components.airfi_home.utils.fan import FORCED_CONTROL_OFF, FORCED_CONTROL_STOP
 from homeassistant.const import CONF_HOST
+from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady, HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr, issue_registry as ir
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 if TYPE_CHECKING:
@@ -64,6 +67,13 @@ if TYPE_CHECKING:
 
 ISSUE_DATA_CAUSE = "cause"
 """Key of the stop cause in the fault issue's data, which Home Assistant keeps for a persistent issue over a restart."""
+
+FIXABLE_CAUSES = frozenset({StopCause.OWN_EMERGENCY_STOP, StopCause.EMERGENCY_STOP})
+
+
+def own_stop_store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, bool]]:
+    """Return the storage that exists while an emergency stop this integration made is on."""
+    return Store(hass, 1, f"{DOMAIN}.{entry_id}.own_emergency_stop")
 
 
 class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
@@ -98,6 +108,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         self._next_poll_moved: bool = False
         self._reload_scheduled: bool = False
         self._ventilation = VentilationMonitor()
+        self._own_stop_store = own_stop_store(hass, config_entry.entry_id)
         self._writes_completed = 0
         self._written: dict[int, tuple[int, int]] = {}
         """The raw value last written to each holding register no later poll has read, after the number of its write."""
@@ -131,6 +142,11 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         """Return why the fans stand although the speed is not 0, as of the last poll, or None while they do not."""
         return self._ventilation.unexplained_stop
 
+    @property
+    def held_by_alarm(self) -> bool:
+        """Return whether an alarm of the unit keeps the fans stopped, as of the last poll."""
+        return self._ventilation.held_by_alarm
+
     async def async_initial_setup(self) -> None:
         """
         Perform the initial one-time device handshake.
@@ -142,6 +158,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         plain, translation-less ConfigEntryNotReady, destroying the
         translation_key).
         """
+        self._ventilation.own_stop = await self._own_stop_store.async_load() is not None
         serial = self.config_entry.data.get(CONF_SERIAL_NUMBER)
         device_name = f"Airfi {'Unknown' if serial is None else masked_serial(serial)}"
         try:
@@ -227,7 +244,22 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
                 retry_after=retry_after,
             ) from exception
         else:
-            return self._with_later_writes(payload, writes_before)
+            data = self._with_later_writes(payload, writes_before)
+            if not data.emergency_stop:
+                self._async_set_own_stop(on=False)
+            return data
+
+    @callback
+    def _async_set_own_stop(self, *, on: bool) -> None:
+        """Remember whether this integration made the emergency stop that is on, also over a restart.
+
+        Neither a press nor a poll waits for the disk.
+        """
+        if on is self._ventilation.own_stop:
+            return
+        self._ventilation.own_stop = on
+        store = self._own_stop_store
+        self.config_entry.async_create_task(self.hass, store.async_save({"on": True}) if on else store.async_remove())
 
     def _with_later_writes(self, data: AirfiDeviceData, writes_before: int) -> AirfiDeviceData:
         """Forget the writes completed before the poll started, and keep the values of the later ones in its data."""
@@ -304,9 +336,9 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
                 fault_issue_delay(cause),
                 now,
                 translation_key=fault_issue_key(cause, water_coil=has_water_coil(self.config_entry)),
-                is_fixable=cause is StopCause.EMERGENCY_STOP,
+                is_fixable=cause in FIXABLE_CAUSES,
                 is_persistent=True,
-                learn_more_url=VENTILATION_FAULT_DOCS_URL,
+                learn_more_url=None if cause is StopCause.OWN_EMERGENCY_STOP else VENTILATION_FAULT_DOCS_URL,
                 extra_data={ISSUE_DATA_CAUSE: cause},
             )
         return replace(data, ventilation_running=running)
@@ -468,3 +500,17 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         self.data = self.data.with_written({register.address: raw})
         # Unlike async_set_updated_data(), this keeps the poll timer and the unit's availability as they are.
         self.async_update_listeners()
+
+    async def async_set_emergency_stop(self, *, on: bool) -> None:
+        """Turn the unit's emergency stop on or off, and remember whether it is the integration's own.
+
+        One of unknown origin stays that. One made during an alarm is the integration's own, because it keeps the fans
+        stopped after the alarm.
+
+        Raises:
+            HomeAssistantError: Translated, if the unit is unreachable or rejects the write.
+        """
+        # Decided before the write: a poll between the client's two attempts can already show the stop being made.
+        own = on and (self._ventilation.own_stop or self.stop_cause is not StopCause.EMERGENCY_STOP)
+        await self.async_write(FORCED_CONTROL, FORCED_CONTROL_STOP if on else FORCED_CONTROL_OFF)
+        self._async_set_own_stop(on=own)

@@ -23,7 +23,8 @@ paths:
   it checks the definition instead of repeating it.
 - ✅ Every write is `coordinator.async_write(definition, value)`; it encodes the value and refuses one outside
   `accepts`. `tests/api/test_registers.py` checks each address against the register `REGISTER_MAP.md` gives the name
-  listed in its `DOCUMENTED_NAMES`, and each write range against the documented one.
+  listed in its `DOCUMENTED_NAMES`, and each write range against the documented one. Write 4x02 only through
+  `coordinator.async_set_emergency_stop()`, which also remembers whose stop it is.
 - ❌ An entity keeps no written value of its own: `async_write()` puts it into `coordinator.data` for every entity, until
   a poll that started after the write reports the register. Only a value requested but not yet written, as the fan
   shows during a drag, belongs to the entity.

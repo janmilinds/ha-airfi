@@ -170,6 +170,7 @@ rename it there. Renaming the unit in the list changes only the list.
 | **Reset filter reminder**                                | `button`           | Restarts the unit's count to the next reminder (enabled when the reminder is in use)                     |
 | **Filter change interval**                               | `select`           | How many times a year the unit reminds you: off, or 1–6 times                                            |
 | **Stop ventilation**                                     | `button`           | Stops both fans for emergencies and servicing (disabled by default; depends on model and firmware)       |
+| **Emergency stop**, **Release emergency stop**           | `button`           | Stop both fans until the stop is released, and release it (disabled by default)                          |
 | **Supply air temperature setting**                       | `number`           | Target temperature of the supply air (°C)                                                                |
 | **Supply air away temperature setting**                  | `number`           | Target temperature of the supply air in away mode (°C, firmware 2.9.3 or newer)                          |
 | **Supply air minimum temperature setting**               | `number`           | How far the heat recovery bypass may cool the supply air (°C)                                            |
@@ -304,11 +305,11 @@ If the unit is unreachable for more than 10 minutes, a **repair issue** is creat
 
 ### Ventilation Stopped Repair
 
-If the speed has been set to 0 for more than 30 minutes, a **repair issue** is created. Select **Fix**, choose a speed and select **Submit** to start the fans. See [Ventilation stopped](./CONFIGURATION.md#ventilation-stopped).
+If the speed has been set to 0, or an emergency stop turned on from Home Assistant has been on, for more than 30 minutes, a **repair issue** is created. Select **Fix**, choose a speed and select **Submit** to start the fans. See [Ventilation stopped](./CONFIGURATION.md#ventilation-stopped).
 
 ### Ventilation Stopped Unexpectedly
 
-If the fans have stopped although the speed is not set to 0, a **repair issue** names the cause. For the fire risk alarm and the unit's emergency stop it comes within about 20 seconds; for the freeze protection, a fan fault, or a fan that runs below its normal speed although the unit reports no fault, after 10 minutes. The issue tells you what to check, and closes by itself once both fans run again. For the emergency stop, select **Fix** to release it once you know its cause; Home Assistant cannot restart the fans in the other cases. See [Ventilation stopped unexpectedly](./CONFIGURATION.md#ventilation-stopped-unexpectedly).
+If the fans have stopped although the speed is not set to 0, a **repair issue** names the cause. For the fire risk alarm and an emergency stop that did not come from Home Assistant it comes within about 20 seconds; for the freeze protection, a fan fault, or a fan that runs below its normal speed although the unit reports no fault, after 10 minutes. The issue tells you what to check, and closes by itself once both fans run again. For the emergency stop, select **Fix** to release it once you know its cause; Home Assistant cannot restart the fans in the other cases. See [Ventilation stopped unexpectedly](./CONFIGURATION.md#ventilation-stopped-unexpectedly).
 
 ### The unit needs a software update
 

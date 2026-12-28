@@ -146,9 +146,10 @@ rules:
   entity-disabled-by-default:
     status: done
     comment: >-
-      The diagnostic version sensors, the boost increase, the special function switches and the Stop ventilation
-      button; the filter reminder and its reset while the unit's reminder is off, and the carbon dioxide reading and
-      its boost settings while the unit reads no carbon dioxide (`entity_utils/enabling.py` enables them once it does).
+      The diagnostic version sensors, the boost increase, the special function switches and the Stop ventilation,
+      Emergency stop and Release emergency stop buttons; the filter reminder and its reset while the unit's reminder is
+      off, and the carbon dioxide reading and its boost settings while the unit reads no carbon dioxide
+      (`entity_utils/enabling.py` enables them once it does).
   entity-translations:
     status: done
   exception-translations:

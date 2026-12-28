@@ -1,12 +1,10 @@
 """Test the issues about fans that speed 0 has stopped, and about fans that stand for any other reason."""
 
-from datetime import timedelta
+from collections.abc import Callable, Coroutine
 from types import SimpleNamespace
-from typing import Protocol
 
-from freezegun.api import FrozenDateTimeFactory
 import pytest
-from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.airfi_home.api import registers
 from custom_components.airfi_home.api.client import AirfiApiClientConnectionError
@@ -33,21 +31,6 @@ FIRE_RISK_ALARM = registers.FIRE_RISK_ALARM.address
 FREEZING_RISK = registers.FREEZING_RISK_ALARM.address
 
 
-class EmergencyStop(Protocol):
-    """Turns the unit's emergency stop on or off."""
-
-    def __call__(self, *, on: bool) -> None:
-        """Turn it on or off."""
-
-
-async def _poll(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory, after: float = UPDATE_INTERVAL.total_seconds()
-) -> None:
-    freezer.tick(timedelta(seconds=after))
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done(wait_background_tasks=True)
-
-
 def _issue(
     issue_registry: ir.IssueRegistry, entry: MockConfigEntry, kind: str = ISSUE_VENTILATION_STOPPED
 ) -> ir.IssueEntry | None:
@@ -62,47 +45,33 @@ def holding_registers(mock_api: SimpleNamespace) -> list[int]:
     return registers
 
 
-@pytest.fixture
-def emergency_stop(mock_api: SimpleNamespace, holding_registers: list[int]) -> EmergencyStop:
-    """Return a function that turns the unit's emergency stop on or off in every register that shows it."""
-
-    def switch(*, on: bool) -> None:
-        mock_api.get_data.return_value["input_registers"][EMERGENCY_STOP - 1] = int(on)
-        holding_registers[FORCED_CONTROL - 1] = int(on)
-        holding_registers[SPEED - 1] = 0 if on else 3
-
-    return switch
-
-
 @pytest.mark.integration
 async def test_long_stop_raises_an_issue_until_it_is_released(
-    hass: HomeAssistant,
-    freezer: FrozenDateTimeFactory,
+    advance: Callable[..., Coroutine[None, None, None]],
     issue_registry: ir.IssueRegistry,
     holding_registers: list[int],
     init_integration: MockConfigEntry,
 ) -> None:
     """Speed 0 raises the issue after the time, and the first poll without the stop closes it."""
     holding_registers[SPEED - 1] = 0
-    await _poll(hass, freezer)
-    await _poll(hass, freezer, STOPPED_ISSUE_SECONDS - 1)
+    await advance()
+    await advance(STOPPED_ISSUE_SECONDS - 1)
     assert _issue(issue_registry, init_integration) is None
 
-    await _poll(hass, freezer)
+    await advance()
     issue = _issue(issue_registry, init_integration)
     assert issue is not None
     assert issue.is_fixable
     assert issue.translation_placeholders == {"name": init_integration.data[CONF_NAME]}
 
     holding_registers[SPEED - 1] = 3
-    await _poll(hass, freezer)
+    await advance()
     assert _issue(issue_registry, init_integration) is None
 
 
 @pytest.mark.integration
 async def test_outage_does_not_interrupt_the_stop(
-    hass: HomeAssistant,
-    freezer: FrozenDateTimeFactory,
+    advance: Callable[..., Coroutine[None, None, None]],
     issue_registry: ir.IssueRegistry,
     mock_api: SimpleNamespace,
     holding_registers: list[int],
@@ -110,28 +79,27 @@ async def test_outage_does_not_interrupt_the_stop(
 ) -> None:
     """The stop is timed from when it was first seen, over the polls that fail in between."""
     holding_registers[SPEED - 1] = 0
-    await _poll(hass, freezer)
+    await advance()
     mock_api.get_data.side_effect = AirfiApiClientConnectionError("lost")
-    await _poll(hass, freezer, STOPPED_ISSUE_SECONDS)
+    await advance(STOPPED_ISSUE_SECONDS)
     assert _issue(issue_registry, init_integration) is None
 
     mock_api.get_data.side_effect = None
-    await _poll(hass, freezer)
+    await advance()
     assert _issue(issue_registry, init_integration) is not None
 
 
 @pytest.mark.integration
 async def test_other_stops_raise_no_issue(
-    hass: HomeAssistant,
-    freezer: FrozenDateTimeFactory,
+    advance: Callable[..., Coroutine[None, None, None]],
     issue_registry: ir.IssueRegistry,
-    emergency_stop: EmergencyStop,
+    emergency_stop: Callable[..., None],
     init_integration: MockConfigEntry,
 ) -> None:
     """During an emergency stop the speed reads 0 as well, which is not a stop by speed 0."""
     emergency_stop(on=True)
-    await _poll(hass, freezer)
-    await _poll(hass, freezer, 2 * STOPPED_ISSUE_SECONDS)
+    await advance()
+    await advance(2 * STOPPED_ISSUE_SECONDS)
 
     assert _issue(issue_registry, init_integration) is None
 
@@ -140,7 +108,7 @@ async def test_other_stops_raise_no_issue(
 @pytest.mark.parametrize(("speed", "still_open"), [(0, True), (3, False)])
 async def test_issue_from_before_a_reload_follows_the_unit(
     hass: HomeAssistant,
-    freezer: FrozenDateTimeFactory,
+    advance: Callable[..., Coroutine[None, None, None]],
     issue_registry: ir.IssueRegistry,
     holding_registers: list[int],
     init_integration: MockConfigEntry,
@@ -149,8 +117,8 @@ async def test_issue_from_before_a_reload_follows_the_unit(
 ) -> None:
     """A reload keeps an issue the user ignored while the fans stay stopped, and closes it once they run."""
     holding_registers[SPEED - 1] = 0
-    await _poll(hass, freezer)
-    await _poll(hass, freezer, STOPPED_ISSUE_SECONDS)
+    await advance()
+    await advance(STOPPED_ISSUE_SECONDS)
     ir.async_ignore_issue(hass, DOMAIN, f"{ISSUE_VENTILATION_STOPPED}_{init_integration.entry_id}", True)
 
     holding_registers[SPEED - 1] = speed
@@ -163,20 +131,19 @@ async def test_issue_from_before_a_reload_follows_the_unit(
 
 @pytest.mark.integration
 async def test_emergency_stop_raises_an_issue_on_the_second_poll_that_names_the_cause(
-    hass: HomeAssistant,
-    freezer: FrozenDateTimeFactory,
+    advance: Callable[..., Coroutine[None, None, None]],
     issue_registry: ir.IssueRegistry,
     mock_api: SimpleNamespace,
-    emergency_stop: EmergencyStop,
+    emergency_stop: Callable[..., None],
     init_integration: MockConfigEntry,
 ) -> None:
     """One poll could be an odd reading. The issue offers a release only while no alarm explains the stop."""
     inputs = mock_api.get_data.return_value["input_registers"]
     emergency_stop(on=True)
-    await _poll(hass, freezer)
+    await advance()
     assert _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT) is None
 
-    await _poll(hass, freezer)
+    await advance()
     issue = _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT)
     assert issue is not None
     assert issue.is_fixable
@@ -186,7 +153,7 @@ async def test_emergency_stop_raises_an_issue_on_the_second_poll_that_names_the_
     assert issue.translation_placeholders == {"name": init_integration.data[CONF_NAME]}
 
     inputs[FIRE_RISK_ALARM - 1] = 1
-    await _poll(hass, freezer)
+    await advance()
     issue = _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT)
     assert issue is not None
     assert not issue.is_fixable
@@ -194,7 +161,7 @@ async def test_emergency_stop_raises_an_issue_on_the_second_poll_that_names_the_
 
     emergency_stop(on=False)
     inputs[FIRE_RISK_ALARM - 1] = 0
-    await _poll(hass, freezer)
+    await advance()
     assert _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT) is None
     assert _issue(issue_registry, init_integration) is None
 
@@ -205,27 +172,26 @@ async def test_emergency_stop_raises_an_issue_on_the_second_poll_that_names_the_
     [pytest.param(FREEZING_RISK, True, id="freeze protection"), pytest.param(FAN_FAULT, False, id="fan fault")],
 )
 async def test_emergency_stop_issue_closes_as_soon_as_another_cause_takes_over(
-    hass: HomeAssistant,
-    freezer: FrozenDateTimeFactory,
+    advance: Callable[..., Coroutine[None, None, None]],
     issue_registry: ir.IssueRegistry,
     mock_api: SimpleNamespace,
-    emergency_stop: EmergencyStop,
+    emergency_stop: Callable[..., None],
     init_integration: MockConfigEntry,
     flag: int,
     stop_stays: bool,
 ) -> None:
     """A cause with a longer delay must not leave the old issue, and its release, open until its own is due."""
     emergency_stop(on=True)
-    await _poll(hass, freezer)
-    await _poll(hass, freezer)
+    await advance()
+    await advance()
     assert _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT) is not None
 
     emergency_stop(on=stop_stays)
     mock_api.get_data.return_value["input_registers"][flag - 1] = 1
-    await _poll(hass, freezer)
+    await advance()
     assert _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT) is None
 
-    await _poll(hass, freezer, UNEXPLAINED_STOP_ISSUE_SECONDS)
+    await advance(UNEXPLAINED_STOP_ISSUE_SECONDS)
     issue = _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT)
     assert issue is not None
     assert not issue.is_fixable
@@ -239,8 +205,7 @@ def test_one_poll_never_raises_the_emergency_stop_issue() -> None:
 
 @pytest.mark.integration
 async def test_fan_fault_raises_an_issue_after_the_time(
-    hass: HomeAssistant,
-    freezer: FrozenDateTimeFactory,
+    advance: Callable[..., Coroutine[None, None, None]],
     issue_registry: ir.IssueRegistry,
     mock_api: SimpleNamespace,
     holding_registers: list[int],
@@ -248,11 +213,11 @@ async def test_fan_fault_raises_an_issue_after_the_time(
 ) -> None:
     """A fault that can come and go raises its issue only once it has lasted."""
     mock_api.get_data.return_value["input_registers"][FAN_FAULT - 1] = 1
-    await _poll(hass, freezer)
-    await _poll(hass, freezer, UNEXPLAINED_STOP_ISSUE_SECONDS - 1)
+    await advance()
+    await advance(UNEXPLAINED_STOP_ISSUE_SECONDS - 1)
     assert _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT) is None
 
-    await _poll(hass, freezer)
+    await advance()
     issue = _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT)
     assert issue is not None
     assert not issue.is_fixable
@@ -262,7 +227,7 @@ async def test_fan_fault_raises_an_issue_after_the_time(
 @pytest.mark.integration
 async def test_fault_issue_from_before_a_reload_closes_once_the_fans_turn(
     hass: HomeAssistant,
-    freezer: FrozenDateTimeFactory,
+    advance: Callable[..., Coroutine[None, None, None]],
     issue_registry: ir.IssueRegistry,
     mock_api: SimpleNamespace,
     holding_registers: list[int],
@@ -271,8 +236,8 @@ async def test_fault_issue_from_before_a_reload_closes_once_the_fans_turn(
     """A coordinator that starts after a reload closes the issue the one before it raised."""
     inputs = mock_api.get_data.return_value["input_registers"]
     inputs[FAN_FAULT - 1] = 1
-    await _poll(hass, freezer)
-    await _poll(hass, freezer, UNEXPLAINED_STOP_ISSUE_SECONDS)
+    await advance()
+    await advance(UNEXPLAINED_STOP_ISSUE_SECONDS)
     assert _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT) is not None
 
     inputs[FAN_FAULT - 1] = 0
@@ -285,11 +250,11 @@ async def test_fault_issue_from_before_a_reload_closes_once_the_fans_turn(
 @pytest.mark.integration
 async def test_alarm_the_unit_holds_keeps_its_name_over_a_reload(
     hass: HomeAssistant,
-    freezer: FrozenDateTimeFactory,
+    advance: Callable[..., Coroutine[None, None, None]],
     issue_registry: ir.IssueRegistry,
     mock_api: SimpleNamespace,
     holding_registers: list[int],
-    emergency_stop: EmergencyStop,
+    emergency_stop: Callable[..., None],
     init_integration: MockConfigEntry,
 ) -> None:
     """After a reload, a stop the unit holds after a fire risk alarm still names the alarm, not a stop of unknown origin."""
@@ -297,8 +262,8 @@ async def test_alarm_the_unit_holds_keeps_its_name_over_a_reload(
     holding_registers[ALARM_ACKNOWLEDGEMENT - 1] = 1
     emergency_stop(on=True)
     inputs[FIRE_RISK_ALARM - 1] = 1
-    await _poll(hass, freezer)
-    await _poll(hass, freezer, UNEXPLAINED_STOP_ISSUE_SECONDS)
+    await advance()
+    await advance(UNEXPLAINED_STOP_ISSUE_SECONDS)
     issue = _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT)
     assert issue is not None
     assert issue.is_persistent
@@ -306,36 +271,35 @@ async def test_alarm_the_unit_holds_keeps_its_name_over_a_reload(
     inputs[FIRE_RISK_ALARM - 1] = 0
     await hass.config_entries.async_reload(init_integration.entry_id)
     await hass.async_block_till_done()
-    await _poll(hass, freezer, UNEXPLAINED_STOP_ISSUE_SECONDS)
+    await advance(UNEXPLAINED_STOP_ISSUE_SECONDS)
 
     issue = _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT)
     assert issue is not None
     assert issue.translation_key == f"{ISSUE_VENTILATION_FAULT}_fire_risk_alarm"
 
     emergency_stop(on=False)
-    await _poll(hass, freezer)
+    await advance()
 
     assert _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT) is None
 
 
 @pytest.mark.integration
 async def test_dismissed_fault_issue_shows_again_for_a_new_cause(
-    hass: HomeAssistant,
-    freezer: FrozenDateTimeFactory,
+    advance: Callable[..., Coroutine[None, None, None]],
     issue_registry: ir.IssueRegistry,
     mock_api: SimpleNamespace,
-    emergency_stop: EmergencyStop,
+    emergency_stop: Callable[..., None],
     init_integration: MockConfigEntry,
 ) -> None:
     """A user who ignored one cause still sees the issue once the unit reports another."""
     inputs = mock_api.get_data.return_value["input_registers"]
     inputs[FAN_FAULT - 1] = 1
-    await _poll(hass, freezer)
-    await _poll(hass, freezer, UNEXPLAINED_STOP_ISSUE_SECONDS)
+    await advance()
+    await advance(UNEXPLAINED_STOP_ISSUE_SECONDS)
     issue_registry.async_ignore(DOMAIN, f"{ISSUE_VENTILATION_FAULT}_{init_integration.entry_id}", ignore=True)
 
     emergency_stop(on=True)
-    await _poll(hass, freezer)
+    await advance()
 
     issue = _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT)
     assert issue is not None
@@ -354,11 +318,11 @@ async def test_dismissed_fault_issue_shows_again_for_a_new_cause(
 )
 async def test_freeze_protection_issue_follows_the_model_over_a_reload(
     hass: HomeAssistant,
-    freezer: FrozenDateTimeFactory,
+    advance: Callable[..., Coroutine[None, None, None]],
     issue_registry: ir.IssueRegistry,
     mock_api: SimpleNamespace,
     holding_registers: list[int],
-    emergency_stop: EmergencyStop,
+    emergency_stop: Callable[..., None],
     init_integration: MockConfigEntry,
     translation_key: str,
 ) -> None:
@@ -367,8 +331,8 @@ async def test_freeze_protection_issue_follows_the_model_over_a_reload(
     holding_registers[ALARM_ACKNOWLEDGEMENT - 1] = 1
     emergency_stop(on=True)
     inputs[FREEZING_RISK - 1] = 1
-    await _poll(hass, freezer)
-    await _poll(hass, freezer, UNEXPLAINED_STOP_ISSUE_SECONDS)
+    await advance()
+    await advance(UNEXPLAINED_STOP_ISSUE_SECONDS)
     issue = _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT)
     assert issue is not None
     assert issue.translation_key == translation_key
@@ -376,7 +340,7 @@ async def test_freeze_protection_issue_follows_the_model_over_a_reload(
     inputs[FREEZING_RISK - 1] = 0
     await hass.config_entries.async_reload(init_integration.entry_id)
     await hass.async_block_till_done()
-    await _poll(hass, freezer, UNEXPLAINED_STOP_ISSUE_SECONDS)
+    await advance(UNEXPLAINED_STOP_ISSUE_SECONDS)
 
     issue = _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT)
     assert issue is not None

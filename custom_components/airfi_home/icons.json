@@ -117,6 +117,12 @@
       }
     },
     "button": {
+      "activate_emergency_stop": {
+        "default": "mdi:hand-back-right"
+      },
+      "release_emergency_stop": {
+        "default": "mdi:restore"
+      },
       "reset_filter_reminder": {
         "default": "mdi:air-filter"
       },

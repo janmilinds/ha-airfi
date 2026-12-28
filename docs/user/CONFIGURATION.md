@@ -75,7 +75,7 @@ While the fans are stopped by [Stop ventilation](#stop-ventilation), or by anoth
 | **Away**       | `away`    | Away mode, which runs the fans at the lowest speed |
 | **Stopped**    | `stopped` | The speed is 0, or the unit's emergency stop is on |
 
-A stop wins over away mode: when the fans are stopped in away mode, the operating mode is **Stopped**. The unit's emergency stop can come from its emergency stop circuit, the fire risk alarm or a command another system sends over Modbus. The unit then reports speed 0, so **Ventilation** is off with the crossed-out fan icon. Neither turning **Ventilation** on nor choosing a speed starts the fans while the emergency stop is on; [Ventilation stopped unexpectedly](#ventilation-stopped-unexpectedly) tells how it ends. The attribute does not show a stop by the freeze protection or a fan fault. These show on their own sensors, the error codes and **Ventilation running**, which turns off for every stop: to trigger on a stop, use **Ventilation running**.
+A stop wins over away mode: when the fans are stopped in away mode, the operating mode is **Stopped**. The unit's emergency stop can come from the [Emergency stop button](#emergency-stop), its emergency stop circuit, the fire risk alarm or a command another system sends over Modbus. The unit then reports speed 0, so **Ventilation** is off with the crossed-out fan icon. Neither turning **Ventilation** on nor choosing a speed starts the fans while the emergency stop is on; [Ventilation stopped unexpectedly](#ventilation-stopped-unexpectedly) tells how it ends. The attribute does not show a stop by the freeze protection or a fan fault. These show on their own sensors, the error codes and **Ventilation running**, which turns off for every stop: to trigger on a stop, use **Ventilation running**.
 
 Use the attribute as a condition, so that an automation leaves the fans alone while they are stopped on purpose. For example, to return to at-home mode when someone comes home, without ending a stop made for a hazard warning:
 
@@ -116,9 +116,9 @@ state_content: operating_mode
 > [!WARNING]
 > Stop the ventilation only for a short, real need, and start it again as soon as the need is over. The unit's installation and user manual says the unit must always be on and is switched off only for maintenance. While the ventilation is stopped, the moisture from showers, cooking, laundry and breathing stays indoors. It can condense on cold surfaces, and over time the structures can get damp and grow mould ([Motiva](https://www.motiva.fi/tietopankki/ilmanvaihto-taloyhtiossa/)). Carbon dioxide and emissions from building materials build up, which can cause headaches and tiredness. Where the ground has radon, its level indoors rises while the ventilation is off ([STUK](https://stuk.fi/en/radon-concentration-during-working-hours)).
 
-The ventilation should run all the time, and no other control of the integration stops it. **Stop ventilation** is for the times when it has to stop: when a public hazard warning tells you to switch off ventilation, or while you service the unit. In an apartment building, servicing the unit may be the housing company's job, but stopping it for a public hazard warning is up to you: find out in advance how to stop the ventilation and start it again, and enable this button before you need it. The button is disabled by default and is a configuration entity, so it stays off auto-generated dashboards and out of HomeKit Bridge and voice assistants. To use it, go to **Settings** > **Devices & services** > **Entities**, select **Stop ventilation**, select the settings icon (⚙) and turn on **Enable entity**.
+The ventilation should run all the time, and of the integration's controls, only this one and the [emergency stop](#emergency-stop) stop it. **Stop ventilation** is for the times when it has to stop: when a public hazard warning tells you to switch off ventilation, or while you service the unit. In an apartment building, servicing the unit may be the housing company's job, but stopping it for a public hazard warning is up to you: find out in advance how to stop the ventilation and start it again, and enable this button before you need it. The button is disabled by default and is a configuration entity, so it stays off auto-generated dashboards and out of HomeKit Bridge and voice assistants. To use it, go to **Settings** > **Devices & services** > **Entities**, select **Stop ventilation**, select the settings icon (⚙) and turn on **Enable entity**.
 
-**Which unit has the button:** models 250 and 350, except their ENT models, have it on any supported firmware. On every other model the integration creates the button from firmware 3.8.0. Firmware 3.4.0 and older refuses speed 0 on them, so Home Assistant cannot stop the ventilation. If you enabled the button before version 2.4.0 of the integration, it stays, but on such a unit pressing it shows an error and the fans keep running. The device page shows the unit's model and firmware. After a [firmware update](#firmware-updates) to 3.8.0 or newer, the button is added by itself, disabled as described above. Test it once before you rely on it.
+**Which unit has the button:** models 250 and 350, except their ENT models, have it on any supported firmware. On every other model the integration creates the button from firmware 3.8.0. Firmware 3.4.0 and older refuses speed 0 on them, so use the [emergency stop](#emergency-stop) there instead. If you enabled the button before version 2.4.0 of the integration, it stays, but on such a unit pressing it shows an error and the fans keep running. The device page shows the unit's model and firmware. After a [firmware update](#firmware-updates) to 3.8.0 or newer, the button is added by itself, disabled as described above. Test it once before you rely on it.
 
 Pressing it sets the speed to 0, which stops both fans. They stay stopped until a speed is set again, also when **Ventilation** is turned off: turning it on starts them at speed 3, and choosing a speed starts them at that speed, also on the unit's own control panel. After 30 minutes Home Assistant shows the [Ventilation stopped](#ventilation-stopped) repair, which starts them too. While the fans are stopped, the **Operating mode** of **Ventilation** is **Stopped**, **Ventilation running** is off and the control panel card shows **Stopped**. The unit reports no fault for this stop, so **Emergency stop** and **E1** stay off. A power cut ends the stop: the fans start again when the power comes back. If the ventilation still has to be off, press the button again.
 
@@ -148,7 +148,10 @@ triggers:
     entity_id: input_boolean.hazard_warning
     to: "off"
     id: all_clear
+mode: queued
 actions:
+  - wait_template: "{{ not is_state('button.airfi_model_60_l_stop_ventilation', 'unavailable') }}"
+    timeout: "00:00:20"
   - choose:
       - conditions:
           - condition: trigger
@@ -166,7 +169,101 @@ actions:
               entity_id: fan.airfi_model_60_l_ventilation
 ```
 
-Replace `input_boolean.hazard_warning` with whatever tells you about the warning: a toggle helper you turn on yourself, or an entity of an integration that reports public warnings in your area. `fan.turn_on` starts the fans at speed 3; to start them at another speed, use `fan.set_percentage` instead, at 20 % per speed step.
+The first step waits while the button is unavailable, such as after a missed update: Home Assistant skips a press of an unavailable button without an error. With `mode: queued`, a warning that ends during the wait is not missed. Replace `input_boolean.hazard_warning` with whatever tells you about the warning: a toggle helper you turn on yourself, or an entity of an integration that reports public warnings in your area. `fan.turn_on` starts the fans at speed 3; to start them at another speed, use `fan.set_percentage` instead, at 20 % per speed step.
+
+### Emergency stop
+
+| Entity                     | Type   | Category      | Description                                                           |
+| -------------------------- | ------ | ------------- | --------------------------------------------------------------------- |
+| **Emergency stop**         | button | configuration | Stops both fans until the stop is released (disabled by default)      |
+| **Release emergency stop** | button | configuration | Ends the emergency stop (disabled by default, enabled with the other) |
+
+> [!WARNING]
+> The [warning about stopping the ventilation](#stop-ventilation) applies here too: stop it only for a short, real need, and start it again as soon as it is safe.
+
+**Which stop to use:** every unit has the emergency stop, also the older ones without **Stop ventilation**. The two differ in what ends them:
+
+- **Stop ventilation** ends as soon as anyone sets a speed: another person at the control panel, a schedule or an automation. It suits servicing the unit, or a time when you are at home and in charge.
+- The **emergency stop** holds until it is released, whatever speed or away mode is set. It suits an automation that has to keep the fans stopped, such as one for a smoke detector.
+
+To use the emergency stop, go to **Settings** > **Devices & services** > **Entities**, select the button **Emergency stop** (a sensor has the same name), select the settings icon (⚙) and turn on **Enable entity**. **Release emergency stop** is then enabled as well, within about a minute, unless you have disabled it yourself. Test both buttons once before you rely on them.
+
+The **Emergency stop** button turns on the unit's own emergency stop, which stops both fans at once. The **Emergency stop** sensor and **E1** turn on, **Ventilation running** turns off, and the **Operating mode** of **Ventilation** is **Stopped**. If the stop is still on after 30 minutes, Home Assistant shows a [repair issue](#ventilation-stopped) that releases it.
+
+**Release emergency stop** starts the fans again at the speed the unit had, or at one that was set during the stop, and in away mode if that was on. The fans take up to half a minute to reach their full speed. Pressing it without a stop changes nothing. It shows an error, and the fans stay stopped, when:
+
+- the fire risk alarm or the freeze protection has stopped the fans: check the alarm on the unit first
+- something else holds the stop, such as a device wired to the unit's emergency stop circuit
+
+> [!IMPORTANT]
+> Neither the unit's control panel nor speeds set in the Airfi app end the emergency stop, and the control panel may not show it: it can look as if the unit works although the fans stand still. Make sure that everyone at home knows this and can release the stop. Without Home Assistant, restart the unit in the Airfi app's settings, or switch the unit off and on again. A power cut ends the stop as well, so check after one whether the fans still have to be stopped.
+
+Home Assistant does not ask for confirmation when the button is pressed. A button card that asks first is shown under [Stop ventilation](#stop-ventilation); use `button.airfi_model_60_l_emergency_stop` in it instead.
+
+**Example — stop the ventilation when a smoke detector goes off:**
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.hallway_smoke
+    to: "on"
+actions:
+  - wait_template: "{{ not is_state('button.airfi_model_60_l_emergency_stop', 'unavailable') }}"
+    timeout: "00:00:20"
+  - action: button.press
+    target:
+      entity_id: button.airfi_model_60_l_emergency_stop
+    continue_on_error: true
+  - wait_template: "{{ is_state('binary_sensor.airfi_model_60_l_emergency_stop', 'on') }}"
+    timeout: "00:00:20"
+  - action: notify.notify
+    data:
+      message: >-
+        {{ 'Smoke detected. The ventilation has stopped.' if wait.completed
+           else 'Smoke detected, but the ventilation could not be stopped.' }}
+```
+
+The first step waits for the button, as in the example under [Stop ventilation](#stop-ventilation). The message goes by the unit's own **Emergency stop** sensor, so it is right also when the unit did not receive the command. Replace `binary_sensor.hallway_smoke` with your smoke detector, and `notify.notify` with the notify action of your phone.
+
+The example does not start the ventilation when the detector goes quiet, because that alone does not show that the air is safe to spread. Release the stop yourself after you have checked the home. Smoke from burnt food stops the ventilation too, and it then stays stopped until someone releases it.
+
+> [!CAUTION]
+> This automation does not replace a smoke alarm, or a fire alarm or smoke detector wired to the unit's emergency stop circuit. It works only while Home Assistant, your network, the detector and the unit all work.
+
+**Example — stop the ventilation during a hazard warning, also on units without Stop ventilation:**
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: input_boolean.hazard_warning
+    to: "on"
+    id: warning
+  - trigger: state
+    entity_id: input_boolean.hazard_warning
+    to: "off"
+    id: all_clear
+mode: queued
+actions:
+  - wait_template: "{{ not is_state('button.airfi_model_60_l_emergency_stop', 'unavailable') }}"
+    timeout: "00:00:20"
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: warning
+        sequence:
+          - action: button.press
+            target:
+              entity_id: button.airfi_model_60_l_emergency_stop
+      - conditions:
+          - condition: trigger
+            id: all_clear
+        sequence:
+          - action: button.press
+            target:
+              entity_id: button.airfi_model_60_l_release_emergency_stop
+```
+
+The first step waits for the buttons, and `mode: queued` keeps a warning that ends during the wait, as in the example under [Stop ventilation](#stop-ventilation). The release is automatic, because the end of the warning means that it is safe to ventilate again.
 
 ### Temperature and bypass settings
 
@@ -390,7 +487,9 @@ Ventilation should run all the time. If the speed has been set to 0 for more tha
 
 The issue closes by itself when the fans are started in another way, such as by turning **Ventilation** on or choosing a speed for it. If you keep the ventilation stopped on purpose, for example because of a public hazard warning, you can ignore the issue; it is shown again the next time the fans are left stopped. A power cut ends the stop, so check after one that the fans are still off.
 
-[Ventilation stopped unexpectedly](#ventilation-stopped-unexpectedly) covers every other stop: the unit's emergency stop, an alarm or a fault.
+The same applies to an emergency stop you turned on with the [Emergency stop button](#emergency-stop): after 30 minutes Home Assistant shows a repair issue that says so, also when Home Assistant has restarted in between. Submitting a speed releases the emergency stop and starts the fans. Turning **Ventilation** on or choosing a speed for it does not end an emergency stop.
+
+[Ventilation stopped unexpectedly](#ventilation-stopped-unexpectedly) covers every other stop: an emergency stop that did not come from Home Assistant, an alarm or a fault.
 
 #### Ventilation stopped unexpectedly
 
@@ -420,6 +519,7 @@ A fan the unit sets to 0 % on purpose is not a fault: the 10 minutes count only 
 | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Speed 0                                                                      | **Ventilation running**, and the [Ventilation stopped](#ventilation-stopped) repair after 30 minutes        |
 | Emergency stop circuit, an emergency stop over Modbus or the fire risk alarm | **Emergency stop**, **E1**, for the alarm also **Fire risk alarm**, and this repair within about 20 seconds |
+| The **Emergency stop** button                                                | **Emergency stop**, **E1**, and the [Ventilation stopped](#ventilation-stopped) repair after 30 minutes     |
 | Freeze protection                                                            | **Freezing risk alarm**, **E5**, and this repair after 10 minutes                                           |
 | Fan fault the unit detects                                                   | **Fan fault**, **E3**, **E4**, and this repair after 10 minutes                                             |
 | A fan runs below its normal speed, the unit reports nothing                  | **Ventilation running**, and this repair after 10 minutes; firmware 3.8.0 or newer                          |
@@ -830,7 +930,7 @@ The newest firmware version is read separately, once a day: see [Firmware update
 - **Not every unit setting** — The integration controls the speed, away mode, the three supply air temperature settings, the heat recovery bypass settings, the fireplace, sauna and boosted cooling functions, the boost, and the CO2 boost and its limit. Other settings are made on the unit's own panel or interface.
 - **Boost at high fan settings** — A boost multiplies the fan speeds of the current speed step by the boost increase. If either fan would go above 100 %, the unit does not boost at all and the fans keep their speed. Whether that happens depends on the fan settings of the unit's speed steps: with a boost increase of 50 %, any step whose fan setting is above about 66 % is affected. If a boost seems to do nothing, lower the **Boost increase** or use a lower speed.
 - **The speed after a power cut** — The unit does not keep a speed chosen in Home Assistant over a power cut: it starts at the speed its wiring was set to when the unit was installed, usually speed 3. On firmware 3.4.0 or newer, a speed set on the unit's control panel or in the Airfi app is kept, unless the speed has been changed in Home Assistant since.
-- **No stop on older units** — With firmware older than 3.8.0, **Stop ventilation** is created only on models 250 and 350, except their ENT models. See [Stop ventilation](#stop-ventilation).
+- **No stop on older units** — With firmware older than 3.8.0, **Stop ventilation** is created only on models 250 and 350, except their ENT models. The [emergency stop](#emergency-stop) works on every unit.
 - **A stopped fan on older units** — Before firmware 3.8.0 the unit does not report how fast its fans turn. **Ventilation running** then turns off only for a stop, an alarm or a fan fault the unit itself reports.
 - **Defrost may not show all of it** — During part of an automatic defrost, only **Heat recovery bypass** may show it, and only on firmware 4.0.0 or newer. See [Defrost and heat recovery bypass](#defrost-and-heat-recovery-bypass).
 - **A CO2 transmitter on AUX3 or AUX4** — A carbon dioxide transmitter wired to the unit's AUX3 or AUX4 input does not show in **Carbon dioxide**, and its boost does not follow **Carbon dioxide boost** or its limit; the unit controls it with its own settings.

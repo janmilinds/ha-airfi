@@ -3,15 +3,19 @@
 from typing import TYPE_CHECKING
 
 from custom_components.airfi_home.const import DOMAIN
+from custom_components.airfi_home.entity_utils.enabling import async_add_entities_enabled_when_ready
 from custom_components.airfi_home.entity_utils.filter_reminder import async_add_filter_reminder_entities
 from homeassistant.const import Platform
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 
+from .emergency_stop import ENTITY_DESCRIPTIONS as EMERGENCY_STOP_DESCRIPTIONS, AirfiActivateEmergencyStopButton
 from .filter import ENTITY_DESCRIPTIONS as FILTER_DESCRIPTIONS, AirfiResetFilterReminderButton
+from .release import ENTITY_DESCRIPTIONS as RELEASE_DESCRIPTIONS, AirfiReleaseEmergencyStopButton
 from .stop import ENTITY_DESCRIPTIONS as STOP_DESCRIPTIONS, AirfiStopVentilationButton, accepts_stop
 
 if TYPE_CHECKING:
+    from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
     from custom_components.airfi_home.data import AirfiConfigEntry
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -31,6 +35,23 @@ async def async_setup_entry(
         for description in STOP_DESCRIPTIONS
         if accepts_stop(coordinator) or _async_enabled_before(hass, entry, description.key)
     )
+    async_add_entities(
+        AirfiActivateEmergencyStopButton(coordinator, description) for description in EMERGENCY_STOP_DESCRIPTIONS
+    )
+
+    def _stop_enabled(_data: AirfiDeviceData) -> bool:
+        activate = _async_registered(hass, entry, EMERGENCY_STOP_DESCRIPTIONS[0].key)
+        return activate is not None and activate.disabled_by is None
+
+    # Whoever can turn the emergency stop on can release it, also when the user has turned off new entities.
+    async_add_entities_enabled_when_ready(
+        coordinator,
+        async_add_entities,
+        Platform.BUTTON,
+        AirfiReleaseEmergencyStopButton,
+        [(description, _stop_enabled) for description in RELEASE_DESCRIPTIONS],
+        also_when_new_entities_are_off=True,
+    )
     async_add_filter_reminder_entities(
         coordinator,
         async_add_entities,
@@ -41,18 +62,24 @@ async def async_setup_entry(
 
 
 @callback
+def _async_registered(hass: HomeAssistant, entry: AirfiConfigEntry, key: str) -> er.RegistryEntry | None:
+    """Return the registry entry of this unit's button, or None before it is first added."""
+    entity_registry = er.async_get(hass)
+    entity_id = entity_registry.async_get_entity_id(Platform.BUTTON, DOMAIN, f"{entry.unique_id}_{key}")
+    return entity_registry.async_get(entity_id) if entity_id else None
+
+
+@callback
 def _async_enabled_before(hass: HomeAssistant, entry: AirfiConfigEntry, key: str) -> bool:
     """Return whether the user enabled this button when releases up to 2.3.0 offered it on every unit.
 
     An enabled one stays: an automation pressing a deleted button would succeed while the fans run on. A disabled one
     is deleted, so that nobody enables it in vain, unless it is only disabled along with its device.
     """
-    entity_registry = er.async_get(hass)
-    entity_id = entity_registry.async_get_entity_id(Platform.BUTTON, DOMAIN, f"{entry.unique_id}_{key}")
-    registered = entity_registry.async_get(entity_id) if entity_id else None
+    registered = _async_registered(hass, entry, key)
     if registered is None:
         return False
     if registered.disabled_by in (er.RegistryEntryDisabler.INTEGRATION, er.RegistryEntryDisabler.USER):
-        entity_registry.async_remove(registered.entity_id)
+        er.async_get(hass).async_remove(registered.entity_id)
         return False
     return True

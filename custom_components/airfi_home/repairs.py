@@ -9,7 +9,7 @@ from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
-from .api.registers import AWAY_MODE, FAN_SPEED, FORCED_CONTROL
+from .api.registers import AWAY_MODE, FAN_SPEED
 from .config_flow_handler.schemas import get_address_schema, get_confirm_schema, get_modbus_id_schema, get_speed_schema
 from .config_flow_handler.validators import AddressIdentity, check_address_identity, connection_error
 from .const import (
@@ -20,17 +20,13 @@ from .const import (
     ISSUE_VENTILATION_FAULT,
     ISSUE_VENTILATION_STOPPED,
 )
-from .coordinator.ventilation import ALARM_CAUSES
 from .utils import unit_name
 from .utils.error_mapping import ERROR_NO_RESPONSE
-from .utils.fan import DEFAULT_SPEED, FORCED_CONTROL_OFF
+from .utils.fan import DEFAULT_SPEED, RELEASE_CHECK_DELAY_SECONDS
 
 if TYPE_CHECKING:
     from .coordinator import AirfiDataUpdateCoordinator
     from .data import AirfiConfigEntry
-
-RELEASE_CHECK_DELAY_SECONDS = 2
-"""The unit turns a released emergency stop on again within a second while its cause remains (software 4.3.3)."""
 
 
 async def async_create_fix_flow(
@@ -176,7 +172,7 @@ class VentilationStoppedRepairFlow(RepairsFlow):
 
 
 class EmergencyStopRepairFlow(VentilationStoppedRepairFlow):
-    """Repair flow that releases an emergency stop of unknown origin, and shows when something still holds it."""
+    """Repair flow that releases an emergency stop, and shows when something still holds it."""
 
     async def _async_start(self, speed: int) -> str | None:
         """Release the stop and set the speed; return an error also when no poll shows that the stop has ended.
@@ -201,10 +197,10 @@ class EmergencyStopRepairFlow(VentilationStoppedRepairFlow):
         """Return the error to show when the last poll failed, or alarm_error when it shows an alarm, or None."""
         if not coordinator.last_update_success:
             return "start_failed"
-        return alarm_error if coordinator.stop_cause in ALARM_CAUSES else None
+        return alarm_error if coordinator.held_by_alarm else None
 
     async def _async_write(self, coordinator: AirfiDataUpdateCoordinator, speed: int) -> None:
         """Release the stop first, and leave the unit the time to turn it on again."""
-        await coordinator.async_write(FORCED_CONTROL, FORCED_CONTROL_OFF)
+        await coordinator.async_set_emergency_stop(on=False)
         await super()._async_write(coordinator, speed)
         await asyncio.sleep(RELEASE_CHECK_DELAY_SECONDS)

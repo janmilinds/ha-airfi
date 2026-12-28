@@ -233,6 +233,7 @@ FORMS: dict[tuple[str, str], tuple[str, Callable[..., probatio.Schema], tuple[An
 # A flow that shows the form of its base class under its own issue, by the class it inherits the form from.
 INHERITED_FORMS = {
     "issues.ventilation_fault_emergency_stop.fix_flow.step.init": ("VentilationStoppedRepairFlow", "init"),
+    "issues.ventilation_fault_own_emergency_stop.fix_flow.step.init": ("VentilationStoppedRepairFlow", "init"),
 }
 
 # The keys of a step that name or explain a field or a section; a section's description is optional.

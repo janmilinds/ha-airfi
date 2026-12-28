@@ -33,6 +33,7 @@ from homeassistant.loader import async_get_loaded_integration
 from .api import AirfiApiClient
 from .const import CONF_MODBUS_ID, CONF_MODEL_NAME, CONF_SERIAL_NUMBER, DEFAULT_MODBUS_PORT, DOMAIN, LOGGER
 from .coordinator import AirfiDataUpdateCoordinator, AirfiFirmwareCoordinator
+from .coordinator.base import own_stop_store
 from .data import AirfiData
 from .utils.discovery import DATA_DISCOVERY_LISTENER, AirfiDiscoveredDevice, AirfiDiscoveryListener, entry_title
 from .utils.frontend import async_register_panel_card
@@ -219,6 +220,11 @@ async def async_unload_entry(
     https://developers.home-assistant.io/docs/config_entries_index/#unloading-entries
     """
     await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: AirfiConfigEntry) -> None:
+    """Delete what is stored for a removed entry."""
+    await own_stop_store(hass, entry.entry_id).async_remove()
 
 
 async def async_reload_entry(
