@@ -169,7 +169,7 @@ rename it there. Renaming the unit in the list changes only the list.
 | **Filter change due**                                    | `binary_sensor`    | It is time to change the filters (diagnostic, enabled when the reminder is in use)                       |
 | **Reset filter reminder**                                | `button`           | Restarts the unit's count to the next reminder (enabled when the reminder is in use)                     |
 | **Filter change interval**                               | `select`           | How many times a year the unit reminds you: off, or 1–6 times                                            |
-| **Stop ventilation**                                     | `button`           | Stops both fans for emergencies and servicing (disabled by default)                                      |
+| **Stop ventilation**                                     | `button`           | Stops both fans for emergencies and servicing (disabled by default; depends on model and firmware)       |
 | **Supply air temperature setting**                       | `number`           | Target temperature of the supply air (°C)                                                                |
 | **Supply air away temperature setting**                  | `number`           | Target temperature of the supply air in away mode (°C, firmware 2.9.3 or newer)                          |
 | **Supply air minimum temperature setting**               | `number`           | How far the heat recovery bypass may cool the supply air (°C)                                            |

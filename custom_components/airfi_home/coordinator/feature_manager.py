@@ -35,6 +35,7 @@ class AirfiFeatureManager:
     # Feature flags gated by minimum Modbus map version
     _FEATURE_VERSION_MAP: dict[str, MapVersion] = {
         "boost": (2, 8, 0),
+        "stop_by_speed": (3, 0, 0),
     }
 
     def __init__(self) -> None:

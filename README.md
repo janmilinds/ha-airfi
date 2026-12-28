@@ -179,7 +179,7 @@ The integration reads the unit's values every 10 seconds. The interval cannot be
 
 ### Stop ventilation (disabled by default)
 
-- **Stop ventilation** (button, configuration) — stops both fans until a speed is set again, for public hazard warnings and servicing; it stays out of HomeKit Bridge and voice assistants. Stop the ventilation only for a short, real need and start it again soon: while it is stopped, moisture stays indoors. See [Stop ventilation](docs/user/CONFIGURATION.md#stop-ventilation)
+- **Stop ventilation** (button, configuration; firmware 3.8.0 or newer; models 250 and 350, except ENT, on any firmware) — stops both fans until a speed is set again, for public hazard warnings and servicing; it stays out of HomeKit Bridge and voice assistants. Stop the ventilation only for a short, real need and start it again soon: while it is stopped, moisture stays indoors. See [Stop ventilation](docs/user/CONFIGURATION.md#stop-ventilation)
 
 ### Sensors
 

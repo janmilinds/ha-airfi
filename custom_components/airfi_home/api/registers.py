@@ -165,7 +165,10 @@ None while the unit has no sensor. A transmitter on AUX3 or AUX4 never shows her
 """
 
 FAN_SPEED = _number(1, range(6))
-"""1 slowest to 5 fastest; 0 stops both fans."""
+"""1 slowest to 5 fastest; 0 stops both fans.
+
+Software 3.4.0 and older refuses 0, except on models 250 and 350 without ENT; 3.8.1 and newer accepts it.
+"""
 FORCED_CONTROL = _number(2, range(3))
 """0 off, 1 emergency stop, 2 away; away mode also sets it to 2."""
 SUPPLY_AIR_TEMPERATURE_SETPOINT = _holding(5, signed_tenths, encode=tenths, accepts=range(50, 261))

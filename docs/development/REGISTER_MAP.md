@@ -255,6 +255,7 @@ When the codes are on, in software 4.3.3:
 
 ## Open questions
 
+- `4x00001`: whether software 3.7.0 and 3.8.0 accept 0 on models other than 250 and 350.
 - `3x00005`: what it reads on a unit with the T2 sensor fitted.
 - `3x00018`: whether each of its causes turns it on, on a unit.
 - `3x00045`–`46`: what they read outside the C series, and which of the two the software fills with the supply airflow.
@@ -322,7 +323,7 @@ version 160.
 
 [^start-speed]: The start at the set speed: Airfi's instructions, from software 3.4.0. A speed set in the app is used even when the SPEED inputs are wired to another one: seen on a unit, software 4.3.3. `4x00001` itself is not kept, and writing a new speed to it also clears the stored start speed: software 3.4.0–4.3.3. Older software stores no speed at all: software 2.8.0–3.2.0. A unit stopped by `4x00001` = 0 started at its wired speed: seen on a unit, software 4.3.3.
 
-[^speed-zero]: Seen on a unit, software 4.3.3. Software 2.8.0–3.4.0 refuses 0 with exception 3 on every model but 250 and 350; it refuses it on their ENT models too. Software 3.8.1–4.3.3 accepts it on every model. The refusal: seen on a unit, software 3.4.0.
+[^speed-zero]: Seen on a unit, software 4.3.3. Software 2.8.0–3.4.0 refuses 0 with exception 3 on every model but 250 and 350; it refuses it on their ENT models too. Software 3.8.1–4.3.3 accepts it on every model. The refusal: seen on a unit, software 3.4.0. Not known for 3.7.0 and 3.8.0; the changelog lists only bug fixes for 3.8.1, so the integration offers the stop on every model from 3.8.0.
 
 [^whole-degrees]: Decimals are dropped. Software 4.3.3.
 

@@ -253,13 +253,6 @@
             'platform': 'airfi_home',
           }),
           dict({
-            'disabled': True,
-            'disabled_by': 'integration',
-            'entity_id': 'button.airfi_model_60_l_stop_ventilation',
-            'original_name': 'Stop ventilation',
-            'platform': 'airfi_home',
-          }),
-          dict({
             'disabled': False,
             'disabled_by': None,
             'entity_id': 'fan.airfi_model_60_l_ventilation',
@@ -428,7 +421,7 @@
             'platform': 'airfi_home',
           }),
         ]),
-        'entity_count': 43,
+        'entity_count': 42,
         'manufacturer': 'Airfi',
         'model': 'Model 60 L',
         'name': 'Airfi Model 60 L',

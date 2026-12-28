@@ -92,6 +92,24 @@ def test_feature_flags_boost_needs_register_map_2_8(map_version: int, *, expecte
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize(
+    ("map_version", "expected"),
+    [
+        pytest.param(280, False, id="2.8"),
+        pytest.param(290, False, id="2.9"),
+        pytest.param(300, True, id="3.0"),
+        pytest.param(360, True, id="3.6"),
+    ],
+)
+def test_feature_flags_stop_by_speed_needs_register_map_3_0(map_version: int, *, expected: bool) -> None:
+    """The stop is offered on every model from register map 3.0, which firmware 3.8.0 brings."""
+    manager = AirfiFeatureManager()
+    manager.initialize("Airfi AIRFI-12345", [0, 381, map_version])
+
+    assert manager.has_feature("stop_by_speed") is expected
+
+
+@pytest.mark.unit
 def test_feature_flags_unknown_feature_returns_false() -> None:
     """Test that has_feature returns False for unknown feature names."""
     manager = AirfiFeatureManager()
