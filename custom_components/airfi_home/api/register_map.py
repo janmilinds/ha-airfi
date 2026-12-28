@@ -1,4 +1,7 @@
-"""Which Modbus registers each Airfi register map version provides."""
+"""Which Modbus registers each Airfi register map version provides.
+
+What the registers mean, their ranges and how each is known: `docs/development/REGISTER_MAP.md`.
+"""
 
 type MapVersion = tuple[int, int, int]
 

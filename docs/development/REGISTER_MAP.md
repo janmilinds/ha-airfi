@@ -4,7 +4,8 @@ The Modbus registers of an Airfi unit, from register map 2.0, the oldest the int
 version that introduced a register.
 
 Supply air goes into the rooms, extract air comes out of them, exhaust air leaves the building. `3x00004` is input
-register 4 (read only), `4x00012` holding register 12 (read and write).
+register 4 (read only), `4x00012` holding register 12 (read and write). [Sources](#sources) explains the marks
+"Software X" and "Seen on a unit, software X".
 
 ## Communication
 
@@ -252,12 +253,30 @@ When the codes are on, in software 4.3.3:
   or warmer, the valve alone turns on only E5, and the fans keep running.
 - **E9:** while `3x00035` or `3x00036` is not 0, so also when no setpoint has been entered.
 
+## Open questions
+
+- `3x00005`: what it reads on a unit with the T2 sensor fitted.
+- `3x00018`: whether each of its causes turns it on, on a unit.
+- `3x00045`–`46`: what they read outside the C series, and which of the two the software fills with the supply airflow.
+- The first software with map 2.0, and whether a map 3.5 exists.
+- Byte 10 of the [announcement](#announcement).
+- Registers per read and register counts on hardware versions other than 160.
+- Whether the unit serves a web page. None was found in its software.
+
 ## Sources
 
 Airfi's [Modbus register map](https://airfi.fi/en/dokumentit/modbus-register-map/),
 [installation instructions](https://airfi.fi/en/support/brochures-and-instructions/?_post_tag=installation-instructions)
-and [software update changelog](https://airfi.fi/en/support/brochures-and-instructions/?_post_tag=software-update),
-and readings from a unit.
+and [software update changelog](https://airfi.fi/en/support/brochures-and-instructions/?_post_tag=software-update), the
+unit's software itself, and readings from units.
+
+- No mark: from Airfi's published map or manual.
+- "Software X": how software X behaves, not yet seen on a unit.
+- "Seen on a unit, software X": read from a unit running software X.
+
+A mark covers the sentences before it, back to the previous mark. A range such as "software 2.8.0–4.3.3" covers the
+versions in [what each software version provides](#what-each-software-version-provides). The units had hardware
+version 160.
 
 [^academy]: [Airfi Academy: Modbus RTU or Modbus TCP in air handling units](https://airfi.fi/en/airfi-academy/modbus-rtu-or-modbus-tcp-in-air-handling-units-key-differences-and-connection-methods/).
 
