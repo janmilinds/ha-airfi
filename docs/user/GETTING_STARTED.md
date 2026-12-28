@@ -128,7 +128,7 @@ If automatic discovery does not find your device, for example because the unit i
 
 The type plate inside the unit shows both the serial number and the exact model. Both are also in the Airfi app, and in [Airfi Cloud](https://cloud.airfi.fi) if the unit is added there.
 
-Modbus TCP port 502 is used automatically. Select **Submit** to test the connection and complete setup. If Home Assistant finds the unit but the unit does not respond, setup asks for the unit's [Modbus ID](./CONFIGURATION.md#modbus-id). Units found by Home Assistant are checked the same way.
+Modbus TCP port 502 is used automatically. Select **Submit** to test the connection and complete setup. If a new unit has replaced an old one at the same IP address, delete the old unit first. If Home Assistant finds the unit but the unit does not respond, setup asks for the unit's [Modbus ID](./CONFIGURATION.md#modbus-id). Units found by Home Assistant are checked the same way.
 
 ## What Gets Created
 

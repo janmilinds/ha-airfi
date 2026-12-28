@@ -65,7 +65,7 @@ class DeviceUnreachableRepairFlow(RepairsFlow):
 
         # Home Assistant opens the flow with {"issue_id": ...} as input, so only a host means a submitted form.
         if user_input is not None and CONF_HOST in user_input:
-            self._host = user_input[CONF_HOST]
+            self._host = user_input[CONF_HOST].strip()
             self._identity = check_address_identity(self.hass, self._host, self._entry.data[CONF_SERIAL_NUMBER])
             if self._identity is AddressIdentity.OTHER_UNIT:
                 errors["base"] = "wrong_device"

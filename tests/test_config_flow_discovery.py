@@ -57,7 +57,12 @@ async def test_unit_seen_by_dhcp_is_added_once_confirmed(hass: HomeAssistant) ->
 
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "discovery_confirm"
-    assert result["description_placeholders"] == {"host": UNIT.host, "serial": "67890", "model": "Model 100 L"}
+    assert result["description_placeholders"] == {
+        "host": UNIT.host,
+        "serial": "67890",
+        "model": "Model 100 L",
+        "unit": "",
+    }
 
     with _connection_works():
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_NAME: ""})
@@ -86,7 +91,7 @@ async def test_unit_of_a_model_not_in_the_table_is_added_as_airfi(
     with _scan_finds(unit):
         result = await _dhcp_sees(hass, unit.host)
 
-    assert result["description_placeholders"] == {"host": unit.host, "serial": "67891", "model": "Airfi"}
+    assert result["description_placeholders"] == {"host": unit.host, "serial": "67891", "model": "Airfi", "unit": ""}
 
     with _connection_works():
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_NAME: ""})
@@ -201,3 +206,48 @@ async def test_manual_setup_is_not_blocked_by_an_open_discovery(hass: HomeAssist
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+
+
+@pytest.mark.integration
+async def test_unit_that_moved_since_its_offer_is_added_at_its_new_address(
+    hass: HomeAssistant, announce: Callable[..., None], init_integration: MockConfigEntry
+) -> None:
+    """An offer left open under Discovered takes the address the unit announces when it is confirmed."""
+    announce(UNIT.host, UNIT.serial, UNIT.model_id)
+    await hass.async_block_till_done()
+    announce("192.168.1.61", UNIT.serial, UNIT.model_id)
+    await hass.async_block_till_done()
+
+    (offer,) = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    with _connection_works():
+        result = await hass.config_entries.flow.async_configure(offer["flow_id"], {})
+        await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].data[CONF_HOST] == "192.168.1.61"
+
+
+@pytest.mark.integration
+async def test_offer_at_an_address_another_unit_has_taken_stays_open_until_the_unit_is_heard_again(
+    hass: HomeAssistant, announce: Callable[..., None], init_integration: MockConfigEntry
+) -> None:
+    """Confirming the offer names the unit now at the address; the same offer then adds the unit where it is."""
+    announce(UNIT.host, UNIT.serial, UNIT.model_id)
+    await hass.async_block_till_done()
+    hass.config_entries.async_update_entry(init_integration, data={**init_integration.data, CONF_HOST: UNIT.host})
+    await hass.async_block_till_done()
+    announce(UNIT.host, int(init_integration.data[CONF_SERIAL_NUMBER]))
+    (offer,) = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+
+    with _connection_works():
+        result = await hass.config_entries.flow.async_configure(offer["flow_id"], {CONF_NAME: "Upstairs"})
+        assert result["step_id"] == "discovery_confirm"
+        assert result["errors"] == {"base": "address_in_use"}
+        assert result["description_placeholders"]["unit"] == init_integration.title
+
+        announce("192.168.1.61", UNIT.serial, UNIT.model_id)
+        result = await hass.config_entries.flow.async_configure(offer["flow_id"], {CONF_NAME: "Upstairs"})
+        await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].data[CONF_HOST] == "192.168.1.61"

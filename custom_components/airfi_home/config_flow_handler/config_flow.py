@@ -45,6 +45,7 @@ from custom_components.airfi_home.utils import normalized_serial, unit_name
 from custom_components.airfi_home.utils.discovery import (
     AirfiDiscoveredDevice,
     AirfiDiscoveryService,
+    announced_device,
     announced_device_at,
     entry_title,
     unit_title,
@@ -210,23 +211,61 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            host = user_input[CONF_HOST]
+            host = user_input[CONF_HOST].strip()
             if (serial := normalized_serial(user_input[CONF_SERIAL_NUMBER])) is None:
                 errors[CONF_SERIAL_NUMBER] = "invalid_serial"
-            elif check_address_identity(self.hass, host, serial) is AddressIdentity.OTHER_UNIT:
+            elif self._is_address_of_another_unit(host, serial):
                 errors["base"] = "serial_mismatch"
             elif result := await self._async_add_unit(
                 _NewUnit(host, serial, user_input[CONF_MODEL_NAME], user_input.get(CONF_NAME)), errors
             ):
                 return result
 
+        return self._show_manual_form(user_input, errors)
+
+    def _is_address_of_another_unit(self, host: str, serial: str) -> bool:
+        """
+        Return whether another unit than the one with this serial number has announced itself from the address.
+
+        The first unit is set up before the listener runs, so what this flow's own search found counts too.
+        """
+        identity = check_address_identity(self.hass, host, serial)
+        if identity is not AddressIdentity.UNHEARD:
+            return identity is AddressIdentity.OTHER_UNIT
+        return any(device.host == host and device.unique_key != serial for device in self.discovered_devices)
+
+    def _show_manual_form(
+        self, values: dict[str, Any] | None, errors: dict[str, str], occupant: str = ""
+    ) -> config_entries.ConfigFlowResult:
+        """Show the manual setup form; `occupant` is the title of the entry that already has the entered address."""
         return self.async_show_form(
             step_id="manual",
-            data_schema=get_user_schema(user_input),
+            data_schema=get_user_schema(values),
             errors=errors,
             description_placeholders={
                 "documentation_url": "https://github.com/janmilinds/ha-airfi",
+                "unit": occupant,
             },
+        )
+
+    def _entry_reaching(self, unit: _NewUnit, modbus_id: int) -> config_entries.ConfigEntry | None:
+        """
+        Return another unit's entry that reaches a unit at this address and Modbus ID, so adding this one doubles it.
+
+        None once this unit has announced itself from there: the entry's own unit has then left the address.
+        """
+        if check_address_identity(self.hass, unit.host, unit.serial) is AddressIdentity.SAME_UNIT:
+            return None
+        return next(
+            (
+                entry
+                for entry in self.hass.config_entries.async_loaded_entries(DOMAIN)
+                if entry.unique_id != unit.serial
+                and entry.data[CONF_HOST] == unit.host
+                and entry.data[CONF_MODBUS_ID] == modbus_id
+                and entry.runtime_data.coordinator.last_update_success
+            ),
+            None,
         )
 
     async def async_step_reconfigure(
@@ -251,7 +290,7 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         modbus_id: int = entry.data[CONF_MODBUS_ID]
 
         if user_input is not None:
-            host = user_input[CONF_HOST]
+            host = user_input[CONF_HOST].strip()
             modbus_id = int(user_input[SECTION_ADVANCED][CONF_MODBUS_ID])
             identity = check_address_identity(self.hass, host, entry.data[CONF_SERIAL_NUMBER])
             if identity is AddressIdentity.OTHER_UNIT:
@@ -427,21 +466,31 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
         errors: dict[str, str] = {}
         suggested_name: str | None = None
-        device = self.selected_device
+        # The offer can have been open for days, and the unit can have moved since.
+        self.selected_device = device = (
+            announced_device(self.hass, self.selected_device.unique_key) or self.selected_device
+        )
         if user_input is not None:
             unit = _NewUnit(device.host, device.unique_key, device.model_name, user_input.get(CONF_NAME))
             if result := await self._async_add_unit(unit, errors):
                 return result
             suggested_name = user_input.get(CONF_NAME, "")
 
+        return self._show_confirm_form(device, suggested_name, errors)
+
+    def _show_confirm_form(
+        self, device: AirfiDiscoveredDevice, name: str | None, errors: dict[str, str], occupant: str = ""
+    ) -> config_entries.ConfigFlowResult:
+        """Show the found unit; `occupant` is the title of the entry that already has its address."""
         return self.async_show_form(
             step_id="discovery_confirm",
-            data_schema=get_discovery_confirm_schema(self.selected_device, suggested_name=suggested_name),
+            data_schema=get_discovery_confirm_schema(device, suggested_name=name),
             errors=errors,
             description_placeholders={
-                "host": self.selected_device.host,
-                "serial": str(self.selected_device.serial),
-                "model": self.selected_device.model_name or "Airfi",
+                "host": device.host,
+                "serial": str(device.serial),
+                "model": device.model_name or "Airfi",
+                "unit": occupant,
             },
         )
 
@@ -473,6 +522,10 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             The next flow result, or None after putting the form error for any other failure into errors.
 
         """
+        # The unique ID is set only once the unit is added: an open form that holds it would drop the unit's offer
+        # under Discovered, which the listener makes once.
+        if unit.serial in self._async_current_ids(include_ignore=False):
+            return self.async_abort(reason="already_configured")
         error = await connection_error(self.hass, unit.host, DEFAULT_MODBUS_ID)
         if error is None:
             return await self._async_create_unit_entry(unit, DEFAULT_MODBUS_ID)
@@ -484,6 +537,17 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def _async_create_unit_entry(self, unit: _NewUnit, modbus_id: int) -> config_entries.ConfigFlowResult:
         """Add the unit under its model and serial number; the device takes the user's name or Airfi and its model."""
+        if entry := self._entry_reaching(unit, modbus_id):
+            errors = {"base": "address_in_use"}
+            if self.selected_device is not None:
+                return self._show_confirm_form(self.selected_device, unit.name, errors, entry.title)
+            values = {
+                CONF_HOST: unit.host,
+                CONF_SERIAL_NUMBER: unit.serial,
+                CONF_MODEL_NAME: unit.model_name,
+                CONF_NAME: unit.name,
+            }
+            return self._show_manual_form(values, errors, entry.title)
         await self.async_set_unique_id(unit.serial, raise_on_progress=False)
         self._abort_if_unique_id_configured()
         data = {
