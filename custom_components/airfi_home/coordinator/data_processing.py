@@ -10,12 +10,12 @@ from custom_components.airfi_home.api.registers import (
     EMERGENCY_STOP,
     FAN_SPEED,
     FORCED_CONTROL,
+    FORCED_CONTROL_STOP,
     MAP_VERSION,
     Register,
     RegisterTable,
 )
 from custom_components.airfi_home.api.version import version_tuple
-from custom_components.airfi_home.utils.fan import FORCED_CONTROL_STOP
 from homeassistant.util import dt as dt_util
 
 
@@ -85,16 +85,3 @@ def _register(registers: list[int], address: int) -> int | None:
     if not 0 <= index < len(registers):
         return None
     return registers[index]
-
-
-def parse_device_data(raw_data: dict[str, Any]) -> AirfiDeviceData:
-    """Parse raw Modbus payload from API client into typed structure."""
-    input_registers = [int(value) for value in raw_data.get("input_registers", [])]
-    holding_registers = [int(value) for value in raw_data.get("holding_registers", [])]
-
-    return AirfiDeviceData(
-        firmware_version=str(raw_data.get("firmware_version", "0.0.0")),
-        modbus_register_version=str(raw_data.get("modbus_register_version", "0.0.0")),
-        holding_registers=holding_registers,
-        input_registers=input_registers,
-    )

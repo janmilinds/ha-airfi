@@ -8,7 +8,7 @@ and error handling.
 A unit that stays unreachable for RECOVERY_ISSUE_SECONDS raises a repairs issue,
 which the first response resolves, also an error. Fans stopped by speed 0 for STOPPED_ISSUE_SECONDS
 raise another, which the first poll without the stop resolves. A fan that stands for any other reason raises a third,
-which names the cause and closes once the fans turn or speed 0 stops them, after the delay fault_issue_delay() gives.
+which names the cause and closes once the fans turn or speed 0 stops them, after the delay STOP_ISSUES gives.
 An emergency stop this integration made is remembered over a restart, so that its issue waits as long as one by speed 0.
 
 A written value takes the place of the polled one until a poll that started after the write has read the unit, because
@@ -23,7 +23,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from custom_components.airfi_home.api import AirfiApiClientConnectionError, AirfiApiClientError
-from custom_components.airfi_home.api.registers import FORCED_CONTROL, Register
+from custom_components.airfi_home.api.registers import FORCED_CONTROL, FORCED_CONTROL_OFF, FORCED_CONTROL_STOP, Register
 from custom_components.airfi_home.api.version import version_string
 from custom_components.airfi_home.const import (
     CONF_SERIAL_NUMBER,
@@ -37,23 +37,16 @@ from custom_components.airfi_home.const import (
     RECOVERY_ISSUE_SECONDS,
     STOPPED_ISSUE_SECONDS,
     UPDATE_INTERVAL,
-    VENTILATION_FAULT_DOCS_URL,
 )
-from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData, parse_device_data
-from custom_components.airfi_home.coordinator.error_handling import log_connection_failure, log_modbus_failure
+from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
 from custom_components.airfi_home.coordinator.feature_manager import (
     AirfiDeviceError,
     AirfiFeatureManager,
     UnsupportedFirmwareError,
 )
-from custom_components.airfi_home.coordinator.ventilation import (
-    StopCause,
-    VentilationMonitor,
-    fault_issue_delay,
-    fault_issue_key,
-)
-from custom_components.airfi_home.utils import has_water_coil, masked_serial, unit_device, unit_name
-from custom_components.airfi_home.utils.fan import FORCED_CONTROL_OFF, FORCED_CONTROL_STOP
+from custom_components.airfi_home.coordinator.issues import STOP_ISSUES, UnitIssues, fault_issue_key
+from custom_components.airfi_home.coordinator.ventilation import StopCause, VentilationMonitor
+from custom_components.airfi_home.utils import has_water_coil, masked_serial, unit_device
 from homeassistant.const import CONF_HOST
 from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady, HomeAssistantError, ServiceValidationError
@@ -67,8 +60,6 @@ if TYPE_CHECKING:
 
 ISSUE_DATA_CAUSE = "cause"
 """Key of the stop cause in the fault issue's data, which Home Assistant keeps for a persistent issue over a restart."""
-
-FIXABLE_CAUSES = frozenset({StopCause.OWN_EMERGENCY_STOP, StopCause.EMERGENCY_STOP})
 
 
 def own_stop_store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, bool]]:
@@ -100,42 +91,19 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         """Initialize the coordinator."""
         super().__init__(hass, LOGGER, config_entry=config_entry, name=DOMAIN, update_interval=UPDATE_INTERVAL)
         self.feature_manager = AirfiFeatureManager()
-        self.input_registers: int = 0
-        self.holding_registers: int = 0
-        self.hw_version: str = ""
         self._connection_lost_at: float | None = None
-        self._issue_raised: bool = False
         self._next_poll_moved: bool = False
         self._reload_scheduled: bool = False
+        self._issues = UnitIssues(hass, config_entry)
         self._ventilation = VentilationMonitor()
         self._own_stop_store = own_stop_store(hass, config_entry.entry_id)
         self._writes_completed = 0
         self._written: dict[int, tuple[int, int]] = {}
         """The raw value last written to each holding register no later poll has read, after the number of its write."""
-        fault_issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self._ventilation_fault_issue_id)
+        fault_issue = self._issues.find(ISSUE_VENTILATION_FAULT)
         cause = fault_issue.data.get(ISSUE_DATA_CAUSE) if fault_issue is not None and fault_issue.data else None
         if isinstance(cause, str):
             self._ventilation.restore_alarm(cause)
-
-    @property
-    def _device_unreachable_issue_id(self) -> str:
-        """Return the issue ID for unreachable-device repairs for this entry."""
-        return f"{ISSUE_DEVICE_UNREACHABLE}_{self.config_entry.entry_id}"
-
-    @property
-    def _unsupported_firmware_issue_id(self) -> str:
-        """Return the issue ID for unsupported-firmware repairs for this entry."""
-        return f"{ISSUE_UNSUPPORTED_FIRMWARE}_{self.config_entry.entry_id}"
-
-    @property
-    def _ventilation_fault_issue_id(self) -> str:
-        """Return the issue ID for the repairs about fans that stand although the speed is not 0."""
-        return f"{ISSUE_VENTILATION_FAULT}_{self.config_entry.entry_id}"
-
-    @property
-    def _ventilation_stopped_issue_id(self) -> str:
-        """Return the issue ID for the stopped-ventilation repairs for this entry."""
-        return f"{ISSUE_VENTILATION_STOPPED}_{self.config_entry.entry_id}"
 
     @property
     def stop_cause(self) -> StopCause | None:
@@ -170,32 +138,25 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
                 translation_placeholders={"host": self.config_entry.data.get(CONF_HOST, "unknown")},
             ) from exception
         # A reload starts a coordinator with no record of an open unreachable issue, and the unit has just responded.
-        ir.async_delete_issue(self.hass, DOMAIN, self._device_unreachable_issue_id)
+        self._issues.resolve(ISSUE_DEVICE_UNREACHABLE)
         try:
             # Initialize feature manager and validate firmware
             self.feature_manager.initialize(device_name, lookup_registers)
 
-            # Cache hw_version for device info
-            self.hw_version = self.feature_manager.hw_version
-
-            # Get register counts based on firmware version
-            self.input_registers, self.holding_registers = self.feature_manager.get_register_lengths()
-
+            input_length, holding_length = self.feature_manager.get_register_lengths()
             self.config_entry.runtime_data.client.set_register_profile(
-                input_register_length=self.input_registers,
-                holding_register_length=self.holding_registers,
+                input_register_length=input_length, holding_register_length=holding_length
             )
 
             LOGGER.debug("Coordinator setup complete for %s", self.config_entry.entry_id)
         except UnsupportedFirmwareError as exception:
-            self._raise_unsupported_firmware_issue()
+            firmware_version = self.feature_manager.firmware_version
+            map_version = self.feature_manager.modbus_register_version
+            self._raise_unsupported_firmware_issue(firmware_version, map_version)
             raise ConfigEntryError(
                 translation_domain=DOMAIN,
                 translation_key="setup_firmware_error",
-                translation_placeholders={
-                    "firmware_version": self.feature_manager.firmware_version or "unknown",
-                    "map_version": self.feature_manager.modbus_register_version or "unknown",
-                },
+                translation_placeholders={"firmware_version": firmware_version, "map_version": map_version},
             ) from exception
         except AirfiDeviceError as exception:
             raise ConfigEntryNotReady(
@@ -222,7 +183,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         try:
             raw_data = await self.config_entry.runtime_data.client.async_get_data()
             self._async_on_connection_restored()
-            payload = self._follow_ventilation(parse_device_data(raw_data))
+            payload = self._follow_ventilation(AirfiDeviceData(**raw_data))
             self._check_runtime_firmware(payload.firmware_version, payload.modbus_register_version)
         except AirfiApiClientError as exception:
             if isinstance(exception, AirfiApiClientConnectionError):
@@ -230,7 +191,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
                 if self._next_poll_moved:
                     retry_after = POLL_RETRY_SECONDS
                 self._async_on_connection_lost()
-                log_connection_failure(exception, "data fetch")
+                LOGGER.debug("Connection failure during data fetch: %s", exception)
             else:
                 self._async_on_connection_restored()
                 # Modbus read failed. Try a lightweight lookup (addr 1-3) to detect
@@ -238,7 +199,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
                 # a hidden register at addr 10 that makes full reads fail, but the
                 # 3-register lookup always succeeds and still reports the fw version.
                 await self._async_check_firmware_via_lookup()
-                log_modbus_failure(exception, "data fetch")
+                LOGGER.debug("Modbus failure during data fetch: %s", exception)
             raise UpdateFailed(
                 translation_domain=DOMAIN,
                 translation_key="update_failed",
@@ -279,28 +240,13 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
             LOGGER.debug("Device connection lost, starting outage timer")
 
         outage_duration = now - self._connection_lost_at
-
-        if outage_duration >= RECOVERY_ISSUE_SECONDS and not self._issue_raised:
-            self._issue_raised = True
+        issue = self._issues.find(ISSUE_DEVICE_UNREACHABLE)
+        if outage_duration >= RECOVERY_ISSUE_SECONDS and (issue is None or not issue.active):
             LOGGER.warning(
                 "Device unreachable for %.0f minutes, raising repair issue",
                 outage_duration / 60,
             )
-            ir.async_create_issue(
-                self.hass,
-                DOMAIN,
-                self._device_unreachable_issue_id,
-                config_entry_id=self.config_entry.entry_id,
-                data={
-                    "entry_id": self.config_entry.entry_id,
-                },
-                is_fixable=True,
-                severity=ir.IssueSeverity.WARNING,
-                translation_key=ISSUE_DEVICE_UNREACHABLE,
-                translation_placeholders={
-                    "name": unit_name(self.hass, self.config_entry),
-                },
-            )
+            self._issues.raise_issue(ISSUE_DEVICE_UNREACHABLE, is_fixable=True, severity=ir.IssueSeverity.WARNING)
 
     def _async_on_connection_restored(self) -> None:
         """Handle a unit that responds, with values or an error: stop the outage timer and resolve its issue."""
@@ -311,108 +257,57 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         self._connection_lost_at = None
         self._next_poll_moved = False
 
-        if self._issue_raised:
-            self._issue_raised = False
-            ir.async_delete_issue(self.hass, DOMAIN, self._device_unreachable_issue_id)
+        self._issues.resolve(ISSUE_DEVICE_UNREACHABLE)
 
     def _follow_ventilation(self, data: AirfiDeviceData) -> AirfiDeviceData:
         """Add whether the fans run to the poll's data, and raise or resolve the issues about a stop."""
         now = asyncio.get_running_loop().time()
         running = self._ventilation.update(data, now)
-        self._follow_stop_issue(
-            self._ventilation_stopped_issue_id,
-            self._ventilation.stopped_since,
-            STOPPED_ISSUE_SECONDS,
-            now,
-            translation_key=ISSUE_VENTILATION_STOPPED,
-            is_fixable=True,
-        )
-        cause = self._ventilation.unexplained_stop
-        if cause is None:
-            ir.async_delete_issue(self.hass, DOMAIN, self._ventilation_fault_issue_id)
-        else:
-            self._follow_stop_issue(
-                self._ventilation_fault_issue_id,
-                self._ventilation.unexplained_since,
-                fault_issue_delay(cause),
-                now,
-                translation_key=fault_issue_key(cause, water_coil=has_water_coil(self.config_entry)),
-                is_fixable=cause in FIXABLE_CAUSES,
-                is_persistent=True,
-                learn_more_url=None if cause is StopCause.OWN_EMERGENCY_STOP else VENTILATION_FAULT_DOCS_URL,
-                extra_data={ISSUE_DATA_CAUSE: cause},
-            )
+        stopped_since = self._ventilation.stopped_since
+        if stopped_since is None:
+            self._issues.resolve(ISSUE_VENTILATION_STOPPED)
+        elif now - stopped_since >= STOPPED_ISSUE_SECONDS:
+            self._issues.raise_issue(ISSUE_VENTILATION_STOPPED, is_fixable=True)
+        self._follow_fault_issue(now)
         return replace(data, ventilation_running=running)
 
-    def _follow_stop_issue(
-        self,
-        issue_id: str,
-        since: float | None,
-        delay: float,
-        now: float,
-        *,
-        translation_key: str,
-        is_fixable: bool,
-        is_persistent: bool = False,
-        learn_more_url: str | None = None,
-        extra_data: dict[str, str] | None = None,
-    ) -> None:
-        """Raise the issue once the stop has lasted for the delay, and resolve it while there is no stop.
-
-        An issue that names another cause closes at once, also before the delay of the new cause is over.
-        """
-        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, issue_id)
+    def _follow_fault_issue(self, now: float) -> None:
+        """Raise the issue that names why the fans stand without speed 0, or resolve it while they do not."""
+        cause, since = self._ventilation.unexplained_stop, self._ventilation.unexplained_since
+        if cause is None or since is None:
+            self._issues.resolve(ISSUE_VENTILATION_FAULT)
+            return
+        translation_key = fault_issue_key(cause, water_coil=has_water_coil(self.config_entry))
+        issue = self._issues.find(ISSUE_VENTILATION_FAULT)
         if issue is not None and issue.active and issue.translation_key != translation_key:
-            # Updating an issue keeps its dismissal, which would hide a new cause the user has not seen.
-            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
-        if since is None:
-            # Not only an issue this coordinator raised: the one from before a reload is open too.
-            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
-        elif now - since >= delay:
-            ir.async_create_issue(
-                self.hass,
-                DOMAIN,
-                issue_id,
-                config_entry_id=self.config_entry.entry_id,
-                data={"entry_id": self.config_entry.entry_id, **(extra_data or {})},
-                is_fixable=is_fixable,
-                is_persistent=is_persistent,
-                learn_more_url=learn_more_url,
-                severity=ir.IssueSeverity.ERROR,
+            # Updating an issue keeps its dismissal, which would hide a new cause the user has not seen. The issue also
+            # closes when the new cause's delay is not over.
+            self._issues.resolve(ISSUE_VENTILATION_FAULT)
+        stop_issue = STOP_ISSUES[cause]
+        if now - since >= stop_issue.delay:
+            self._issues.raise_issue(
+                ISSUE_VENTILATION_FAULT,
                 translation_key=translation_key,
-                translation_placeholders={"name": unit_name(self.hass, self.config_entry)},
+                is_fixable=stop_issue.is_fixable,
+                is_persistent=True,
+                learn_more_url=stop_issue.learn_more_url,
+                data={ISSUE_DATA_CAUSE: cause},
             )
 
-    def _raise_unsupported_firmware_issue(
-        self, firmware_version: str | None = None, modbus_register_version: str | None = None
-    ) -> None:
-        """Create a non-fixable repairs issue for unsupported firmware.
-
-        The issue has ``is_fixable=False`` because the user must update the
-        device firmware externally — there is nothing HA can do automatically.
-
-        Args:
-            firmware_version: The firmware version to show in the issue. Falls back
-                to the feature_manager cached value when not provided (setup-time path).
-            modbus_register_version: The register map version to show in the issue, with the same fallback.
-        """
-        fw = firmware_version or self.feature_manager.firmware_version or "unknown"
-        map_version = modbus_register_version or self.feature_manager.modbus_register_version or "unknown"
-        if ir.async_get(self.hass).async_get_issue(DOMAIN, self._unsupported_firmware_issue_id) is None:
-            LOGGER.warning("Raising unsupported firmware repairs issue (firmware=%s, map=%s)", fw, map_version)
-        # Updating in place keeps a user's ignore; deleting to recreate would reset it.
-        ir.async_create_issue(
-            self.hass,
-            DOMAIN,
-            self._unsupported_firmware_issue_id,
-            config_entry_id=self.config_entry.entry_id,
+    def _raise_unsupported_firmware_issue(self, firmware_version: str, modbus_register_version: str) -> None:
+        """Raise the issue about the unit's software, which only the user can update, on the unit itself."""
+        if self._issues.find(ISSUE_UNSUPPORTED_FIRMWARE) is None:
+            LOGGER.warning(
+                "Raising unsupported firmware repairs issue (firmware=%s, map=%s)",
+                firmware_version,
+                modbus_register_version,
+            )
+        self._issues.raise_issue(
+            ISSUE_UNSUPPORTED_FIRMWARE,
             is_fixable=False,
-            severity=ir.IssueSeverity.ERROR,
-            translation_key=ISSUE_UNSUPPORTED_FIRMWARE,
-            translation_placeholders={
-                "name": unit_name(self.hass, self.config_entry),
-                "firmware_version": fw,
-                "map_version": map_version,
+            placeholders={
+                "firmware_version": firmware_version,
+                "map_version": modbus_register_version,
                 "airfi_url": "https://airfi.fi",
             },
         )
@@ -427,10 +322,10 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
             lookup = await self.config_entry.runtime_data.client.async_get_lookup_registers()
         except AirfiApiClientError:
             return
-        if len(lookup) > 2 and 0 not in lookup[1:]:
+        if 0 not in lookup[1:]:
             self._check_runtime_firmware(version_string(lookup[1]), version_string(lookup[2]))
 
-    def _check_runtime_firmware(self, firmware_version: str, modbus_register_version: str = "") -> None:
+    def _check_runtime_firmware(self, firmware_version: str, modbus_register_version: str) -> None:
         """Check firmware version from coordinator data at runtime.
 
         The version is recorded on the device first, so the device page
@@ -442,18 +337,15 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         A supported register map other than the one the entry was set up with reloads the entry once, so that polls
         read the registers the new map has and its entities are added.
         """
-        if not firmware_version:
-            return
         self._update_device_sw_version(firmware_version)
         if self.feature_manager.is_configuration_unsupported(firmware_version, modbus_register_version):
             self._raise_unsupported_firmware_issue(firmware_version, modbus_register_version)
             return
-        issue_reg = ir.async_get(self.hass)
-        if issue_reg.async_get_issue(DOMAIN, self._unsupported_firmware_issue_id) is not None:
-            ir.async_delete_issue(self.hass, DOMAIN, self._unsupported_firmware_issue_id)
+        if self._issues.find(ISSUE_UNSUPPORTED_FIRMWARE) is not None:
+            self._issues.resolve(ISSUE_UNSUPPORTED_FIRMWARE)
             LOGGER.info("Firmware %s is now supported, cleared repairs issue", firmware_version)
         set_up_with = self.feature_manager.modbus_register_version
-        if set_up_with and modbus_register_version not in ("", set_up_with) and not self._reload_scheduled:
+        if set_up_with and modbus_register_version != set_up_with and not self._reload_scheduled:
             self._reload_scheduled = True
             LOGGER.info("Register map changed from %s to %s, reloading", set_up_with, modbus_register_version)
             self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
@@ -491,7 +383,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
                 translation_placeholders={"host": self.config_entry.data[CONF_HOST]},
             ) from exception
         except AirfiApiClientError as exception:
-            log_modbus_failure(exception, f"write of {raw} to register {register}")
+            LOGGER.debug("Modbus failure during write of %d to register %s: %s", raw, register, exception)
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="write_failed",

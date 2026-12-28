@@ -10,14 +10,20 @@ from unittest.mock import call
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.airfi_home.api.registers import AWAY_MODE, FAN_SPEED, FORCED_CONTROL
+from custom_components.airfi_home.api.registers import (
+    AWAY_MODE,
+    FAN_SPEED,
+    FORCED_CONTROL,
+    FORCED_CONTROL_OFF,
+    FORCED_CONTROL_STOP,
+)
 from custom_components.airfi_home.fan.fan import (
     ATTR_OPERATING_MODE,
     OPERATING_MODE_AWAY,
     OPERATING_MODE_HOME,
     OPERATING_MODE_STOPPED,
 )
-from custom_components.airfi_home.utils.fan import DEFAULT_SPEED, FORCED_CONTROL_OFF, FORCED_CONTROL_STOP
+from custom_components.airfi_home.utils.fan import DEFAULT_SPEED
 from homeassistant.components.fan import ATTR_PERCENTAGE, DOMAIN as FAN_DOMAIN, SERVICE_SET_PERCENTAGE
 from homeassistant.const import (
     ATTR_ENTITY_ID,

@@ -46,10 +46,10 @@ custom_components/airfi_home/
 ├── coordinator/             # Data update coordinator package
 │   ├── __init__.py          # Exports AirfiDataUpdateCoordinator, AirfiFirmwareCoordinator
 │   ├── base.py              # Main coordinator class
-│   ├── data_processing.py   # Data validation and transformation
-│   ├── error_handling.py    # Logging of connection and Modbus failures
-│   ├── feature_manager.py   # Feature flags based on firmware version
+│   ├── data_processing.py   # What a poll read from the unit
+│   ├── feature_manager.py   # Which software is supported, and how many registers it has
 │   ├── firmware.py          # Daily check of the newest firmware
+│   ├── issues.py            # The repair issues about a unit
 │   └── ventilation.py       # Whether both fans turn, and why and how long they have been stopped
 ├── entity/                  # Base entity package
 │   ├── __init__.py          # Exports AirfiEntity
@@ -57,7 +57,6 @@ custom_components/airfi_home/
 ├── entity_utils/            # Entity helpers
 │   ├── __init__.py
 │   ├── enabling.py          # Enables entities registered disabled once the unit reports what they need
-│   ├── filter_reminder.py   # Adds the filter reminder's entities, enabled while the reminder is on
 │   ├── firmware_notes.py    # Airfi's description of a firmware as Markdown for the update dialog
 │   └── registers.py         # Register description mixin and value conversions
 ├── fan/                     # Fan platform
@@ -93,10 +92,9 @@ custom_components/airfi_home/
 │   └── firmware.py          # Firmware update entity (shows, does not install)
 └── utils/                   # Integration-wide utilities
     ├── __init__.py
-    ├── boost.py             # Boost durations
     ├── discovery.py         # UDP multicast scan and long-lived listener
     ├── error_mapping.py     # Modbus error code mapping
-    ├── fan.py               # Fan speeds and forced control values
+    ├── fan.py               # Fan speeds
     └── frontend.py          # Serves the card and loads it on every dashboard page
 ```
 
@@ -120,11 +118,11 @@ An entity backed by one register names its definition in its `EntityDescription`
 `AirfiRegisterDescription` mixin in `entity_utils/registers.py`, with a `value_fn` only where the entity shows
 something other than the register's value, such as one bit of it. A platform adds these entities with
 `async_add_register_entities()`, which creates one only when the unit reports its register, so adding one is a
-description entry. A description with `needs_reading_of` names the input register of a sensor or accessory the unit may
+description entry. A description with `needs_reading_of` names the register of a sensor, accessory or setting the unit may
 lack: the entity starts disabled while that register's decoded value is None, as a missing sensor's is (0 from the
 carbon dioxide sensor, below −55 °C from a temperature input), and is enabled once it has a value. Where a
 missing accessory reads the same as a fitted one, `missing_reads` names that value, which then does not enable the
-entity: a closed cooker hood damper and no hood both read 0. The fan, the boost
+entity: a closed cooker hood damper and no hood both read 0, and so does a filter change interval of none. The fan, the boost
 end sensor and the supply air setpoint's write keep their own logic and read registers through
 `AirfiDeviceData.value()`.
 
@@ -142,10 +140,10 @@ and distributes updates to all entities. It is organized as a package with separ
 **Package structure:**
 
 - `base.py` - Main coordinator class (`AirfiDataUpdateCoordinator`)
-- `data_processing.py` - Data validation, transformation, and caching utilities
-- `error_handling.py` - Logging of connection and Modbus failures
-- `feature_manager.py` - Feature flags based on firmware version and Modbus map version
+- `data_processing.py` - `AirfiDeviceData`, what a poll read from the unit, decoded by register
+- `feature_manager.py` - Which firmware and Modbus map versions are supported, and how many registers a map has
 - `firmware.py` - `AirfiFirmwareCoordinator`, the daily check of the newest firmware version
+- `issues.py` - `UnitIssues`, which raises and resolves the repair issues, and the issue each stop cause gets
 - `ventilation.py` - `VentilationMonitor`, which judges over several polls whether both fans turn
 
 **Core functionality:**
@@ -162,7 +160,7 @@ and distributes updates to all entities. It is organized as a package with separ
 - `AirfiDeviceData.ventilation_running` is the one value that no single poll holds: `VentilationMonitor` judges a fan
   by most of its readings within a window of the clock and by how long ago it first read low, and times a stop by a
   command by the clock too, rather than by polls, because another Modbus client can make a poll fail and the user can poll at any interval
-- Feature flag system gating entity availability by Modbus map version
+- Entities created by which registers the unit reports, as its Modbus map version decides
 
 **Key class:** `AirfiDataUpdateCoordinator` (exported from `coordinator/__init__.py`)
 

@@ -15,11 +15,7 @@ from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.airfi_home.api import AirfiApiClient, AirfiFirmwareRelease
 from custom_components.airfi_home.api.client import DEFAULT_MODBUS_ID
-from custom_components.airfi_home.api.registers import (
-    CARBON_DIOXIDE,
-    CARBON_DIOXIDE_BOOST_LIMIT,
-    CARBON_DIOXIDE_BOOST_LIMIT_DEFAULT,
-)
+from custom_components.airfi_home.api.registers import CARBON_DIOXIDE, CARBON_DIOXIDE_BOOST_LIMIT
 from custom_components.airfi_home.const import (
     CONF_MODBUS_ID,
     CONF_MODEL_NAME,
@@ -401,7 +397,7 @@ def map_3_4_api(mock_api: SimpleNamespace, carbon_dioxide_reading: int) -> Simpl
     )
     data = api.get_data.return_value
     data["input_registers"][CARBON_DIOXIDE.address - 1] = carbon_dioxide_reading
-    data["holding_registers"][CARBON_DIOXIDE_BOOST_LIMIT.address - 1] = CARBON_DIOXIDE_BOOST_LIMIT_DEFAULT
+    data["holding_registers"][CARBON_DIOXIDE_BOOST_LIMIT.address - 1] = 900
     return api
 
 

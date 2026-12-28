@@ -15,12 +15,7 @@ from custom_components.airfi_home.api.registers import (
     SUPPLY_FAN_ROTATION_SPEED,
     Register,
 )
-from custom_components.airfi_home.const import (
-    EMERGENCY_STOP_ISSUE_SECONDS,
-    ISSUE_VENTILATION_FAULT,
-    STOPPED_ISSUE_SECONDS,
-    UNEXPLAINED_STOP_ISSUE_SECONDS,
-)
+from custom_components.airfi_home.const import UNEXPLAINED_STOP_ISSUE_SECONDS
 from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
 
 # Flags the unit sets while it has stopped its fans, or while one of them stands.
@@ -55,25 +50,6 @@ class StopCause(StrEnum):
 
 ALARM_CAUSES = frozenset({StopCause.FIRE_RISK_ALARM, StopCause.FREEZING_RISK})
 """Causes that protect the building or the unit, whose stop Home Assistant does not release."""
-
-
-def fault_issue_key(cause: StopCause, *, water_coil: bool) -> str:
-    """Return the translation key of the issue that names the cause, with its own text for freezing without a coil."""
-    if cause is StopCause.FREEZING_RISK and not water_coil:
-        return f"{ISSUE_VENTILATION_FAULT}_{cause}_no_water_coil"
-    return f"{ISSUE_VENTILATION_FAULT}_{cause}"
-
-
-def fault_issue_delay(cause: StopCause) -> float:
-    """Return how long the stop lasts before its issue: at once for a flag that is certain, longer for the others.
-
-    The integration's own stop waits as long as one by speed 0: whoever made it knows about it.
-    """
-    if cause is StopCause.OWN_EMERGENCY_STOP:
-        return STOPPED_ISSUE_SECONDS
-    if cause in (StopCause.FIRE_RISK_ALARM, StopCause.EMERGENCY_STOP):
-        return EMERGENCY_STOP_ISSUE_SECONDS
-    return UNEXPLAINED_STOP_ISSUE_SECONDS
 
 
 class FanReadings:

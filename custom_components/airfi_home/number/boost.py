@@ -13,8 +13,8 @@ ENTITY_DESCRIPTIONS: tuple[AirfiNumberEntityDescription, ...] = (
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
         native_unit_of_measurement=UnitOfRatio.PERCENTAGE,
-        native_min_value=0,
-        native_max_value=100,
+        native_min_value=BOOST_SPEED.accepts[0],
+        native_max_value=BOOST_SPEED.accepts[-1],
         native_step=1,
     ),
 )

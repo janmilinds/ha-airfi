@@ -7,35 +7,16 @@ from custom_components.airfi_home.api.registers import (
     WATER_COIL_BYPASS_OUTDOOR_AIR_THRESHOLDS,
 )
 from homeassistant.components.number import NumberDeviceClass, NumberMode
-from homeassistant.const import EntityCategory, UnitOfTemperature, UnitOfTime
+from homeassistant.const import EntityCategory, UnitOfTime
 
-from .register import AirfiNumberEntityDescription
+from .register import AirfiNumberEntityDescription, temperature_setting
 
 ENTITY_DESCRIPTIONS: tuple[AirfiNumberEntityDescription, ...] = (
-    AirfiNumberEntityDescription(
-        key="bypass_extract_air_threshold",
-        translation_key="bypass_extract_air_threshold",
-        register=BYPASS_EXTRACT_AIR_THRESHOLD,
-        entity_category=EntityCategory.CONFIG,
-        device_class=NumberDeviceClass.TEMPERATURE,
-        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        native_min_value=float(BYPASS_EXTRACT_AIR_THRESHOLD.accepts[0]),
-        native_max_value=float(BYPASS_EXTRACT_AIR_THRESHOLD.accepts[-1]),
-        native_step=1.0,
-        mode=NumberMode.BOX,
-    ),
-    AirfiNumberEntityDescription(
-        key="bypass_outdoor_air_threshold",
-        translation_key="bypass_outdoor_air_threshold",
-        register=BYPASS_OUTDOOR_AIR_THRESHOLD,
-        entity_category=EntityCategory.CONFIG,
-        device_class=NumberDeviceClass.TEMPERATURE,
-        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        native_min_value=float(BYPASS_OUTDOOR_AIR_THRESHOLD.accepts[0]),
-        native_max_value=float(BYPASS_OUTDOOR_AIR_THRESHOLD.accepts[-1]),
-        water_coil_min_value=float(WATER_COIL_BYPASS_OUTDOOR_AIR_THRESHOLDS[0]),
-        native_step=1.0,
-        mode=NumberMode.BOX,
+    temperature_setting("bypass_extract_air_threshold", BYPASS_EXTRACT_AIR_THRESHOLD),
+    temperature_setting(
+        "bypass_outdoor_air_threshold",
+        BYPASS_OUTDOOR_AIR_THRESHOLD,
+        water_coil_accepts=WATER_COIL_BYPASS_OUTDOOR_AIR_THRESHOLDS,
     ),
     AirfiNumberEntityDescription(
         key="bypass_adjustment_delay",

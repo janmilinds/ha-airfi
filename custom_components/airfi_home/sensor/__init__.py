@@ -2,8 +2,8 @@
 
 from typing import TYPE_CHECKING
 
+from custom_components.airfi_home.api.registers import BOOST_TIME
 from custom_components.airfi_home.entity_utils.registers import async_add_register_entities
-from homeassistant.components.sensor import SensorEntityDescription
 from homeassistant.const import Platform
 
 from .boost import ENTITY_DESCRIPTIONS as BOOST_DESCRIPTIONS, AirfiBoostEndSensor
@@ -17,12 +17,6 @@ if TYPE_CHECKING:
     from custom_components.airfi_home.data import AirfiConfigEntry
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
-
-ENTITY_DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
-    *BOOST_DESCRIPTIONS,
-    *DIAGNOSTIC_DESCRIPTIONS,
-    *REGISTER_DESCRIPTIONS,
-)
 
 
 async def async_setup_entry(
@@ -38,7 +32,7 @@ async def async_setup_entry(
     async_add_register_entities(
         coordinator, async_add_entities, Platform.SENSOR, AirfiRegisterSensor, REGISTER_DESCRIPTIONS
     )
-    if coordinator.feature_manager.has_feature("boost"):
+    if coordinator.data.raw(BOOST_TIME) is not None:
         async_add_entities(
             AirfiBoostEndSensor(coordinator=coordinator, entity_description=desc) for desc in BOOST_DESCRIPTIONS
         )

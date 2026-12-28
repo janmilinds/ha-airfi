@@ -66,10 +66,8 @@ class AirfiFunctionSwitch(SwitchEntity, AirfiEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Activate the function."""
-        await self.coordinator.async_write(self.entity_description.register, True)
-        await self.coordinator.async_request_refresh()
+        await self._async_write(self.entity_description.register, True)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Deactivate the function."""
-        await self.coordinator.async_write(self.entity_description.register, False)
-        await self.coordinator.async_request_refresh()
+        await self._async_write(self.entity_description.register, False)

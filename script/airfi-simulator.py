@@ -117,7 +117,6 @@ from custom_components.airfi_home.const import (
 )
 from custom_components.airfi_home.sensor.register import ENTITY_DESCRIPTIONS as SENSOR_DESCRIPTIONS
 from custom_components.airfi_home.utils.discovery import get_model_name
-from custom_components.airfi_home.utils.fan import FORCED_CONTROL_STOP
 from homeassistant.components.sensor import SensorDeviceClass
 
 logging.basicConfig(
@@ -217,6 +216,7 @@ SETTING_COPIES = {
 }
 """Input registers that repeat a holding register."""
 FORCED_CONTROL_AWAY = 2
+FORCED_CONTROL_STOP = registers.FORCED_CONTROL_STOP
 AWAY_SPEED = 1
 INPUT_REGISTER_EMERGENCY_STOP = registers.EMERGENCY_STOP.address
 INPUT_REGISTER_FAN_FAULT = registers.FAN_FAULT.address

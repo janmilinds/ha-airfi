@@ -13,11 +13,8 @@ def version_tuple(register_value: int) -> tuple[int, int, int]:
     unit, the value is major * 100 + minor * 10 + patch: 4.3.10 would arrive as ``440`` and read ``(4, 4, 0)``, and an
     update from it to 4.4.0 would go unnoticed.
     """
-    digits = str(max(0, register_value))[:3]
-    parts = [int(d) for d in digits]
-    while len(parts) < 3:
-        parts.append(0)
-    return parts[0], parts[1], parts[2]
+    digits = str(max(0, register_value))[:3].ljust(3, "0")
+    return int(digits[0]), int(digits[1]), int(digits[2])
 
 
 def version_string(register_value: int) -> str:

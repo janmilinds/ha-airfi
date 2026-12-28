@@ -2,7 +2,6 @@
 
 from typing import TYPE_CHECKING
 
-from custom_components.airfi_home.entity_utils.filter_reminder import async_add_filter_reminder_entities
 from custom_components.airfi_home.entity_utils.registers import async_add_register_entities
 from homeassistant.const import Platform
 
@@ -32,11 +31,8 @@ async def async_setup_entry(
         async_add_entities,
         Platform.BINARY_SENSOR,
         AirfiRegisterBinarySensor,
-        (*ALARM_DESCRIPTIONS, *STATUS_DESCRIPTIONS),
+        (*ALARM_DESCRIPTIONS, *FILTER_DESCRIPTIONS, *STATUS_DESCRIPTIONS),
     )
     async_add_entities(
         AirfiRunningBinarySensor(coordinator=coordinator, entity_description=desc) for desc in RUNNING_DESCRIPTIONS
-    )
-    async_add_filter_reminder_entities(
-        coordinator, async_add_entities, Platform.BINARY_SENSOR, AirfiRegisterBinarySensor, FILTER_DESCRIPTIONS
     )

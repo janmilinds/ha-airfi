@@ -1,8 +1,4 @@
-"""Feature manager for Airfi device detection and validation.
-
-This module provides firmware validation, register length mapping, and device
-capability detection based on the Modbus map version.
-"""
+"""Decide whether a unit's software is supported, and how many registers its Modbus map version has."""
 
 from packaging import version
 
@@ -16,7 +12,7 @@ class AirfiDeviceError(Exception):
 
 
 class InvalidDeviceDataError(AirfiDeviceError):
-    """Raised when lookup registers contain insufficient or invalid data."""
+    """Raised when the lookup registers hold no version."""
 
 
 class UnsupportedFirmwareError(AirfiDeviceError):
@@ -32,19 +28,12 @@ class AirfiFeatureManager:
     # Firmware versions with known issues (not supported)
     UNSUPPORTED_FIRMWARE_VERSIONS = {"3.2.0"}
 
-    # Feature flags gated by minimum Modbus map version
-    _FEATURE_VERSION_MAP: dict[str, MapVersion] = {
-        "boost": (2, 8, 0),
-        "stop_by_speed": (3, 0, 0),
-    }
-
     def __init__(self) -> None:
         """Initialize the feature manager."""
         self.firmware_version = ""
         self.modbus_register_version = ""
         self.hw_version = ""
-        self._map_version: MapVersion = (0, 0, 0)
-        self._feature_flags: dict[str, bool] = dict.fromkeys(self._FEATURE_VERSION_MAP, False)
+        self.map_version: MapVersion = (0, 0, 0)
 
     def initialize(self, device_name: str, lookup_registers: list[int]) -> None:
         """Initialize and validate device based on lookup registers.
@@ -54,23 +43,18 @@ class AirfiFeatureManager:
             lookup_registers: Input registers 1-3 from device.
 
         Raises:
-            InvalidDeviceDataError: If lookup registers are insufficient.
+            InvalidDeviceDataError: If the lookup registers hold no version.
             UnsupportedFirmwareError: If firmware version is not supported.
 
         """
-        if len(lookup_registers) < 3:
-            msg = f"Expected 3 lookup registers, got {len(lookup_registers)}"
-            raise InvalidDeviceDataError(msg)
-
         # registers[0] = hardware version (3x00001)
         # registers[1] = firmware version, registers[2] = modbus map version
         self.hw_version = version_string(lookup_registers[0])
         self.firmware_version = version_string(lookup_registers[1])
         self.modbus_register_version = version_string(lookup_registers[2])
-        self._map_version = version_tuple(lookup_registers[2])
+        self.map_version = version_tuple(lookup_registers[2])
 
         self.check_supported(lookup_registers)
-        self._set_feature_flags()
         self._log_device_info(device_name)
 
     def get_register_lengths(self) -> tuple[int, int]:
@@ -80,7 +64,7 @@ class AirfiFeatureManager:
             Tuple of (input_register_count, holding_register_count).
 
         """
-        input_len, holding_len = register_lengths(self._map_version)
+        input_len, holding_len = register_lengths(self.map_version)
         LOGGER.debug(
             "Setting input register length to %d and holding register length to %d",
             input_len,
@@ -96,13 +80,10 @@ class AirfiFeatureManager:
             lookup_registers: Input registers 1-3 from device.
 
         Raises:
-            InvalidDeviceDataError: If the lookup registers are incomplete or hold no version.
+            InvalidDeviceDataError: If the lookup registers hold no version.
             UnsupportedFirmwareError: If the firmware is blocklisted or the register map is older than 2.0.
 
         """
-        if len(lookup_registers) < 3:
-            msg = f"Expected 3 lookup registers, got {len(lookup_registers)}"
-            raise InvalidDeviceDataError(msg)
         if 0 in (lookup_registers[1], lookup_registers[2]):
             msg = f"Lookup registers {lookup_registers[1:]} hold no firmware and register map version"
             raise InvalidDeviceDataError(msg)
@@ -121,38 +102,21 @@ class AirfiFeatureManager:
         """
         if firmware_version in cls.UNSUPPORTED_FIRMWARE_VERSIONS:
             return True
-        return bool(modbus_register_version) and version.parse(modbus_register_version) < version.parse(
-            cls.MIN_MODBUS_VERSION
-        )
+        return version.parse(modbus_register_version) < version.parse(cls.MIN_MODBUS_VERSION)
 
     def _log_device_info(self, device_name: str) -> None:
-        """Log the unit's software versions and the features they enable.
+        """Log the unit's software versions.
 
         Args:
             device_name: Display name for logging.
 
         """
         LOGGER.debug(
-            "%s: firmware %s, register map %s, features %s",
+            "%s: firmware %s, register map %s",
             device_name,
             self.firmware_version,
             self.modbus_register_version,
-            self._feature_flags,
         )
-
-    def has_feature(self, feature: str) -> bool:
-        """Check whether the device supports a given feature.
-
-        Args:
-            feature: Feature flag key (e.g. ``"boost"``).
-
-        """
-        return self._feature_flags.get(feature, False)
-
-    def _set_feature_flags(self) -> None:
-        """Set feature flags based on the Modbus map version."""
-        for feature, min_version in self._FEATURE_VERSION_MAP.items():
-            self._feature_flags[feature] = self._map_version >= min_version
 
 
 __all__ = ["AirfiFeatureManager"]
