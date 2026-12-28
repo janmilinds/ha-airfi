@@ -17,6 +17,8 @@ paths:
 - ❌ No register address or scale outside `api/registers.py` in the integration, nor in the simulator for a register
   the integration reads. The one exception is the version registers 3x00001–3x00003: the lookup that finds the unit's
   map reads them before it is known, so the client, the coordinator and the config flow read them by position.
+- ✅ The simulator's write ranges are its own, taken from the unit's software per version, and never `accepts`: a test
+  that compares the two finds a wrong range in the integration.
 - ✅ A test writes out the address and raw value it expects the unit to receive, such as `(12, 1)` for away mode, so
   it checks the definition instead of repeating it.
 - ✅ Every write is `coordinator.async_write(definition, value)`; it encodes the value and refuses one outside

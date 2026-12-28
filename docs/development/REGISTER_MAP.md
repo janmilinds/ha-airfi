@@ -144,22 +144,22 @@ fails when that one is among them.
 The unit refuses a value outside the range with Modbus exception 3 and changes nothing. The software differs from the
 published ranges below; where no version is named, in every version from 2.8.0 to 4.3.3:
 
-| Registers                       | What the software does                                                                         |
-| ------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `4x00002`                       | accepts any value; one above 2 has no effect                                                   |
-| `4x00005`                       | water models accept values from 50 before software 3.4.0, C5 and ENT water models before 3.8.1 |
-| `4x00006`–`07`                  | software 3.8.1 and older: a write does something else[^aux-setpoint]                           |
-| `4x00008`                       | stores a value above 6 as 6                                                                    |
-| `4x00010`–`11`                  | accept values from 0                                                                           |
-| `4x00012`, `4x00024`, `4x00027` | use only the low byte of the value                                                             |
-| `4x00013`–`23`                  | accept any value                                                                               |
-| `4x00025`–`26`                  | accept any value                                                                               |
-| `4x00028`                       | accepts values from 0                                                                          |
-| `4x00032`                       | accepts values up to 99                                                                        |
-| `4x00034`                       | accepts only 0                                                                                 |
-| `4x00035`–`44`                  | Model 250: a value above 75 is stored as 75                                                    |
-| `4x00048`                       | water models accept values from 1 before software 3.4.0, C5 and ENT water models before 3.8.1  |
-| `4x00068`                       | accepts any value                                                                              |
+| Registers                                  | What the software does                                                                         |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `4x00002`                                  | accepts any value; one above 2 has no effect                                                   |
+| `4x00005`                                  | water models accept values from 50 before software 3.4.0, C5 and ENT water models before 3.8.1 |
+| `4x00006`–`07`                             | software 3.8.1 and older: a write does something else[^aux-setpoint]                           |
+| `4x00008`                                  | stores a value above 6 as 6                                                                    |
+| `4x00010`–`11`                             | accept values from 0                                                                           |
+| `4x00008`, `4x00012`, `4x00024`, `4x00027` | use only the low byte of the value                                                             |
+| `4x00013`–`23`                             | accept any value                                                                               |
+| `4x00025`–`26`                             | accept any value                                                                               |
+| `4x00028`                                  | accepts values from 0                                                                          |
+| `4x00032`                                  | accepts values up to 99                                                                        |
+| `4x00034`                                  | accepts only 0                                                                                 |
+| `4x00035`–`44`                             | Model 250: a value above 75 is stored as 75                                                    |
+| `4x00048`                                  | water models accept values from 1 before software 3.4.0, C5 and ENT water models before 3.8.1  |
+| `4x00068`                                  | accepts any value                                                                              |
 
 The limits of Model 250 apply to the 250 ENT models from software 3.8.1.
 
@@ -285,7 +285,7 @@ version 160.
 
 [^no-sensor]: About −60 to −63 °C (64906–64936) when no sensor is fitted; `3x00009` and other temperatures can read 0 just after the unit has started. Seen on a unit, software 2.6.2–4.3.3. Below −55 °C the unit treats a temperature input as missing or broken (E6), and the integration shows that temperature as unknown. Software 4.3.3.
 
-[^fan-percent]: The control percentage the unit commands, equal to the fan's speed setting (`4x00035`–`44`), raised by a running boost; 0 at speed 0. Filled from map 2.4 on; reads 0 on 2.1. Seen on a unit, software 2.6.2–4.3.3.
+[^fan-percent]: The control percentage the unit commands, equal to the fan's speed setting (`4x00035`–`44`), raised by a running boost; 0 at speed 0. Reads 0 on software 2.6.2. Seen on a unit, software 2.6.2–4.3.3. Filled from software 2.8.0 on, although 2.8.0–2.9.2 report maps 2.1 and 2.2; the integration goes by the reported map and uses it from map 2.4. Software 2.8.0–2.9.2.
 
 [^fan-speed]: The speed step the unit runs at: 1 in away mode, when `4x00001` also reads 1 and `4x00002` and `3x00025` read 2; a running boost leaves it at the selected step. Away mode started during a stop by speed 0 starts the fans at 1. Seen on a unit, software 4.3.3.
 
@@ -313,7 +313,7 @@ version 160.
 
 [^read-limit]: Seen on a unit, software 2.6.2–4.3.3. Software 4.3.3 refuses a longer read with exception 3; software 2.8.0–4.1.0 returns only the first 30 registers.
 
-[^one-client]: Software 4.3.3 closes the older connection when a new client connects. Seen on a unit, software 4.3.3. Software 3.8.1 and 4.0.0 leave the older connection open without responding on it, and when that client closes it, the newer client's connection can end too.
+[^one-client]: Software 4.3.3 closes the older connection when a new client connects. Seen on a unit, software 4.3.3. Software 2.8.0–4.1.0 leaves the older connection open: the unit still carries out its requests but sends the responses to the newer client, and when the older client closes its connection, the unit closes the newer one.
 
 [^announcement]: Address, port, serial number and model code: seen on a unit, software 4.3.3. Byte 10 and the numbering of the other models: software 4.3.3.
 
