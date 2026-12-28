@@ -102,7 +102,7 @@ custom_components/airfi_home/
 
 Every register the integration reads or writes is defined once in `api/registers.py`: its table, address, how its raw
 value becomes the value it stands for and back, the raw values the unit accepts in a write, and, for a register that
-older maps have but leave at 0, the first map that fills it. Entities, the coordinator and the mock unit all name these
+older maps have but leave at 0, the first map that fills it. Entities, the coordinator and the simulator all name these
 definitions, and no other module of the integration holds a register address, except for the version registers
 3x00001–3x00003: the lookup that finds the unit's map reads them before it is known, so they are read by position. Tests write out the addresses and raw
 values they expect the unit to receive, so they check the definitions instead of repeating them. `AirfiDeviceData.value()` reads a register through its

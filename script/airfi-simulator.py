@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mock Airfi air handling unit for local development.
+"""Simulated Airfi air handling unit for local development.
 
 Runs a small Modbus TCP server that answers like an Airfi unit, plus the
 unit's UDP multicast announcements so Home Assistant can discover it.
@@ -9,34 +9,34 @@ ports and model names from the integration. `--help` lists the options.
 Usage
 -----
 Basic (single unit, like firmware 3.8.1 on register map 3.0):
-    python3 script/mock-airfi.py --serial=12345678
+    python3 script/airfi-simulator.py --serial=12345678
 
 Older unit:
-    python3 script/mock-airfi.py --serial=12345678 --firmware=3.1.0 --modbus=2.5.0 --model=3
+    python3 script/airfi-simulator.py --serial=12345678 --firmware=3.1.0 --modbus=2.5.0 --model=3
 
 Fixed IP in announcements (useful for rediscovery testing):
-    python3 script/mock-airfi.py --serial=12345678 --ip=127.0.0.2
+    python3 script/airfi-simulator.py --serial=12345678 --ip=127.0.0.2
 
 Rediscovery test workflow:
-    # Step 1 - start the mock announcing 127.0.0.2
-    python3 script/mock-airfi.py --serial=12345678 --ip=127.0.0.2
+    # Step 1 - start the simulator announcing 127.0.0.2
+    python3 script/airfi-simulator.py --serial=12345678 --ip=127.0.0.2
     # Add the unit in Home Assistant with host=127.0.0.2
-    # Step 2 - restart the mock announcing 127.0.0.3 (simulates an IP change)
-    python3 script/mock-airfi.py --serial=12345678 --ip=127.0.0.3
+    # Step 2 - restart the simulator announcing 127.0.0.3 (simulates an IP change)
+    python3 script/airfi-simulator.py --serial=12345678 --ip=127.0.0.3
     # Any 127.x.x.x address works without 'ip addr add' on Linux (the whole /8 is loopback)
 
 Faults and alarms (repeatable; 39=1 fire risk alarm, 32=8 supply fan fault E3):
-    python3 script/mock-airfi.py --serial=12345678 --input-register=39=1 --input-register=32=8
+    python3 script/airfi-simulator.py --serial=12345678 --input-register=39=1 --input-register=32=8
 
 Filters due, reminder twice a year (without the option, the reminder is off as from the factory):
-    python3 script/mock-airfi.py --serial=12345678 --filters-due
+    python3 script/airfi-simulator.py --serial=12345678 --filters-due
 
 Unit that answers to another Modbus ID:
-    python3 script/mock-airfi.py --serial=12345678 --unit-id=5
+    python3 script/airfi-simulator.py --serial=12345678 --unit-id=5
 
 Multiple units (separate terminals):
-    python3 script/mock-airfi.py --serial=12345678 --ip=127.0.0.2
-    python3 script/mock-airfi.py --serial=87654321 --ip=127.0.0.3
+    python3 script/airfi-simulator.py --serial=12345678 --ip=127.0.0.2
+    python3 script/airfi-simulator.py --serial=87654321 --ip=127.0.0.3
 
 Behaviour
 ---------
@@ -111,7 +111,7 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
-LOGGER = logging.getLogger("mock-airfi")
+LOGGER = logging.getLogger("airfi-simulator")
 
 BROADCAST_UNIT_ID = 0
 WRONG_UNIT_ID_CLOSE_SECONDS = 3.0
@@ -245,7 +245,7 @@ def parse_version(text: str) -> MapVersion:
 
 
 def parse_input_register(text: str) -> tuple[int, int]:
-    """Parse ADDRESS=VALUE for an input register the mock may hold fixed."""
+    """Parse ADDRESS=VALUE for an input register the simulator may hold fixed."""
     try:
         address, value = (int(part) for part in text.split("=", 1))
     except ValueError:
@@ -340,7 +340,7 @@ def build_holding_registers(*, map_version: MapVersion) -> list[int]:
     return values
 
 
-class MockAirfiUnit:
+class AirfiSimulator:
     """Answers Modbus TCP request frames like an Airfi unit.
 
     Register N is protocol address N in both blocks, as in the Airfi register map.
@@ -547,7 +547,7 @@ def _exception(transaction: int, unit_id: int, function: int, code: int) -> byte
     return _frame(transaction, unit_id, struct.pack(">BB", function | 0x80, code))
 
 
-async def serve_client(unit: MockAirfiUnit, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+async def serve_client(unit: AirfiSimulator, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
     """Answer the requests on one connection until the client closes it."""
     peer = writer.get_extra_info("peername")
     LOGGER.debug("Client connected: %s", peer)
@@ -622,9 +622,9 @@ async def send_announcements(packet: bytes, stop_event: asyncio.Event) -> None:
         sock.close()
 
 
-async def run_mock_unit(args: argparse.Namespace) -> None:
+async def run_simulator(args: argparse.Namespace) -> None:
     """Run the Modbus server and the announcements until stopped."""
-    unit = MockAirfiUnit.for_versions(
+    unit = AirfiSimulator.for_versions(
         firmware=args.firmware,
         map_version=args.modbus,
         fixed_input_registers=dict(args.input_register),
@@ -648,7 +648,7 @@ async def run_mock_unit(args: argparse.Namespace) -> None:
         LOGGER.error("Cannot listen on %s:%d: %s%s", bind_address, DEFAULT_MODBUS_PORT, err, hint)
         raise SystemExit(1) from err
 
-    LOGGER.info("Mock Airfi unit: serial %d, %s (ID %d)", args.serial, get_model_name(args.model), args.model)
+    LOGGER.info("Simulated Airfi unit: serial %d, %s (ID %d)", args.serial, get_model_name(args.model), args.model)
     LOGGER.info(
         "Firmware %s, register map %s: %d input, %d holding",
         ".".join(map(str, args.firmware)),
@@ -679,17 +679,17 @@ async def run_mock_unit(args: argparse.Namespace) -> None:
 
     async with server:
         await stop_event.wait()
-        # Leaving the block waits for every client to disconnect, so a client still connected would keep the mock running.
+        # Leaving the block waits for every client to disconnect, so a client still connected would keep the simulator running.
         server.close_clients()
     if announcer is not None:
         await announcer
-    LOGGER.info("Mock unit stopped")
+    LOGGER.info("Simulator stopped")
 
 
 def parse_args() -> argparse.Namespace:
     """Parse CLI arguments."""
     parser = argparse.ArgumentParser(
-        description="Mock Airfi air handling unit (Modbus TCP server + announcements)",
+        description="Simulated Airfi air handling unit (Modbus TCP server + announcements)",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument("--serial", type=parse_serial, default=12345678, help="serial number")
@@ -738,7 +738,7 @@ def main() -> int:
     """Entry point."""
     args = parse_args()
     with contextlib.suppress(KeyboardInterrupt):
-        asyncio.run(run_mock_unit(args))
+        asyncio.run(run_simulator(args))
     return 0
 
 
