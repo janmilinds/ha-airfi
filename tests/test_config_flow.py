@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import probatio
 import pytest
@@ -30,8 +30,7 @@ from custom_components.airfi_home.const import (
     DOMAIN,
     SECTION_ADVANCED,
 )
-from custom_components.airfi_home.utils.discovery import AirfiDiscoveredDevice, AirfiDiscoveryService
-from custom_components.airfi_home.utils.error_mapping import map_connection_exception_to_error
+from custom_components.airfi_home.utils.discovery import AirfiDiscoveredDevice
 from homeassistant.config_entries import (
     SOURCE_RECONFIGURE,
     SOURCE_USER,
@@ -57,6 +56,7 @@ def _make_handler(hass) -> AirfiConfigFlowHandler:
     handler.hass = hass
     handler.context = {"source": "user"}
     handler.flow_id = "test-flow"
+    handler.handler = DOMAIN
     handler.async_set_unique_id = AsyncMock()
     return handler
 
@@ -73,11 +73,13 @@ def _discovered_device(
 def _scan_finds(*devices: AirfiDiscoveredDevice) -> AbstractContextManager[AsyncMock]:
     """Patch the network scan to find the given units; like a real scan, it does not finish at once."""
 
-    async def _scan(**_kwargs: Any) -> list[AirfiDiscoveredDevice]:
+    async def _scan(_timeout_seconds: float) -> list[AirfiDiscoveredDevice]:
         await asyncio.sleep(0)
         return list(devices)
 
-    return patch.object(AirfiDiscoveryService, "async_scan", AsyncMock(side_effect=_scan))
+    return patch(
+        "custom_components.airfi_home.config_flow_handler.config_flow.async_scan", AsyncMock(side_effect=_scan)
+    )
 
 
 async def _start_user_flow(hass: HomeAssistant) -> ConfigFlowResult:
@@ -198,28 +200,24 @@ async def test_user_flow_shows_fallback_when_discovery_fails_non_os_error(hass) 
 async def test_fallback_shows_menu(hass) -> None:
     """Test that fallback step shows menu with discovery and manual options."""
     handler = _make_handler(hass)
-    handler.discovery_task = MagicMock()
 
     result = await handler.async_step_fallback()
 
     assert result["type"] is FlowResultType.MENU
     assert "scan" in result["menu_options"]
     assert "manual" in result["menu_options"]
-    assert handler.discovery_task is None
 
 
 @pytest.mark.unit
 async def test_fallback_error_shows_menu(hass) -> None:
     """Test that fallback_error step shows menu with discovery and manual options."""
     handler = _make_handler(hass)
-    handler.discovery_task = MagicMock()
 
     result = await handler.async_step_fallback_error()
 
     assert result["type"] is FlowResultType.MENU
     assert "scan" in result["menu_options"]
     assert "manual" in result["menu_options"]
-    assert handler.discovery_task is None
 
 
 # ---------------------------------------------------------------------------
@@ -758,15 +756,7 @@ async def test_discovery_select_picks_device(hass) -> None:
     handler = _make_handler(hass)
     handler.discovered_devices = [device]
 
-    with (
-        patch(
-            "custom_components.airfi_home.config_flow_handler.validators.connection.validate_connection",
-            new=AsyncMock(return_value=None),
-        ),
-    ):
-        result = await handler.async_step_discovery_select(
-            {"device": device.unique_key},
-        )
+    result = await handler.async_step_discovery_select({"device": device.unique_key})
 
     assert handler.selected_device is device
     assert result["type"] is FlowResultType.FORM
@@ -804,7 +794,7 @@ async def test_discovery_select_scan_more(hass) -> None:
             {"device": DISCOVERY_OPTION_SCAN_MORE},
         )
 
-    assert handler._discovery_accumulate is True  # noqa: SLF001
+    assert len(handler.discovered_devices) == 1
     assert result["type"] is FlowResultType.SHOW_PROGRESS
 
     start_event.set()
@@ -876,9 +866,8 @@ async def test_discovery_confirm_shows_error_on_failure(hass) -> None:
     handler = _make_handler(hass)
     handler.selected_device = _discovered_device()
 
-    with patch(
-        "custom_components.airfi_home.config_flow_handler.validators.connection.validate_connection",
-        new=AsyncMock(side_effect=AirfiApiClientConnectionError("timeout")),
+    with patch.object(
+        AirfiApiClient, "async_get_lookup_registers", AsyncMock(side_effect=AirfiApiClientConnectionError("timeout"))
     ):
         result = await handler.async_step_discovery_confirm(
             {"name": "Unit"},
@@ -892,18 +881,6 @@ async def test_discovery_confirm_shows_error_on_failure(hass) -> None:
         "model": "Model 60 L",
         "unit": "",
     }
-
-
-@pytest.mark.unit
-async def test_discovery_confirm_aborts_without_selected_device(hass) -> None:
-    """Test that confirming without a selected device aborts."""
-    handler = _make_handler(hass)
-    handler.selected_device = None
-
-    result = await handler.async_step_discovery_confirm()
-
-    assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "invalid_selection"
 
 
 @pytest.mark.integration
@@ -958,13 +935,13 @@ async def test_run_discovery_filters_already_configured(hass, config_entry) -> N
     new_device = _discovered_device(host="192.168.1.99", serial=67890, model_id=3)
 
     with (
-        patch.object(handler, "_async_current_entries", return_value=[config_entry]),
         patch(
-            "custom_components.airfi_home.config_flow_handler.config_flow.AirfiDiscoveryService.async_scan",
+            "custom_components.airfi_home.config_flow_handler.config_flow.async_scan",
             new=AsyncMock(return_value=[existing_device, new_device]),
         ),
     ):
-        result = await handler._async_run_discovery()  # noqa: SLF001
+        await handler._async_run_discovery()  # noqa: SLF001
+    result = handler.discovered_devices
 
     # Only the new device should remain
     assert len(result) == 1
@@ -978,13 +955,13 @@ async def test_run_discovery_fallback_scan(hass) -> None:
     device = _discovered_device()
 
     with (
-        patch.object(handler, "_async_current_entries", return_value=[]),
         patch(
-            "custom_components.airfi_home.config_flow_handler.config_flow.AirfiDiscoveryService.async_scan",
+            "custom_components.airfi_home.config_flow_handler.config_flow.async_scan",
             new=AsyncMock(side_effect=[[], [device]]),
         ),
     ):
-        result = await handler._async_run_discovery()  # noqa: SLF001
+        await handler._async_run_discovery()  # noqa: SLF001
+    result = handler.discovered_devices
 
     assert len(result) == 1
     assert result[0] is device
@@ -997,41 +974,20 @@ async def test_run_discovery_accumulate_mode(hass) -> None:
     old_device = _discovered_device(serial=11111)
     new_device = _discovered_device(host="192.168.1.60", serial=22222, model_id=3)
     handler.discovered_devices = [old_device]
-    handler._discovery_accumulate = True  # noqa: SLF001
 
     with (
-        patch.object(handler, "_async_current_entries", return_value=[]),
         patch(
-            "custom_components.airfi_home.config_flow_handler.config_flow.AirfiDiscoveryService.async_scan",
+            "custom_components.airfi_home.config_flow_handler.config_flow.async_scan",
             new=AsyncMock(return_value=[new_device]),
         ),
     ):
-        result = await handler._async_run_discovery()  # noqa: SLF001
+        await handler._async_run_discovery()  # noqa: SLF001
+    result = handler.discovered_devices
 
     assert len(result) == 2
     serials = {d.serial for d in result}
     assert 11111 in serials
     assert 22222 in serials
-
-
-# ---------------------------------------------------------------------------
-# map_connection_exception_to_error
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize(
-    ("exception", "error"),
-    [
-        pytest.param(AirfiApiClientConnectionError("timeout"), "cannot_connect", id="unreachable"),
-        pytest.param(AirfiApiClientNoResponseError("silent"), "no_response", id="no-answer"),
-        pytest.param(AirfiApiClientModbusError("bad"), "cannot_retrieve_data", id="unreadable"),
-        pytest.param(RuntimeError("unknown"), "cannot_connect", id="unexpected"),
-    ],
-)
-def test_each_failure_has_its_form_error(exception: Exception, error: str) -> None:
-    """Each kind of failed check is shown on the form with its own error."""
-    assert map_connection_exception_to_error(exception) == error
 
 
 @pytest.mark.unit

@@ -3,7 +3,6 @@
 import asyncio
 from collections.abc import Callable
 from contextlib import AbstractContextManager
-from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -11,7 +10,7 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.airfi_home.api import AirfiApiClient
 from custom_components.airfi_home.const import CONF_MODBUS_ID, CONF_MODEL_NAME, CONF_SERIAL_NUMBER, DOMAIN
-from custom_components.airfi_home.utils.discovery import AirfiDiscoveredDevice, AirfiDiscoveryService
+from custom_components.airfi_home.utils.discovery import AirfiDiscoveredDevice
 from homeassistant.config_entries import SOURCE_DHCP, SOURCE_USER, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_NAME
 from homeassistant.core import HomeAssistant
@@ -27,11 +26,13 @@ SUPPORTED_UNIT_LOOKUP = [100, 310, 270]
 def _scan_finds(*devices: AirfiDiscoveredDevice) -> AbstractContextManager[AsyncMock]:
     """Patch the network scan to find the given units; like a real scan, it does not finish at once."""
 
-    async def _scan(**_kwargs: Any) -> list[AirfiDiscoveredDevice]:
+    async def _scan(_timeout_seconds: float) -> list[AirfiDiscoveredDevice]:
         await asyncio.sleep(0)
         return list(devices)
 
-    return patch.object(AirfiDiscoveryService, "async_scan", AsyncMock(side_effect=_scan))
+    return patch(
+        "custom_components.airfi_home.config_flow_handler.config_flow.async_scan", AsyncMock(side_effect=_scan)
+    )
 
 
 def _connection_works() -> AbstractContextManager[AsyncMock]:
@@ -130,7 +131,10 @@ async def test_device_seen_by_dhcp_that_is_no_airfi_unit_is_dropped(
 @pytest.mark.integration
 async def test_device_seen_by_dhcp_is_dropped_when_the_scan_cannot_start(hass: HomeAssistant) -> None:
     """When the scan cannot open its socket, the device is not shown."""
-    with patch.object(AirfiDiscoveryService, "async_scan", AsyncMock(side_effect=OSError("address in use"))):
+    with patch(
+        "custom_components.airfi_home.config_flow_handler.config_flow.async_scan",
+        AsyncMock(side_effect=OSError("address in use")),
+    ):
         result = await _dhcp_sees(hass, UNIT.host)
 
     assert result["type"] is FlowResultType.ABORT

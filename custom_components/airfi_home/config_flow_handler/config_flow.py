@@ -24,6 +24,7 @@ from custom_components.airfi_home.config_flow_handler.schemas import (
     get_user_schema,
 )
 from custom_components.airfi_home.config_flow_handler.validators import (
+    ERROR_NO_RESPONSE,
     AddressIdentity,
     check_address_identity,
     connection_error,
@@ -44,13 +45,12 @@ from custom_components.airfi_home.const import (
 from custom_components.airfi_home.utils import normalized_serial, unit_name
 from custom_components.airfi_home.utils.discovery import (
     AirfiDiscoveredDevice,
-    AirfiDiscoveryService,
     announced_device,
     announced_device_at,
+    async_scan,
     entry_title,
     unit_title,
 )
-from custom_components.airfi_home.utils.error_mapping import ERROR_NO_RESPONSE
 from homeassistant import config_entries
 from homeassistant.const import CONF_HOST, CONF_NAME
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
@@ -67,21 +67,7 @@ class _NewUnit(NamedTuple):
 
 
 class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
-    """
-    Handle a config flow for Airfi.
-
-    This class manages the configuration flow for the integration, including
-    initial setup and reconfiguration.
-
-    Supported flows:
-    - user: Initial setup via UI, searching the network first
-    - integration_discovery: A unit the discovery listener found
-    - dhcp: A unit Home Assistant saw on the network by its MAC address
-    - reconfigure: Update existing configuration
-
-    For more details:
-    https://developers.home-assistant.io/docs/config_entries_config_flow_handler
-    """
+    """Handle a config flow for Airfi."""
 
     VERSION = 1
     MINOR_VERSION = 2
@@ -91,8 +77,7 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         super().__init__()
         self.discovered_devices: list[AirfiDiscoveredDevice] = []
         self.selected_device: AirfiDiscoveredDevice | None = None
-        self.discovery_task: asyncio.Task[list[AirfiDiscoveredDevice]] | None = None
-        self._discovery_accumulate: bool = False
+        self.discovery_task: asyncio.Task[None] | None = None
         self._unverified_host: str | None = None
         self._new_unit: _NewUnit | None = None
         self._modbus_id: int = DEFAULT_MODBUS_ID
@@ -101,83 +86,45 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         self,
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
-        """
-        Handle a flow initialized by the user.
-
-        This entry point starts automatic discovery immediately and only shows
-        manual setup options if discovery does not find any devices.
-
-        Args:
-            user_input: Unused; the step shows scan progress and has no form.
-
-        Returns:
-            The config flow result showing discovery progress or the next step.
-
-        """
+        """Search the network, and show the units found or the choice to search again or add a unit manually."""
         if self.discovery_task is None:
             self.discovery_task = self.hass.async_create_task(self._async_run_discovery())
+        if not self.discovery_task.done():
+            return self.async_show_progress(
+                step_id="user",
+                progress_action="discovering_devices",
+                progress_task=self.discovery_task,
+            )
 
-        if self.discovery_task.done():
-            if (exception := self.discovery_task.exception()) is not None:
-                if isinstance(exception, OSError):
-                    LOGGER.debug(
-                        "Discovery scan failed due to a local socket or bind issue: %s; showing fallback error step",
-                        exception,
-                    )
-                else:
-                    LOGGER.error("Discovery scan failed", exc_info=exception)
-                next_step = "fallback_error" if isinstance(exception, OSError) else "fallback"
-                return self.async_show_progress_done(next_step_id=next_step)
-
-            if self.discovered_devices:
-                return self.async_show_progress_done(next_step_id="discovery_select")
-
+        exception = self.discovery_task.exception()
+        self.discovery_task = None
+        if isinstance(exception, OSError):
+            LOGGER.debug(
+                "Discovery scan failed due to a local socket or bind issue: %s; showing fallback error step", exception
+            )
+            return self.async_show_progress_done(next_step_id="fallback_error")
+        if exception is not None:
+            LOGGER.error("Discovery scan failed", exc_info=exception)
             return self.async_show_progress_done(next_step_id="fallback")
+        return self.async_show_progress_done(next_step_id="discovery_select" if self.discovered_devices else "fallback")
 
-        return self.async_show_progress(
-            step_id="user",
-            progress_action="discovering_devices",
-            progress_task=self.discovery_task,
-        )
+    async def _async_run_discovery(self) -> None:
+        """Add the units found on the network and not set up yet to those this flow has already found."""
+        # A second, longer scan runs only when nothing has been found at all.
+        found = await async_scan(DISCOVERY_INITIAL_SCAN_TIMEOUT_SECONDS)
+        if not self.discovered_devices and not found:
+            found = await async_scan(DISCOVERY_SCAN_TIMEOUT_SECONDS)
 
-    async def _async_run_discovery(self) -> list[AirfiDiscoveredDevice]:
-        """Run discovery scan and cache discovered devices for later flow steps."""
-        existing_by_key = {d.unique_key: d for d in self.discovered_devices} if self._discovery_accumulate else {}
-        self._discovery_accumulate = False
-        configured_serials = self._get_configured_serial_numbers()
-
-        discovery_service = AirfiDiscoveryService()
-
-        # Two-stage startup scan:
-        # 1) quick 5s scan for fast discovery UX
-        # 2) if still empty, run one longer 10s fallback scan automatically
-        new_devices = await discovery_service.async_scan(timeout_seconds=DISCOVERY_INITIAL_SCAN_TIMEOUT_SECONDS)
-        if not existing_by_key and not new_devices:
-            new_devices = await discovery_service.async_scan(timeout_seconds=DISCOVERY_SCAN_TIMEOUT_SECONDS)
-
-        for device in new_devices:
-            if str(device.serial) in configured_serials:
-                continue
-            existing_by_key[device.unique_key] = device
-
-        self.discovered_devices = list(existing_by_key.values())
-        return self.discovered_devices
-
-    def _get_configured_serial_numbers(self) -> set[str]:
-        """Return serial numbers that are already configured in this integration."""
-        serials: set[str] = set()
-        for entry in self._async_current_entries():
-            serial = entry.data.get(CONF_SERIAL_NUMBER)
-            if serial is not None:
-                serials.add(str(serial))
-        return serials
+        # Units the user chose to ignore are listed too: a setup the user starts can add them.
+        configured = self._async_current_ids(include_ignore=False)
+        devices = {device.unique_key: device for device in (*self.discovered_devices, *found)}
+        self.discovered_devices = [device for key, device in devices.items() if key not in configured]
 
     async def async_step_fallback(
         self,
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
         """Show fallback options after automatic discovery finds no devices."""
-        self.discovery_task = None
         return self.async_show_menu(
             step_id="fallback",
             menu_options=["scan", "manual"],
@@ -188,7 +135,6 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
         """Show fallback options when discovery failed due to a socket error."""
-        self.discovery_task = None
         return self.async_show_menu(
             step_id="fallback_error",
             menu_options=["scan", "manual"],
@@ -198,16 +144,7 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         self,
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
-        """
-        Handle manual host and serial number entry.
-
-        Args:
-            user_input: The user input from the manual config form, or None for initial display.
-
-        Returns:
-            The config flow result, either showing a form or creating an entry.
-
-        """
+        """Ask for the address, serial number and model of a unit the search did not find."""
         errors: dict[str, str] = {}
 
         if user_input is not None:
@@ -272,18 +209,7 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         self,
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
-        """
-        Handle reconfiguration of the integration.
-
-        Allows users to update the connection settings without removing and re-adding the integration.
-
-        Args:
-            user_input: The user input from the reconfigure form, or None for initial display.
-
-        Returns:
-            The config flow result, either showing a form or updating the entry.
-
-        """
+        """Ask for the address and Modbus ID of a unit already set up."""
         entry = self._get_reconfigure_entry()
         errors: dict[str, str] = {}
         host: str = entry.data.get(CONF_HOST, "")
@@ -295,7 +221,7 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             identity = check_address_identity(self.hass, host, entry.data[CONF_SERIAL_NUMBER])
             if identity is AddressIdentity.OTHER_UNIT:
                 errors["base"] = "wrong_device"
-            elif error := await connection_error(self.hass, host, modbus_id):
+            elif error := await connection_error(host, modbus_id):
                 errors["base"] = error
             elif identity is AddressIdentity.UNHEARD:
                 self._unverified_host = host
@@ -375,7 +301,7 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         if device := announced_device_at(self.hass, host):
             return device
         try:
-            devices = await AirfiDiscoveryService().async_scan(timeout_seconds=DISCOVERY_INITIAL_SCAN_TIMEOUT_SECONDS)
+            devices = await async_scan(DISCOVERY_INITIAL_SCAN_TIMEOUT_SECONDS)
         except OSError as err:
             LOGGER.debug("Could not scan for the unit at %s: %s", host, err)
             return None
@@ -385,45 +311,19 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         self,
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
-        """
-        Search the network again after a search that found nothing or failed.
-
-        Args:
-            user_input: Unused; the step is a menu choice.
-
-        Returns:
-            The config flow result showing discovered devices or error.
-
-        """
-        self.discovery_task = None
+        """Search the network again after a search that found nothing or failed."""
         self.discovered_devices = []
-        self.selected_device = None
         return await self.async_step_user()
 
     async def async_step_discovery_select(
         self,
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
-        """
-        Handle selection of discovered device.
-
-        Shows a list of discovered devices and allows the user to select one
-        to configure.
-
-        Args:
-            user_input: User selection from the device list, or None for initial form.
-
-        Returns:
-            The config flow result showing the confirmation step or error.
-
-        """
+        """Ask which of the found units to add, or whether to search for more or add one manually."""
         if user_input is not None:
-            # Find selected device by unique_key
             selected_key = user_input.get("device")
 
             if selected_key == DISCOVERY_OPTION_SCAN_MORE:
-                self._discovery_accumulate = True
-                self.discovery_task = None
                 return await self.async_step_user()
 
             if selected_key == DISCOVERY_OPTION_MANUAL:
@@ -448,35 +348,22 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         self,
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
-        """
-        Handle confirmation and naming of discovered device.
-
-        Shows device details (host, serial) and allows user to set a custom name
-        before creating the config entry.
-
-        Args:
-            user_input: Confirmed data with optional custom name.
-
-        Returns:
-            The config flow result (entry creation or abort).
-
-        """
-        if self.selected_device is None:
-            return self.async_abort(reason="invalid_selection")
-
-        errors: dict[str, str] = {}
-        suggested_name: str | None = None
+        """Show the found unit, ask for its name and add it."""
+        if TYPE_CHECKING:
+            assert self.selected_device is not None
         # The offer can have been open for days, and the unit can have moved since.
         self.selected_device = device = (
             announced_device(self.hass, self.selected_device.unique_key) or self.selected_device
         )
+        errors: dict[str, str] = {}
+        name: str | None = None
         if user_input is not None:
-            unit = _NewUnit(device.host, device.unique_key, device.model_name, user_input.get(CONF_NAME))
+            name = user_input.get(CONF_NAME)
+            unit = _NewUnit(device.host, device.unique_key, device.model_name, name)
             if result := await self._async_add_unit(unit, errors):
                 return result
-            suggested_name = user_input.get(CONF_NAME, "")
 
-        return self._show_confirm_form(device, suggested_name, errors)
+        return self._show_confirm_form(device, name, errors)
 
     def _show_confirm_form(
         self, device: AirfiDiscoveredDevice, name: str | None, errors: dict[str, str], occupant: str = ""
@@ -484,11 +371,11 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         """Show the found unit; `occupant` is the title of the entry that already has its address."""
         return self.async_show_form(
             step_id="discovery_confirm",
-            data_schema=get_discovery_confirm_schema(device, suggested_name=name),
+            data_schema=get_discovery_confirm_schema(name or unit_title(device.model_name)),
             errors=errors,
             description_placeholders={
                 "host": device.host,
-                "serial": str(device.serial),
+                "serial": device.unique_key,
                 "model": device.model_name or "Airfi",
                 "unit": occupant,
             },
@@ -504,7 +391,7 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             self._modbus_id = int(user_input[CONF_MODBUS_ID])
-            if (error := await connection_error(self.hass, self._new_unit.host, self._modbus_id)) is None:
+            if (error := await connection_error(self._new_unit.host, self._modbus_id)) is None:
                 return await self._async_create_unit_entry(self._new_unit, self._modbus_id)
             errors["base"] = error
         return self.async_show_form(
@@ -526,7 +413,7 @@ class AirfiConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         # under Discovered, which the listener makes once.
         if unit.serial in self._async_current_ids(include_ignore=False):
             return self.async_abort(reason="already_configured")
-        error = await connection_error(self.hass, unit.host, DEFAULT_MODBUS_ID)
+        error = await connection_error(unit.host, DEFAULT_MODBUS_ID)
         if error is None:
             return await self._async_create_unit_entry(unit, DEFAULT_MODBUS_ID)
         if error == ERROR_NO_RESPONSE:

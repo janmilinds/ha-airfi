@@ -11,7 +11,7 @@ from homeassistant.exceptions import HomeAssistantError
 
 from .api.registers import AWAY_MODE, FAN_SPEED
 from .config_flow_handler.schemas import get_address_schema, get_confirm_schema, get_modbus_id_schema, get_speed_schema
-from .config_flow_handler.validators import AddressIdentity, check_address_identity, connection_error
+from .config_flow_handler.validators import ERROR_NO_RESPONSE, AddressIdentity, check_address_identity, connection_error
 from .const import (
     CONF_MODBUS_ID,
     CONF_SERIAL_NUMBER,
@@ -21,7 +21,6 @@ from .const import (
     ISSUE_VENTILATION_STOPPED,
 )
 from .utils import unit_name
-from .utils.error_mapping import ERROR_NO_RESPONSE
 from .utils.fan import DEFAULT_SPEED, RELEASE_CHECK_DELAY_SECONDS
 
 if TYPE_CHECKING:
@@ -69,7 +68,7 @@ class DeviceUnreachableRepairFlow(RepairsFlow):
             self._identity = check_address_identity(self.hass, self._host, self._entry.data[CONF_SERIAL_NUMBER])
             if self._identity is AddressIdentity.OTHER_UNIT:
                 errors["base"] = "wrong_device"
-            elif (error := await connection_error(self.hass, self._host, self._modbus_id)) is None:
+            elif (error := await connection_error(self._host, self._modbus_id)) is None:
                 return await self._async_confirm_or_store()
             elif error == ERROR_NO_RESPONSE:
                 return await self.async_step_modbus_id()
@@ -90,7 +89,7 @@ class DeviceUnreachableRepairFlow(RepairsFlow):
         errors: dict[str, str] = {}
         if user_input is not None:
             self._modbus_id = int(user_input[CONF_MODBUS_ID])
-            if (error := await connection_error(self.hass, self._host, self._modbus_id)) is None:
+            if (error := await connection_error(self._host, self._modbus_id)) is None:
                 return await self._async_confirm_or_store()
             errors["base"] = error
         return self.async_show_form(

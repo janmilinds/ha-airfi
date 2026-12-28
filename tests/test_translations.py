@@ -23,7 +23,6 @@ from custom_components.airfi_home.config_flow_handler.schemas import (
     get_user_schema,
 )
 from custom_components.airfi_home.const import DOMAIN
-from custom_components.airfi_home.utils.discovery import AirfiDiscoveredDevice
 from homeassistant.components.update import DOMAIN as UPDATE_DOMAIN, UpdateEntityStateAttribute
 from homeassistant.const import (
     ATTR_ASSUMED_STATE,
@@ -201,7 +200,7 @@ FORMS: dict[tuple[str, str], tuple[str, Callable[..., probatio.Schema], tuple[An
     ("AirfiConfigFlowHandler", "discovery_confirm"): (
         "config.step.discovery_confirm",
         get_discovery_confirm_schema,
-        (AirfiDiscoveredDevice(host="192.0.2.1", serial=1, model_id=1),),
+        ("",),
     ),
     ("AirfiConfigFlowHandler", "reconfigure_unverified"): (
         "config.step.reconfigure_unverified",
