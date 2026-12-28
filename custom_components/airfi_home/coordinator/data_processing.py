@@ -1,13 +1,15 @@
 """Coordinator data processing for Modbus payloads."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
+from datetime import datetime
 from typing import Any
 
 from custom_components.airfi_home.api.register_map import MapVersion
 from custom_components.airfi_home.api.registers import FAN_SPEED, FORCED_CONTROL, MAP_VERSION, Register, RegisterTable
 from custom_components.airfi_home.api.version import version_tuple
 from custom_components.airfi_home.utils.fan import FORCED_CONTROL_STOP
+from homeassistant.util import dt as dt_util
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,6 +22,8 @@ class AirfiDeviceData:
     input_registers: list[int]
     ventilation_running: bool = True
     """Whether both fans turn, which takes more than one poll to tell; the coordinator fills it in."""
+    polled_at: datetime = field(default_factory=dt_util.utcnow)
+    """When the poll read the unit; a value written since then does not change it."""
 
     @property
     def forced_stop(self) -> bool:

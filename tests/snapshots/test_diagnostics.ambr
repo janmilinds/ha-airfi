@@ -8,6 +8,7 @@
         'holding_registers',
         'input_registers',
         'ventilation_running',
+        'polled_at',
       ]),
       'last_update_success': True,
       'update_interval': '0:00:10',
