@@ -43,7 +43,7 @@ Also included: guided repairs when the unit stays unreachable or its fans stay s
 - Shows when the damper of a connected cooker hood is open (diagnostic, enabled once it opens)
 - Fault and alarm sensors: fan fault, emergency stop, fire risk alarm and freezing risk alarm; each error code E0–E8 and E10
 - Filter change reminder: shows when the filters are due, with a button to reset it and the interval to choose
-- Timed boost of 30 to 120 minutes, with the time it ends (register map 2.9 or newer)
+- Timed boost of 30 to 120 minutes, with the time it ends (register map 2.8 or newer)
 - A dashboard card laid out like the unit's control panel, installed with the integration; it also shows faults, a due filter change and a new firmware ([Control panel card](docs/user/CONFIGURATION.md#control-panel-card))
 - Shows when a new firmware version is available for the unit
 - Diagnostic sensors: firmware version, Modbus register version (disabled by default)
@@ -243,7 +243,7 @@ The last two are enabled when the reminder is in use. See [Filter change reminde
 
 See [Temperature and bypass settings](docs/user/CONFIGURATION.md#temperature-and-bypass-settings).
 
-### Boost (register map 2.9 or newer)
+### Boost (register map 2.8 or newer)
 
 - **Boost timer** (select) — 0, 30, 60, 90 or 120 minutes; choosing a time starts a boost, 0 stops it
 - **Boost ends** (sensor) — when the running boost ends

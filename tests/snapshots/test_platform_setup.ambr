@@ -2275,6 +2275,19 @@
         <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <FanEntityFeature: 49>,
       }),
     ),
+    'number.airfi_model_60_l_boost_increase': tuple(
+      '12345678_boost_increase',
+      '50',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Boost increase',
+        <NumberEntityCapabilityAttribute.MAX: 'max'>: 100,
+        <NumberEntityCapabilityAttribute.MIN: 'min'>: 0,
+        <NumberEntityCapabilityAttribute.MODE: 'mode'>: <NumberMode.AUTO: 'auto'>,
+        <NumberEntityCapabilityAttribute.STEP: 'step'>: 1,
+        <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfRatio.PERCENTAGE: '%'>,
+      }),
+    ),
     'number.airfi_model_60_l_bypass_adjustment_delay': tuple(
       '12345678_bypass_adjustment_delay',
       '0',
@@ -2359,6 +2372,21 @@
         <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
       }),
     ),
+    'select.airfi_model_60_l_boost_timer': tuple(
+      '12345678_boost_timer',
+      '60',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Boost timer',
+        <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+          '0',
+          '30',
+          '60',
+          '90',
+          '120',
+        ]),
+      }),
+    ),
     'select.airfi_model_60_l_filter_change_interval': tuple(
       '12345678_filter_change_interval',
       '2',
@@ -2374,6 +2402,15 @@
           '5',
           '6',
         ]),
+      }),
+    ),
+    'sensor.airfi_model_60_l_boost_ends': tuple(
+      '12345678_boost_end',
+      '2026-12-01T12:45:00+00:00',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Boost ends',
       }),
     ),
     'sensor.airfi_model_60_l_exhaust_air_temperature': tuple(

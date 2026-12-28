@@ -78,7 +78,7 @@ async def test_boost_end_moves_when_the_boost_changes(
 
 
 @pytest.mark.integration
-async def test_boost_end_is_not_offered_before_register_map_2_9(
+async def test_boost_end_is_not_offered_before_register_map_2_8(
     hass: HomeAssistant,
     init_integration: MockConfigEntry,
 ) -> None:

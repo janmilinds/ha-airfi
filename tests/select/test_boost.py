@@ -97,7 +97,7 @@ async def test_selected_option_shows_until_the_unit_reports(
 
 
 @pytest.mark.integration
-async def test_boost_is_not_offered_before_register_map_2_9(
+async def test_boost_is_not_offered_before_register_map_2_8(
     hass: HomeAssistant,
     init_integration: MockConfigEntry,
 ) -> None:

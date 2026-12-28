@@ -30,7 +30,7 @@ async def async_setup_entry(
     entry: AirfiConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up the number platform; the boost increase needs register map 2.9 or newer."""
+    """Set up the number platform; the boost increase needs register map 2.8 or newer."""
     coordinator = entry.runtime_data.coordinator
     boost_descriptions = BOOST_DESCRIPTIONS if coordinator.feature_manager.has_feature("boost") else ()
     async_add_register_entities(

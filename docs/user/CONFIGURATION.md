@@ -273,7 +273,7 @@ A boost airs the home more for a while, like the boost key on the unit's own con
 
 **At high speeds a boost may do nothing:** if either fan would go above 100 %, the unit does not boost at all. With the factory settings this happens at speed 5, where the fans already run at full power, and at speed 4 too if the increase is above 33 %.
 
-The unit updates the remaining time once a minute. The boost needs Modbus register map 2.9 or newer; on an older map these entities are not created.
+The unit updates the remaining time once a minute. The boost needs Modbus register map 2.8 or newer; on an older map these entities are not created.
 
 > [!TIP]
 > To start a boost of the time already shown again, choose a longer time, or run the action from an automation: selecting the option a dashboard already shows has no effect.
@@ -654,7 +654,7 @@ When the **Fireplace function** and **Sauna function** switches are enabled, a n
 | **Boost**                   | Moves to the next longer time: 30, 60, 90, 120 minutes, then off. The lit time is the remaining time, rounded up to the next step.                       |
 | Middle slots                | A switch is turned on or off; a sensor shows its value, and selecting it opens its details.                                                              |
 
-The boost keys are dimmed on a unit whose register map has no boost (older than 2.9). By default, the middle column shows the unit's name and status: the speed or away mode, the fireplace and sauna functions when on, and the remaining boost time. When the fans are stopped, the status is **Stopped**, neither a speed nor **Away** is lit, and **Away** and the boost keys are dimmed. While **Emergency stop** is on, the speed keys are dimmed too: the unit keeps the fans stopped whatever the speed, until the stop is released, for a stop by a command with the [Ventilation stopped](#ventilation-stopped) repair. The card reads a stop by a command from the **Operating mode** of **Ventilation**, and other stops from **Emergency stop** and **Ventilation running**. While only one fan has a fault, the lit speed or **Away** still shows how the unit runs, and the status names the fault, such as **Fault E3** ([Notices](#notices)).
+The boost keys are dimmed on a unit whose register map has no boost (older than 2.8). By default, the middle column shows the unit's name and status: the speed or away mode, the fireplace and sauna functions when on, and the remaining boost time. When the fans are stopped, the status is **Stopped**, neither a speed nor **Away** is lit, and **Away** and the boost keys are dimmed. While **Emergency stop** is on, the speed keys are dimmed too: the unit keeps the fans stopped whatever the speed, until the stop is released, for a stop by a command with the [Ventilation stopped](#ventilation-stopped) repair. The card reads a stop by a command from the **Operating mode** of **Ventilation**, and other stops from **Emergency stop** and **Ventilation running**. While only one fan has a fault, the lit speed or **Away** still shows how the unit runs, and the status names the fault, such as **Fault E3** ([Notices](#notices)).
 
 ### Notices
 
