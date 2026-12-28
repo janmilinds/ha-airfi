@@ -109,6 +109,9 @@ values they expect the unit to receive, so they check the definitions instead of
 definition, and returns None when the poll did not reach it or the unit's map is older than the one that fills it, so
 neither an entity nor coordinator logic sees that 0. Every write goes through `AirfiDataUpdateCoordinator.async_write()`,
 which encodes the value and refuses one the unit does not accept before anything reaches the unit.
+Once the unit has accepted a write, the coordinator puts the value into its data, so every entity shows it at once. It
+stays there until a poll that started after the write has read the unit: an earlier poll can still hold the old value.
+Only polls feed the ventilation monitor and the repair issues, with the values as the unit reported them.
 `tests/api/test_registers.py` checks each definition against [REGISTER_MAP.md](REGISTER_MAP.md): the address of the
 register its table's section gives the name the test lists for the definition, the same scale, and a write range within
 the documented one.

@@ -10,6 +10,9 @@ which the first successful poll resolves. Fans stopped by a command for STOPPED_
 raise another, which the first poll without the stop resolves. A fan that stands for UNEXPLAINED_STOP_ISSUE_SECONDS
 with no command to explain it raises a third, which names the cause and closes once the fans turn or a command stops them.
 
+A written value takes the place of the polled one until a poll that started after the write has read the unit, because
+an earlier poll can still hold the old value.
+
 For more information on coordinators:
 https://developers.home-assistant.io/docs/integration_fetching_data#coordinated-single-api-poll-for-data-for-all-entities
 """
@@ -90,8 +93,9 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         self._next_poll_moved: bool = False
         self._reload_scheduled: bool = False
         self._ventilation = VentilationMonitor()
-        self.writes_completed: int = 0
-        """How many writes have succeeded, so a poll's data tells whether it read the unit after a given write."""
+        self._writes_completed = 0
+        self._written: dict[int, tuple[int, int]] = {}
+        """The raw value last written to each holding register no later poll has read, after the number of its write."""
         fault_issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self._ventilation_fault_issue_id)
         cause = fault_issue.data.get(ISSUE_DATA_CAUSE) if fault_issue is not None and fault_issue.data else None
         if isinstance(cause, str):
@@ -187,7 +191,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
                 the next poll forward.
         """
         retry_after: int | None = None
-        writes_before = self.writes_completed
+        writes_before = self._writes_completed
         try:
             raw_data = await self.config_entry.runtime_data.client.async_get_data()
             self._async_on_connection_restored()
@@ -213,7 +217,14 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
                 retry_after=retry_after,
             ) from exception
         else:
-            return replace(payload, writes_before=writes_before)
+            return self._with_later_writes(payload, writes_before)
+
+    def _with_later_writes(self, data: AirfiDeviceData, writes_before: int) -> AirfiDeviceData:
+        """Forget the writes completed before the poll started, and keep the values of the later ones in its data."""
+        self._written = {
+            address: (number, raw) for address, (number, raw) in self._written.items() if number > writes_before
+        }
+        return data.with_written({address: raw for address, (_, raw) in self._written.items()})
 
     def _async_on_connection_lost(self) -> None:
         """Start the outage timer, and raise the repairs issue once the outage has lasted long enough."""
@@ -410,7 +421,8 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
     async def async_write[ValueT](self, register: Register[ValueT], value: ValueT) -> None:
         """Write a value to a holding register through the API client, as the register's definition encodes it.
 
-        Entities write through this method rather than the API client, which keeps the three-layer architecture.
+        Entities write through this method rather than the API client, which keeps the three-layer architecture. Every
+        entity shows the value once the unit has accepted it; the caller requests the poll that confirms it.
 
         Raises:
             ServiceValidationError: Translated, if the unit does not accept the value, before anything is sent.
@@ -438,4 +450,8 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
                 translation_domain=DOMAIN,
                 translation_key="write_failed",
             ) from exception
-        self.writes_completed += 1
+        self._writes_completed += 1
+        self._written[register.address] = (self._writes_completed, raw)
+        self.data = self.data.with_written({register.address: raw})
+        # Unlike async_set_updated_data(), this keeps the poll timer and the unit's availability as they are.
+        self.async_update_listeners()

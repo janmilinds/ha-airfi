@@ -24,6 +24,9 @@ paths:
 - ✅ Every write is `coordinator.async_write(definition, value)`; it encodes the value and refuses one outside
   `accepts`. `tests/api/test_registers.py` checks each address against the register `REGISTER_MAP.md` gives the name
   listed in its `DOCUMENTED_NAMES`, and each write range against the documented one.
+- ❌ An entity keeps no written value of its own: `async_write()` puts it into `coordinator.data` for every entity, until
+  a poll that started after the write reports the register. Only a value requested but not yet written, as the fan
+  shows during a drag, belongs to the entity.
 - ✅ Before an entity offers a value, read the register's notes in `REGISTER_MAP.md` for models or software that refuse
   it, and create or limit the entity to match: the unit refuses speed 0 on most models up to software 3.4.0, and low
   temperatures on models with a water coil. Exception: an entity the user already enabled stays and fails with an
