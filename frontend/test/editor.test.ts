@@ -149,6 +149,18 @@ describe("the editor", () => {
     expect(form?.data.readouts).toEqual([{ entity: id("sensor.boost_end") }]);
   });
 
+  it("keeps the form as it is while other entities change, and follows a new language", async () => {
+    const hass = makeHass();
+    const { element, form } = await editor({ type: TYPE, device: DEVICE }, hass);
+    const schema = form?.schema;
+    element.hass = { ...hass, states: { ...hass.states, "light.kitchen": { state: "on", attributes: {} } } };
+    await element.updateComplete;
+    expect(form?.schema).toBe(schema);
+    element.hass = { ...hass, language: "fi" };
+    await element.updateComplete;
+    expect(form?.schema).not.toBe(schema);
+  });
+
   it("reports a change, moving the slots along when the device changes", async () => {
     const { element, form } = await editor({ type: TYPE, device: DEVICE, top: id("switch.sauna_function") });
     const changed = vi.fn();

@@ -36,12 +36,15 @@ function status(card: Card): string | undefined {
   return text(card, ".status");
 }
 
-function lastCall(hass: HomeAssistant): unknown[] {
-  return (hass.callService as ReturnType<typeof vi.fn>).mock.lastCall ?? [];
-}
-
 function calls(hass: HomeAssistant): unknown[][] {
   return (hass.callService as ReturnType<typeof vi.fn>).mock.calls;
+}
+
+/** What Home Assistant is told to open the details of. */
+function moreInfo(card: Card): ReturnType<typeof vi.fn> {
+  const opened = vi.fn();
+  card.addEventListener("hass-more-info", (event) => opened((event as CustomEvent).detail));
+  return opened;
 }
 
 /** Fake the timers a chosen speed or boost waits on. */
@@ -777,8 +780,7 @@ describe("the notices", () => {
         "update.firmware": "on",
       })
     );
-    button(card, "More, 2 notices").click();
-    await card.updateComplete;
+    await press(card, "More, 2 notices");
     expect(button(card, "Close").getAttribute("aria-expanded")).toBe("true");
     expect(card.shadowRoot.querySelector(".panel")?.hasAttribute("inert")).toBe(true);
     expect([...card.shadowRoot.querySelectorAll(".sheet li")].map((li) => li.textContent?.trim())).toEqual([
@@ -790,18 +792,15 @@ describe("the notices", () => {
 
   it("opens an entity's dialog from its notice", async () => {
     const card = await mount(running(3, { "binary_sensor.error_e2": "on" }));
-    button(card, "More, 1 notice").click();
-    await card.updateComplete;
-    const opened = vi.fn();
-    card.addEventListener("hass-more-info", (event) => opened((event as CustomEvent).detail));
+    await press(card, "More, 1 notice");
+    const opened = moreInfo(card);
     card.shadowRoot.querySelector<HTMLButtonElement>(".sheet .notice")?.click();
     expect(opened).toHaveBeenCalledWith({ entityId: id("binary_sensor.error_e2") });
   });
 
   it("says when nothing needs attention", async () => {
     const card = await mount(running(3));
-    button(card, "More").click();
-    await card.updateComplete;
+    await press(card, "More");
     expect(text(card, ".sheet .empty")).toBe("Nothing needs attention");
   });
 
@@ -815,14 +814,11 @@ describe("the notices", () => {
 
   it("closes with the key or with Escape, returning the focus to the key", async () => {
     const card = await mount(running(3));
-    button(card, "More").click();
-    await card.updateComplete;
-    button(card, "Close").click();
-    await card.updateComplete;
+    await press(card, "More");
+    await press(card, "Close");
     expect(card.shadowRoot.querySelector(".sheet")).toBeNull();
 
-    button(card, "More").click();
-    await card.updateComplete;
+    await press(card, "More");
     const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true });
     card.shadowRoot.querySelector(".sheet")?.dispatchEvent(escape);
     await card.updateComplete;
@@ -844,8 +840,7 @@ describe("the notices", () => {
 
   it("closes when the card moves to another device", async () => {
     const card = await mount(running(3));
-    button(card, "More").click();
-    await card.updateComplete;
+    await press(card, "More");
     card.setConfig({ type: `custom:${CARD_TYPE}`, device: "device-2" });
     card.setConfig({ type: `custom:${CARD_TYPE}`, device: DEVICE });
     await card.updateComplete;
@@ -863,7 +858,7 @@ describe("the middle column", () => {
     expect(key.getAttribute("aria-pressed")).toBe("true");
     expect(key.classList.contains("switch")).toBe(true);
     key.click();
-    expect(lastCall(hass)).toEqual(["switch", "toggle", { entity_id: id("switch.fireplace_function") }]);
+    expect(calls(hass)).toEqual([["switch", "toggle", { entity_id: id("switch.fireplace_function") }]]);
   });
 
   it("shows a sensor's value in a slot and opens its dialog", async () => {
@@ -873,8 +868,7 @@ describe("the middle column", () => {
     const card = await mount(hass, { bottom: "sensor.co2", labels: true });
     const key = button(card, "CO2: 640 ppm");
     expect(key.querySelector(".label")?.textContent).toBe("CO2");
-    const opened = vi.fn();
-    card.addEventListener("hass-more-info", (event) => opened((event as CustomEvent).detail));
+    const opened = moreInfo(card);
     key.click();
     expect(opened).toHaveBeenCalledWith({ entityId: "sensor.co2" });
   });
@@ -899,7 +893,7 @@ describe("the middle column", () => {
     const key = button(card, "Kitchen");
     expect(key.classList.contains("switch")).toBe(false);
     key.click();
-    expect(lastCall(hass)).toEqual(["light", "toggle", { entity_id: "light.kitchen" }]);
+    expect(calls(hass)).toEqual([["light", "toggle", { entity_id: "light.kitchen" }]]);
   });
 
   it("shows the available readings as an icon and a value, naming them only for screen readers and the tooltip", async () => {
@@ -1118,8 +1112,7 @@ describe("the middle column", () => {
   it("opens a reading's dialog when it is pressed", async () => {
     const hass = running(3, { "sensor.humidity": { state: "41", attributes: { friendly_name: "Humidity" } } });
     const card = await mount(hass, { readouts: [{ entity: "sensor.humidity" }] });
-    const opened = vi.fn();
-    card.addEventListener("hass-more-info", (event) => opened((event as CustomEvent).detail));
+    const opened = moreInfo(card);
     button(card, "Humidity: 41").click();
     expect(opened).toHaveBeenCalledWith({ entityId: "sensor.humidity" });
   });

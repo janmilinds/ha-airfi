@@ -86,18 +86,14 @@ export class PendingValue<T> implements ReactiveController {
   private async _sendChoice(choice: Choice<T>): Promise<void> {
     window.clearTimeout(choice.timer);
     choice.sent = true;
-    let failed = false;
     try {
       await this._send(choice.value);
     } catch {
       // Home Assistant's frontend has already shown the error.
-      failed = true;
-    }
-    if (this._choice !== choice) return;
-    if (failed) {
-      this.drop();
+      if (this._choice === choice) this.drop();
       return;
     }
+    if (this._choice !== choice) return;
     choice.finished = true;
     choice.timer = window.setTimeout(() => this.drop(), REPORT_TIMEOUT_MS);
     this._follow();
