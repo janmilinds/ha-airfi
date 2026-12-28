@@ -314,9 +314,11 @@ How to write it is in [`AI_POLICY.md`](AI_POLICY.md) › _Agents and publication
   commit, so it follows the commit subject format; its description becomes the commit body. A pull request that
   carries more than one change users see lists each further one at the end of its description as a conventional
   commit message of its own, such as `fix(config-flow): refuse the address of another unit`; release-please gives
-  each its own changelog line, and `BEGIN_COMMIT_OVERRIDE` … `END_COMMIT_OVERRIDE` in a merged pull request's
-  description corrects them afterwards. Rebase only a pull request whose commits each pass the _Check each
-  commit_ step, and only when the developer asks.
+  each its own changelog line. **Keep each of these lines within 72 characters**, type and scope included: GitHub
+  wraps the squash commit's body there, and the changelog gets only the first part. `BEGIN_COMMIT_OVERRIDE` …
+  `END_COMMIT_OVERRIDE` in a merged pull request's description corrects them afterwards; it replaces the whole
+  message, so it repeats the title. Rebase only a pull request whose commits each pass the _Check each commit_ step,
+  and only when the developer asks.
 - **A pull request still being worked on is a draft** (`gh pr create --draft`); CI skips drafts. Mark it ready
   (`gh pr ready`) once `script/lint`, `script/type-check` and `script/test` pass locally.
 - Updating a branch from `main`, conflicts, splitting mixed work and stacked pull requests:
