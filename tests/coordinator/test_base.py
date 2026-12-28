@@ -27,6 +27,7 @@ from custom_components.airfi_home.const import (
     UPDATE_INTERVAL,
 )
 from custom_components.airfi_home.coordinator import AirfiDataUpdateCoordinator
+from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
 from custom_components.airfi_home.coordinator.feature_manager import AirfiDeviceError, InvalidDeviceDataError
 from custom_components.airfi_home.data import AirfiData
 from homeassistant.components.fan import ATTR_PERCENTAGE, DOMAIN as FAN_DOMAIN, SERVICE_SET_PERCENTAGE
@@ -84,6 +85,12 @@ def _build_coordinator(hass, config_entry, mock_integration) -> tuple[AirfiDataU
         coordinator=coordinator,
         firmware_coordinator=MagicMock(),
         integration=mock_integration,
+    )
+    coordinator.data = AirfiDeviceData(
+        firmware_version="3.1.0",
+        modbus_register_version="2.7.0",
+        holding_registers=[0] * 59,
+        input_registers=[0] * 42,
     )
     return coordinator, client
 

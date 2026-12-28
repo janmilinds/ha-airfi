@@ -359,7 +359,7 @@ class AirfiPanelCard extends LitElement {
     return Number.isNaN(time) ? null : time;
   }
 
-  /** Whether the end time belongs to the option: the select reports a new one a poll before the end time follows. */
+  /** Whether the end time belongs to the option: the new states of the select and the end time arrive one by one. */
   private _boostEndFits(option: string): boolean {
     const endsAt = this._boostEndsAt();
     return endsAt === null || Math.abs(endsAt - Date.now() - Number(option) * 60_000) <= BOOST_END_TOLERANCE_MS;

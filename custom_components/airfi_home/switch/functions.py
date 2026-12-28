@@ -1,7 +1,7 @@
 """Switch entities for Airfi special functions (sauna, fireplace, boosted cooling) and the CO2 boost."""
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from custom_components.airfi_home.api.registers import (
     BOOSTED_COOLING,
@@ -14,10 +14,6 @@ from custom_components.airfi_home.entity import AirfiEntity
 from custom_components.airfi_home.entity_utils.registers import AirfiRegisterDescription
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 from homeassistant.const import EntityCategory
-from homeassistant.core import callback
-
-if TYPE_CHECKING:
-    from custom_components.airfi_home.coordinator import AirfiDataUpdateCoordinator
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -59,46 +55,21 @@ class AirfiFunctionSwitch(SwitchEntity, AirfiEntity):
 
     Each switch controls a special ventilation function (sauna, fireplace,
     boosted cooling) or the CO2 boost via a dedicated Modbus holding register.
-
-    Uses optimistic state updates: writes the expected value to HA immediately
-    after the Modbus write succeeds, then requests a coordinator refresh to
-    confirm. This prevents the UI from briefly bouncing back to the old state.
     """
 
     entity_description: AirfiSwitchEntityDescription
 
-    def __init__(
-        self,
-        coordinator: AirfiDataUpdateCoordinator,
-        entity_description: AirfiSwitchEntityDescription,
-    ) -> None:
-        """Initialize with no optimistic state."""
-        super().__init__(coordinator, entity_description)
-        self._optimistic_state: bool | None = None
-
     @property
     def is_on(self) -> bool | None:
         """Return True if the function is active."""
-        if self._optimistic_state is not None:
-            return self._optimistic_state
         return self.entity_description.value(self.coordinator.data)
-
-    @callback
-    def _handle_coordinator_update(self) -> None:
-        """Clear optimistic state when real data arrives from coordinator."""
-        self._optimistic_state = None
-        super()._handle_coordinator_update()
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Activate the function."""
         await self.coordinator.async_write(self.entity_description.register, True)
-        self._optimistic_state = True
-        self.async_write_ha_state()
         await self.coordinator.async_request_refresh()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Deactivate the function."""
         await self.coordinator.async_write(self.entity_description.register, False)
-        self._optimistic_state = False
-        self.async_write_ha_state()
         await self.coordinator.async_request_refresh()

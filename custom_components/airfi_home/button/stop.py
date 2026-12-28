@@ -37,6 +37,6 @@ class AirfiStopVentilationButton(ButtonEntity, AirfiEntity):
     """Stop the fans by speed 0, which any other speed releases: the fan entity's turn on, or the unit's own panel."""
 
     async def async_press(self) -> None:
-        """Write speed 0, then read the unit at once, so the fan's turn on that follows sees the stop."""
+        """Write speed 0, then read the unit at once, so whether the ventilation runs follows without a delay."""
         await self.coordinator.async_write(FAN_SPEED, 0)
         await self.coordinator.async_refresh()
