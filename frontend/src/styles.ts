@@ -136,7 +136,8 @@ export const cardStyles = css`
     background: var(--orange-color, #ff9800);
   }
   .status .unavailable ha-icon,
-  .note .unavailable ha-icon {
+  .note .unavailable ha-icon,
+  .empty .unavailable ha-icon {
     --mdc-icon-size: 12px;
     margin: 0;
     vertical-align: baseline;
@@ -508,8 +509,10 @@ export const cardStyles = css`
     margin-left: 2px;
     opacity: 0.8;
   }
-  .vseg button:hover:not(.selected):not(:disabled) {
-    background: var(--c-primary-soft);
+  @media (hover: hover) {
+    .vseg button:hover:not(.selected):not(:disabled) {
+      background: var(--c-primary-soft);
+    }
   }
   .vseg button.selected {
     background: var(--c-primary);
