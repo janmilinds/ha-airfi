@@ -324,8 +324,14 @@
       "boost_increase": {
         "name": "Tehostuksen lisäys"
       },
+      "bypass_adjustment_delay": {
+        "name": "Ohituksen säätöviive"
+      },
       "bypass_extract_air_threshold": {
         "name": "Ohituksen poistoilman kynnyslämpötila"
+      },
+      "bypass_outdoor_air_threshold": {
+        "name": "Ohituksen ulkoilman kynnyslämpötila"
       },
       "carbon_dioxide_boost_limit": {
         "name": "Hiilidioksiditehostuksen raja"

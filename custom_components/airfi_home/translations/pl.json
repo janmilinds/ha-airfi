@@ -324,8 +324,14 @@
       "boost_increase": {
         "name": "Przyrost wzmocnienia"
       },
+      "bypass_adjustment_delay": {
+        "name": "Opóźnienie regulacji bypassu"
+      },
       "bypass_extract_air_threshold": {
         "name": "Próg temperatury wywiewu dla bypassu"
+      },
+      "bypass_outdoor_air_threshold": {
+        "name": "Próg temperatury zewnętrznej dla bypassu"
       },
       "carbon_dioxide_boost_limit": {
         "name": "Próg wzmocnienia CO2"

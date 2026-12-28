@@ -238,8 +238,10 @@ The last two are enabled when the reminder is in use. See [Filter change reminde
 - Supply air away temperature setting (configuration; target temperature in away mode, 5–26 °C; register map 2.3 or newer)
 - Supply air minimum temperature setting (configuration; how far the heat recovery bypass may cool the supply air, 10–25 °C; register map 2.1 or newer)
 - Bypass extract air threshold (configuration; the extract air temperature above which the heat recovery bypass may open, 15–30 °C; register map 2.1 or newer)
+- Bypass outdoor air threshold (configuration; the outdoor air temperature below which the heat recovery bypass stays closed, 1–30 °C, 9–30 °C on units with a water coil; register map 2.1 or newer)
+- Bypass adjustment delay (configuration, disabled by default; minutes between the heat recovery bypass's steps, 5–30; register map 2.1 or newer)
 
-See [Temperature settings](docs/user/CONFIGURATION.md#temperature-settings).
+See [Temperature and bypass settings](docs/user/CONFIGURATION.md#temperature-and-bypass-settings).
 
 ### Boost (register map 2.9 or newer)
 

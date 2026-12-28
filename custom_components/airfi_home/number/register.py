@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from custom_components.airfi_home.api.registers import CARBON_DIOXIDE, CARBON_DIOXIDE_BOOST_LIMIT
 from custom_components.airfi_home.entity import AirfiEntity
 from custom_components.airfi_home.entity_utils.registers import AirfiRegisterDescription
+from custom_components.airfi_home.utils import has_water_coil
 from homeassistant.components.number import NumberDeviceClass, NumberEntity, NumberEntityDescription, NumberMode
 from homeassistant.const import EntityCategory, UnitOfRatio
 
@@ -12,6 +13,9 @@ from homeassistant.const import EntityCategory, UnitOfRatio
 @dataclass(frozen=True, kw_only=True)
 class AirfiNumberEntityDescription(NumberEntityDescription, AirfiRegisterDescription[float]):
     """Number description backed by one register."""
+
+    water_coil_min_value: float | None = None
+    """The lowest value a unit with a water coil accepts, where it refuses some of `native_min_value`."""
 
 
 ENTITY_DESCRIPTIONS: tuple[AirfiNumberEntityDescription, ...] = (
@@ -35,6 +39,14 @@ class AirfiRegisterNumber(NumberEntity, AirfiEntity):
     """Number showing one holding register and writing the value set as a whole number."""
 
     entity_description: AirfiNumberEntityDescription
+
+    @property
+    def native_min_value(self) -> float:
+        """Return the lowest value, which is higher on some settings of a unit with a water coil."""
+        lowest = self.entity_description.water_coil_min_value
+        if lowest is not None and has_water_coil(self.coordinator.config_entry):
+            return lowest
+        return super().native_min_value
 
     @property
     def native_value(self) -> float | None:

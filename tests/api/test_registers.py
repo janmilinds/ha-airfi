@@ -59,6 +59,8 @@ DOCUMENTED_NAMES = {
     "AWAY_MODE": "Home / away",
     "FILTER_CHANGE_REMINDER": "Filter change reminder",
     "BYPASS_EXTRACT_AIR_THRESHOLD": "Bypass setpoint",
+    "BYPASS_OUTDOOR_AIR_THRESHOLD": "Bypass outdoor air lower limit",
+    "BYPASS_ADJUSTMENT_DELAY": "Bypass delay",
     "SUPPLY_AIR_MINIMUM": "Supply air minimum",
     "BOOSTED_COOLING": "Enhanced cooling allowed",
     "AWAY_MODE_TEMPERATURE_SETPOINT": "Away temperature setpoint",

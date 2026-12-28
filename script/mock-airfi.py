@@ -134,6 +134,8 @@ HOLDING_REGISTER_FILTER_INTERVAL = registers.FILTER_CHANGE_INTERVAL.address
 HOLDING_REGISTER_FAN_ACTIVE = registers.AWAY_MODE.address
 HOLDING_REGISTER_FILTER_REMINDER = registers.FILTER_CHANGE_REMINDER.address
 HOLDING_REGISTER_BYPASS_EXTRACT_AIR_THRESHOLD = registers.BYPASS_EXTRACT_AIR_THRESHOLD.address
+HOLDING_REGISTER_BYPASS_OUTDOOR_AIR_THRESHOLD = registers.BYPASS_OUTDOOR_AIR_THRESHOLD.address
+HOLDING_REGISTER_BYPASS_ADJUSTMENT_DELAY = registers.BYPASS_ADJUSTMENT_DELAY.address
 HOLDING_REGISTER_MINIMUM_TEMPERATURE = registers.SUPPLY_AIR_MINIMUM.address
 HOLDING_REGISTER_AWAY_TEMPERATURE = registers.AWAY_MODE_TEMPERATURE_SETPOINT.address
 HOLDING_REGISTER_CARBON_DIOXIDE_BOOST_LIMIT = registers.CARBON_DIOXIDE_BOOST_LIMIT.address
@@ -323,12 +325,14 @@ def build_input_registers(*, firmware: MapVersion, map_version: MapVersion) -> l
 def build_holding_registers(*, map_version: MapVersion) -> list[int]:
     """Build holding registers: speed 3, at home, supply air setpoint 20 °C, minimum 15 °C, away 17 °C.
 
-    The boost speed is 50 %; the bypass threshold, 22 °C, and the CO2 boost limit are the ones a new unit comes with.
+    The boost speed is 50 %; the bypass settings and the CO2 boost limit are the ones a new unit comes with.
     """
     values = [0] * register_counts(map_version)[1]
     _set(values, HOLDING_REGISTER_FAN_SPEED, 3)
     _set(values, HOLDING_REGISTER_TARGET_TEMPERATURE, 200)
     _set(values, HOLDING_REGISTER_BYPASS_EXTRACT_AIR_THRESHOLD, 22)
+    _set(values, HOLDING_REGISTER_BYPASS_OUTDOOR_AIR_THRESHOLD, 9)
+    _set(values, HOLDING_REGISTER_BYPASS_ADJUSTMENT_DELAY, 5)
     _set(values, HOLDING_REGISTER_MINIMUM_TEMPERATURE, 15)
     _set(values, HOLDING_REGISTER_AWAY_TEMPERATURE, 170)
     _set(values, HOLDING_REGISTER_BOOST_SPEED, DEFAULT_BOOST_SPEED)

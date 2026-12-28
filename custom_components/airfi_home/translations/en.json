@@ -324,8 +324,14 @@
       "boost_increase": {
         "name": "Boost increase"
       },
+      "bypass_adjustment_delay": {
+        "name": "Bypass adjustment delay"
+      },
       "bypass_extract_air_threshold": {
         "name": "Bypass extract air threshold"
+      },
+      "bypass_outdoor_air_threshold": {
+        "name": "Bypass outdoor air threshold"
       },
       "carbon_dioxide_boost_limit": {
         "name": "Carbon dioxide boost limit"
