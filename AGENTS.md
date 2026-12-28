@@ -322,6 +322,9 @@ How to write it is in [`AI_POLICY.md`](AI_POLICY.md) › _Agents and publication
 - Updating a branch from `main`, conflicts, splitting mixed work and stacked pull requests:
   [`blueprint-release/references/branches-and-pull-requests.md`](.agents/skills/blueprint-release/references/branches-and-pull-requests.md).
 - When a task completes and the developer moves on, offer a commit message based on the work done.
+- **`fix` means broken in the latest published release.** Compare with its tag, not with `main`: a bug that came in
+  after it is no `fix`, in a pull request's title or in the lines at the end of its description, because no user has
+  met it. Correcting it is a `chore`, as are simplifying and tidying code.
 - Format: [Conventional Commits](https://www.conventionalcommits.org/), enforced by the commitlint hook — see
   `.agents/instructions/blueprint.commit-message.instructions.md`.
 
