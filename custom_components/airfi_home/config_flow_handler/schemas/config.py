@@ -1,19 +1,4 @@
-"""
-Config flow schemas.
-
-Schemas for the main configuration flow steps:
-- User setup
-- Reconfiguration, and the address a repair asks for
-- The Modbus ID of a unit that does not respond
-- The speed a repair starts stopped fans at
-- Discovery
-- Discovery confirm (select device + override name)
-
-When this file grows too large (>300 lines), consider splitting into:
-- user.py: User setup schemas
-- reconfigure.py: Reconfiguration schemas
-- discovery.py: Discovery schemas
-"""
+"""Schemas of the config flow's forms, and of the repair flows' that ask for the same values."""
 
 from collections.abc import Mapping
 from typing import Any
@@ -21,7 +6,6 @@ from typing import Any
 import probatio
 
 from custom_components.airfi_home.const import (
-    AIRFI_MODELS,
     CONF_MODBUS_ID,
     CONF_MODEL_NAME,
     CONF_SERIAL_NUMBER,
@@ -32,33 +16,15 @@ from custom_components.airfi_home.const import (
     MODBUS_ID_MIN,
     SECTION_ADVANCED,
 )
-from custom_components.airfi_home.utils.discovery import AirfiDiscoveredDevice, get_model_name, unit_title
+from custom_components.airfi_home.utils.discovery import MODEL_NAMES, AirfiDiscoveredDevice, unit_title
 from custom_components.airfi_home.utils.fan import SPEED_RANGE
 from homeassistant.const import CONF_HOST, CONF_NAME
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers import selector
 
 
-def _get_model_options() -> list[selector.SelectOptionDict]:
-    """Return manual model selector options matching autodiscovery names."""
-    return [
-        selector.SelectOptionDict(value=name, label=name)
-        for model_id in range(1, (len(AIRFI_MODELS) * 2) + 1)
-        if (name := get_model_name(model_id))
-    ]
-
-
 def get_user_schema(defaults: Mapping[str, Any] | None = None) -> probatio.Schema:
-    """
-    Get schema for user step (initial setup).
-
-    Args:
-        defaults: Optional dictionary of default values to pre-populate the form.
-
-    Returns:
-        Voluptuous schema for user connection settings input.
-
-    """
+    """Return the manual setup form, pre-filled with what the user entered before."""
     defaults = defaults or {}
     return probatio.Schema(
         {
@@ -72,7 +38,7 @@ def get_user_schema(defaults: Mapping[str, Any] | None = None) -> probatio.Schem
                 default=defaults.get(CONF_MODEL_NAME, probatio.UNDEFINED),
             ): selector.SelectSelector(
                 selector.SelectSelectorConfig(
-                    options=_get_model_options(),
+                    options=list(MODEL_NAMES.values()),
                     sort=False,
                 ),
             ),
@@ -108,30 +74,18 @@ def _modbus_id_field(modbus_id: int) -> dict[probatio.Required, selector.NumberS
 
 
 def get_address_schema(host: str) -> probatio.Schema:
-    """
-    Get schema for a step that asks only for the unit's address.
-
-    Args:
-        host: Address to pre-fill in the form.
-
-    Returns:
-        Schema with the address field.
-
-    """
+    """Return the form that asks only for the unit's address."""
     return probatio.Schema(_host_field(host))
 
 
 def get_reconfigure_schema(host: str, modbus_id: int, *, show_advanced: bool = False) -> probatio.Schema:
     """
-    Get schema for reconfigure step: the address, and the Modbus ID in a section that starts collapsed.
+    Return the reconfigure form: the address, and the Modbus ID in a section that starts collapsed.
 
     Args:
         host: Address to pre-fill in the form.
         modbus_id: Modbus ID to pre-fill in the form.
         show_advanced: Open the section, such as when the unit did not respond to the ID in it.
-
-    Returns:
-        Schema for reconfiguration.
 
     """
     return probatio.Schema(
@@ -146,30 +100,12 @@ def get_reconfigure_schema(host: str, modbus_id: int, *, show_advanced: bool = F
 
 
 def get_modbus_id_schema(modbus_id: int) -> probatio.Schema:
-    """
-    Get schema for the step that asks for the Modbus ID of a unit that did not respond.
-
-    Args:
-        modbus_id: Modbus ID to pre-fill in the form, normally the one just tried.
-
-    Returns:
-        Schema with the Modbus ID field.
-
-    """
+    """Return the form that asks for the Modbus ID of a unit that did not respond, pre-filled with the one just tried."""
     return probatio.Schema(_modbus_id_field(modbus_id))
 
 
 def get_speed_schema(speed: int) -> probatio.Schema:
-    """
-    Get schema for the speed to start stopped fans at.
-
-    Args:
-        speed: Speed to preselect in the form.
-
-    Returns:
-        Schema with the speed field.
-
-    """
+    """Return the form that asks for the speed to start stopped fans at."""
     lowest, highest = SPEED_RANGE
     return probatio.Schema(
         {
@@ -181,16 +117,7 @@ def get_speed_schema(speed: int) -> probatio.Schema:
 
 
 def get_discovery_select_schema(devices: list[AirfiDiscoveredDevice]) -> probatio.Schema:
-    """
-    Get schema for discovery device selection step.
-
-    Args:
-        devices: List of discovered devices to select from.
-
-    Returns:
-        Voluptuous schema for selecting a discovered device.
-
-    """
+    """Return the list of found units, with the options to search for more and to add one manually."""
     device_options = [
         selector.SelectOptionDict(
             value=device.unique_key,
@@ -215,29 +142,11 @@ def get_discovery_select_schema(devices: list[AirfiDiscoveredDevice]) -> probati
     )
 
 
-def get_discovery_confirm_schema(
-    device: AirfiDiscoveredDevice,
-    suggested_name: str | None = None,
-) -> probatio.Schema:
-    """
-    Get schema for discovery device confirmation and naming.
-
-    Host and serial are shown via description placeholders (not editable).
-    Only the device name is editable and optional.
-
-    Args:
-        device: Discovered device to confirm.
-        suggested_name: Optional suggested name for the device.
-
-    Returns:
-        Voluptuous schema for confirming device and setting custom name.
-
-    """
-    default_name = suggested_name or unit_title(device.model_name)
-
+def get_discovery_confirm_schema(name: str) -> probatio.Schema:
+    """Return the form that asks only for the name of a found unit; the step's description shows the unit."""
     return probatio.Schema(
         {
-            probatio.Optional(CONF_NAME, default=default_name): selector.TextSelector(
+            probatio.Optional(CONF_NAME, default=name): selector.TextSelector(
                 selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT),
             ),
         },
@@ -245,13 +154,7 @@ def get_discovery_confirm_schema(
 
 
 def get_confirm_schema() -> probatio.Schema:
-    """
-    Get schema for a step that only asks the user to confirm.
-
-    Returns:
-        An empty schema; the step's description says what is confirmed.
-
-    """
+    """Return an empty form; the step's description says what is confirmed."""
     return probatio.Schema({})
 
 

@@ -93,7 +93,6 @@ custom_components/airfi_home/
 └── utils/                   # Integration-wide utilities
     ├── __init__.py
     ├── discovery.py         # UDP multicast scan and long-lived listener
-    ├── error_mapping.py     # Modbus error code mapping
     ├── fan.py               # Fan speeds
     └── frontend.py          # Serves the card and loads it on every dashboard page
 ```

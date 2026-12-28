@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import Callable
+from contextlib import AbstractContextManager
 from datetime import timedelta
 import socket
 import struct
@@ -16,12 +17,13 @@ from custom_components.airfi_home.const import (
     DISCOVERY_LISTENER_RETRY_SECONDS,
     DISCOVERY_MULTICAST_GROUP,
     DISCOVERY_MULTICAST_PORT,
+    DISCOVERY_QUIET_PERIOD_SECONDS,
     DOMAIN,
 )
 from custom_components.airfi_home.utils.discovery import (
     AirfiDiscoveredDevice,
-    AirfiDiscoveryService,
     announced_device_at,
+    async_scan,
     create_discovery_socket,
     get_model_id,
     get_model_name,
@@ -146,13 +148,6 @@ def test_parse_packet_wrong_port_returns_none() -> None:
 
 
 @pytest.mark.unit
-def test_parse_packet_struct_error_returns_none() -> None:
-    """Test that malformed packet data returns None on struct error."""
-    with patch("custom_components.airfi_home.utils.discovery.struct.unpack_from", side_effect=struct.error("bad")):
-        assert parse_announcement(b"\x00" * 12, "1.2.3.4") is None
-
-
-@pytest.mark.unit
 def test_parse_packet_model_id_zero_returns_none() -> None:
     """Test that model_id=0 is rejected as invalid."""
     # Build a 12-byte packet: valid IP, port=4000, serial=1, unknown=0, model_id=0
@@ -204,138 +199,78 @@ def test_create_socket_closes_socket_when_bind_fails() -> None:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.unit
-async def test_async_scan_socket_creation_failure() -> None:
-    """Test that async_scan raises OSError when socket creation fails."""
-    service = AirfiDiscoveryService()
-
-    with (
-        patch(
-            "custom_components.airfi_home.utils.discovery.create_discovery_socket", side_effect=OSError("bind failed")
-        ),
-        pytest.raises(OSError, match="bind failed"),
-    ):
-        await service.async_scan(timeout_seconds=1)
+DISCOVERY = "custom_components.airfi_home.utils.discovery"
+PACKET = bytes.fromhex("0a0200c0a00f4e61bc000102000000")
 
 
-@pytest.mark.unit
-async def test_async_scan_timeout_with_no_devices() -> None:
-    """Test that scan returns empty list after timeout with no packets."""
-    service = AirfiDiscoveryService()
-    mock_sock = MagicMock()
+def _receive(*results: tuple[float, bytes | OSError]) -> AbstractContextManager[AsyncMock]:
+    """Feed the scan packets or errors, each after a wait in seconds; after the last one the network stays quiet."""
+    waiting = iter(results)
 
-    with (
-        patch("custom_components.airfi_home.utils.discovery.create_discovery_socket", return_value=mock_sock),
-        patch.object(service, "_async_receive", new=AsyncMock(side_effect=TimeoutError)),
-    ):
-        result = await service.async_scan(timeout_seconds=0.1, quiet_period_seconds=0.05)
+    async def _recvfrom(_sock: socket.socket, _size: int) -> tuple[bytes, tuple[str, int]]:
+        delay, result = next(waiting, (60, b""))
+        await asyncio.sleep(delay)
+        if isinstance(result, OSError):
+            raise result
+        return result, ("172.17.0.2", 12345)
 
-    assert result == []
-    mock_sock.close.assert_called_once()
+    return patch.object(asyncio.get_running_loop(), "sock_recvfrom", AsyncMock(side_effect=_recvfrom))
 
 
 @pytest.mark.unit
-async def test_async_scan_finds_device() -> None:
-    """Test that scan returns a device when a valid packet is received."""
-    service = AirfiDiscoveryService()
-    mock_sock = MagicMock()
-    packet = bytes.fromhex("0a0200c0a00f4e61bc000102000000")
-
-    call_count = 0
-
-    async def _fake_receive():
-        nonlocal call_count
-        call_count += 1
-        if call_count == 1:
-            return (packet, ("172.17.0.2", 12345))
-        raise TimeoutError
-
-    with (
-        patch("custom_components.airfi_home.utils.discovery.create_discovery_socket", return_value=mock_sock),
-        patch.object(service, "_async_receive", side_effect=_fake_receive),
-    ):
-        result = await service.async_scan(timeout_seconds=0.3, quiet_period_seconds=0.1)
-
-    assert len(result) == 1
-    assert result[0].host == "192.0.2.10"
-    assert result[0].serial == 12345678
+async def test_async_scan_socket_creation_failure(discovery_socket: MagicMock) -> None:
+    """A socket that cannot be opened is the caller's to report."""
+    discovery_socket.side_effect = OSError("bind failed")
+    with pytest.raises(OSError, match="bind failed"):
+        await async_scan(1)
 
 
 @pytest.mark.unit
-async def test_async_scan_deduplicates_same_device() -> None:
-    """Test that scan deduplicates by unique_key (serial)."""
-    service = AirfiDiscoveryService()
-    mock_sock = MagicMock()
-    packet = bytes.fromhex("0a0200c0a00f4e61bc000102000000")
+@pytest.mark.parametrize(
+    ("received", "serials"),
+    [
+        pytest.param([], [], id="quiet-network"),
+        pytest.param([(0, b"short")], [], id="not-an-announcement"),
+        pytest.param([(0, PACKET)], [12345678], id="one-unit"),
+        pytest.param([(0, PACKET)] * 3, [12345678], id="same-unit-again"),
+        pytest.param([(0, PACKET), (0, OSError("boom"))], [12345678], id="error-while-receiving"),
+    ],
+)
+async def test_async_scan_returns_each_unit_heard_once(
+    discovery_socket: MagicMock, received: list[tuple[float, bytes | OSError]], serials: list[int]
+) -> None:
+    """The scan ends with what it heard, and closes its socket."""
+    sock = MagicMock()
+    discovery_socket.side_effect = None
+    discovery_socket.return_value = sock
+    with _receive(*received), patch(f"{DISCOVERY}.DISCOVERY_QUIET_PERIOD_SECONDS", 0.05):
+        devices = await async_scan(0.1)
 
-    call_count = 0
-
-    async def _fake_receive():
-        nonlocal call_count
-        call_count += 1
-        if call_count <= 3:
-            return (packet, ("172.17.0.2", 12345))
-        raise TimeoutError
-
-    with (
-        patch("custom_components.airfi_home.utils.discovery.create_discovery_socket", return_value=mock_sock),
-        patch.object(service, "_async_receive", side_effect=_fake_receive),
-    ):
-        result = await service.async_scan(timeout_seconds=0.3, quiet_period_seconds=0.1)
-
-    assert len(result) == 1
-
-
-@pytest.mark.unit
-async def test_async_scan_socket_error() -> None:
-    """A socket error while receiving ends the scan with what it found."""
-    service = AirfiDiscoveryService()
-    mock_sock = MagicMock()
-
-    with (
-        patch("custom_components.airfi_home.utils.discovery.create_discovery_socket", return_value=mock_sock),
-        patch.object(service, "_async_receive", new=AsyncMock(side_effect=OSError("boom"))),
-    ):
-        result = await service.async_scan(timeout_seconds=0.1)
-
-    assert result == []
-    mock_sock.close.assert_called_once()
-
-
-# ---------------------------------------------------------------------------
-# _async_receive
-# ---------------------------------------------------------------------------
+    assert [device.serial for device in devices] == serials
+    sock.close.assert_called_once()
 
 
 @pytest.mark.unit
-async def test_async_receive_delegates_to_loop() -> None:
-    """Test that _async_receive delegates to event loop."""
-    service = AirfiDiscoveryService()
-    service.sock = MagicMock()
-
-    expected = (b"data", ("1.2.3.4", 5000))
+async def test_async_scan_ends_early_once_the_network_is_quiet() -> None:
+    """After an announcement the scan waits only the quiet period, and never longer than its timeout."""
     loop = asyncio.get_running_loop()
+    with _receive((0, PACKET)), patch(f"{DISCOVERY}.DISCOVERY_QUIET_PERIOD_SECONDS", 0.05):
+        start = loop.time()
+        await async_scan(30)
+        assert loop.time() - start < 10
 
-    with patch.object(loop, "sock_recvfrom", new=AsyncMock(return_value=expected)):
-        result = await service._async_receive()  # noqa: SLF001
-
-    assert result == expected
-
-
-# ---------------------------------------------------------------------------
-# get_discovered_devices
-# ---------------------------------------------------------------------------
+    with _receive((0, PACKET)):
+        start = loop.time()
+        await async_scan(0.05)
+        assert loop.time() - start < DISCOVERY_QUIET_PERIOD_SECONDS
 
 
 @pytest.mark.unit
-def test_get_discovered_devices_returns_list() -> None:
-    """Test that get_discovered_devices returns stored devices."""
-    service = AirfiDiscoveryService()
-    device = AirfiDiscoveredDevice(host="192.168.1.10", serial=12345, model_id=1)
-    service.discovered = {"12345": device}
-
-    result = service.get_discovered_devices()
-    assert result == [device]
+async def test_async_scan_ends_on_time_when_packets_never_stop_waiting() -> None:
+    """Packets that are always waiting never give the loop a chance to time the scan out, so it checks the clock."""
+    packet = AsyncMock(return_value=(PACKET, ("172.17.0.2", 12345)))
+    with patch.object(asyncio.get_running_loop(), "sock_recvfrom", packet):
+        assert len(await async_scan(0.05)) == 1
 
 
 def _move_unit_to(modbus_unit: SimpleNamespace, host: str) -> None:

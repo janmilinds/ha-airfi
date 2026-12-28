@@ -4,6 +4,7 @@ import asyncio
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from itertools import product
 import logging
 import socket
 import struct
@@ -15,7 +16,6 @@ from custom_components.airfi_home.const import (
     DISCOVERY_LISTENER_RETRY_SECONDS,
     DISCOVERY_MULTICAST_GROUP,
     DISCOVERY_MULTICAST_PORT,
-    DISCOVERY_PACKET_TIMEOUT_SECONDS,
     DISCOVERY_QUIET_PERIOD_SECONDS,
     DOMAIN,
 )
@@ -26,20 +26,21 @@ from homeassistant.util.hass_dict import HassKey
 LOGGER = logging.getLogger(__name__)
 
 
+# A model has two IDs: the left-handed unit's, then the right-handed one's.
+MODEL_NAMES = {
+    model_id: f"Model {model.replace('{}', side)}"
+    for model_id, (model, side) in enumerate(product(AIRFI_MODELS, "LR"), start=1)
+}
+
+
 def get_model_name(model_id: int) -> str | None:
     """Return the model name, such as 'Model 60 L' or 'Model 100 R', or None for a model ID not in the table."""
-    index, right_handed = divmod(model_id - 1, 2)
-    if not 0 <= index < len(AIRFI_MODELS):
-        return None
-    return f"Model {AIRFI_MODELS[index].replace('{}', 'R' if right_handed else 'L')}"
+    return MODEL_NAMES.get(model_id)
 
 
 def get_model_id(model_name: str | None) -> int | None:
     """Return the model ID a model name was made from, or None for a name not in the table."""
-    return next(
-        (model_id for model_id in range(1, len(AIRFI_MODELS) * 2 + 1) if get_model_name(model_id) == model_name),
-        None,
-    )
+    return next((model_id for model_id, name in MODEL_NAMES.items() if name == model_name), None)
 
 
 def unit_title(model_name: str | None) -> str:
@@ -97,31 +98,17 @@ def parse_announcement(data: bytes, sender_ip: str) -> AirfiDiscoveredDevice | N
         LOGGER.debug("Packet too short: %d bytes", len(data))
         return None
 
-    try:
-        # Validate device port (bytes 4-5, little-endian uint16 must be 4000)
-        device_port = struct.unpack_from("<H", data, 4)[0]
-        if device_port != DISCOVERY_DEVICE_PORT:
-            LOGGER.debug("Ignoring non-Airfi packet (port %d)", device_port)
-            return None
-
-        packet_ip = socket.inet_ntoa(bytes(reversed(data[:4])))
-
-        # Parse serial (bytes 6-9, little-endian uint32)
-        serial = struct.unpack_from("<I", data, 6)[0]
-
-        # Parse model ID (byte 11)
-        model_id = data[11]
-
-        if model_id == 0:
-            LOGGER.debug("Invalid model_id: %d", model_id)
-            return None
-
-        host = packet_ip if packet_ip != "0.0.0.0" else sender_ip
-        return AirfiDiscoveredDevice(host=host, serial=serial, model_id=model_id)
-
-    except struct.error as err:
-        LOGGER.debug("Failed to parse packet: %s", err)
+    device_port, serial, model_id = struct.unpack_from("<HIxB", data, 4)
+    if device_port != DISCOVERY_DEVICE_PORT:
+        LOGGER.debug("Ignoring non-Airfi packet (port %d)", device_port)
         return None
+    if model_id == 0:
+        LOGGER.debug("Invalid model_id: %d", model_id)
+        return None
+
+    packet_ip = socket.inet_ntoa(bytes(reversed(data[:4])))
+    host = packet_ip if packet_ip != "0.0.0.0" else sender_ip
+    return AirfiDiscoveredDevice(host=host, serial=serial, model_id=model_id)
 
 
 def create_discovery_socket() -> socket.socket:
@@ -140,99 +127,36 @@ def create_discovery_socket() -> socket.socket:
     return sock
 
 
-class AirfiDiscoveryService:
-    """Service to discover Airfi devices via UDP multicast."""
+async def async_scan(timeout_seconds: float) -> list[AirfiDiscoveredDevice]:
+    """
+    Listen for unit announcements and return the units heard.
 
-    def __init__(self) -> None:
-        """Initialize discovery service."""
-        self.discovered: dict[str, AirfiDiscoveredDevice] = {}
-        self.sock: socket.socket | None = None
+    Ends early once a unit has been heard and nothing more has for DISCOVERY_QUIET_PERIOD_SECONDS.
 
-    async def async_scan(
-        self,
-        timeout_seconds: int = DISCOVERY_PACKET_TIMEOUT_SECONDS,
-        quiet_period_seconds: float = DISCOVERY_QUIET_PERIOD_SECONDS,
-    ) -> list[AirfiDiscoveredDevice]:
-        """Scan for Airfi devices and return unique discovered devices.
+    Raises:
+        OSError: If the socket cannot be opened, for example because of network issues or permissions.
 
-        Stops early once no new device has been seen for ``quiet_period_seconds``
-        after the first device is found, instead of always waiting the full timeout.
-
-        Args:
-            timeout_seconds: Maximum scan duration in seconds.
-            quiet_period_seconds: Stop scanning this many seconds after the last
-                device was found (only applies once at least one device is known).
-
-        Returns:
-            List of discovered devices
-
-        Raises:
-            OSError: If socket creation or binding fails (e.g., due to network issues or permissions).
-
-        """
-        self.discovered = {}
-        last_found_time: float | None = None
-
-        self.sock = create_discovery_socket()
-
-        loop = asyncio.get_running_loop()
-        try:
-            end_time = loop.time() + timeout_seconds
-
-            while True:
-                now = loop.time()
-                remaining = end_time - now
-                if remaining <= 0:
-                    break
-
-                # Stop early once the network has been quiet for quiet_period_seconds
-                if last_found_time is not None and (now - last_found_time) >= quiet_period_seconds:
-                    LOGGER.debug(
-                        "Discovery stopping after quiet period (found %d device(s))",
-                        len(self.discovered),
-                    )
-                    break
-
-                try:
-                    # Use asyncio wait_for to add timeout to socket.recvfrom
-                    data, addr = await asyncio.wait_for(
-                        self._async_receive(),
-                        timeout=min(remaining, 0.5),
-                    )
-
-                    if data and len(addr) >= 1:
-                        sender_ip = addr[0]
-                        device = parse_announcement(data, sender_ip)
-
-                        if device:
-                            # Store by unique key (deduplication)
-                            self.discovered[device.unique_key] = device
-                            last_found_time = loop.time()
-                            LOGGER.debug("Discovered device: %s (model %s)", device.host, device.model_name)
-
-                except TimeoutError:
-                    # Continue scanning
-                    continue
-
-        except OSError as err:
-            LOGGER.error("Discovery scan error: %s", err)
-
-        finally:
-            if self.sock:
-                self.sock.close()
-                self.sock = None
-
-        return list(self.discovered.values())
-
-    async def _async_receive(self) -> tuple[bytes, tuple[str, int]]:
-        """Receive a single UDP packet asynchronously."""
-        assert self.sock is not None, "Socket must be initialized"
-        loop = asyncio.get_running_loop()
-        return await loop.sock_recvfrom(self.sock, 1024)
-
-    def get_discovered_devices(self) -> list[AirfiDiscoveredDevice]:
-        """Get list of discovered devices."""
-        return list(self.discovered.values())
+    """
+    devices: dict[str, AirfiDiscoveredDevice] = {}
+    sock = create_discovery_socket()
+    loop = asyncio.get_running_loop()
+    end = loop.time() + timeout_seconds
+    try:
+        async with asyncio.timeout_at(end) as deadline:
+            # Waiting packets are received without a pause in which the timeout could take effect.
+            while loop.time() < end:
+                data, addr = await loop.sock_recvfrom(sock, 1024)
+                if device := parse_announcement(data, addr[0]):
+                    devices[device.unique_key] = device
+                    deadline.reschedule(min(end, loop.time() + DISCOVERY_QUIET_PERIOD_SECONDS))
+                    LOGGER.debug("Discovered device: %s (model %s)", device.host, device.model_name)
+    except TimeoutError:
+        LOGGER.debug("Discovery found %d device(s)", len(devices))
+    except OSError as err:
+        LOGGER.error("Discovery scan error: %s", err)
+    finally:
+        sock.close()
+    return list(devices.values())
 
 
 class AirfiDiscoveryListener(asyncio.DatagramProtocol):
@@ -321,11 +245,12 @@ def announced_device_at(hass: HomeAssistant, host: str) -> AirfiDiscoveredDevice
 
 __all__ = [
     "DATA_DISCOVERY_LISTENER",
+    "MODEL_NAMES",
     "AirfiDiscoveredDevice",
     "AirfiDiscoveryListener",
-    "AirfiDiscoveryService",
     "announced_device",
     "announced_device_at",
+    "async_scan",
     "create_discovery_socket",
     "get_model_name",
     "parse_announcement",
