@@ -5,286 +5,39 @@ from collections.abc import Callable, Coroutine
 import copy
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, call
+from unittest.mock import call
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.airfi_home.api.registers import AWAY_MODE, FAN_SPEED, FORCED_CONTROL
-from custom_components.airfi_home.const import DOMAIN
-from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
 from custom_components.airfi_home.fan.fan import (
     ATTR_OPERATING_MODE,
-    ENTITY_DESCRIPTIONS,
     OPERATING_MODE_AWAY,
     OPERATING_MODE_HOME,
     OPERATING_MODE_STOPPED,
-    AirfiFan,
 )
 from custom_components.airfi_home.utils.fan import DEFAULT_SPEED, FORCED_CONTROL_OFF, FORCED_CONTROL_STOP
 from homeassistant.components.fan import ATTR_PERCENTAGE, DOMAIN as FAN_DOMAIN, SERVICE_SET_PERCENTAGE
-from homeassistant.const import ATTR_ENTITY_ID, ATTR_ICON, SERVICE_TURN_OFF, SERVICE_TURN_ON, STATE_OFF, STATE_ON
+from homeassistant.const import (
+    ATTR_ENTITY_ID,
+    ATTR_ICON,
+    SERVICE_TURN_OFF,
+    SERVICE_TURN_ON,
+    STATE_OFF,
+    STATE_ON,
+    STATE_UNKNOWN,
+)
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, State, callback
-from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event
-
-
-def _writes(coordinator: MagicMock) -> list[tuple[int, int]]:
-    """Return each write as the address and the raw value the unit receives."""
-    return [
-        (call.args[0].address, call.args[0].to_raw(call.args[1])) for call in coordinator.async_write.call_args_list
-    ]
-
-
-def _build_coordinator(holding_registers: list[int]) -> MagicMock:
-    """Build a coordinator mock with holding register data."""
-    config_entry = MagicMock()
-    config_entry.entry_id = "entry-1"
-    config_entry.domain = DOMAIN
-    config_entry.data = {"host": "192.168.1.10", "name": "Airfi Unit"}
-
-    coordinator = MagicMock()
-    coordinator.config_entry = config_entry
-    coordinator.writes_completed = 0
-
-    async def _write(*_: object) -> None:
-        coordinator.writes_completed += 1
-
-    coordinator.async_write = AsyncMock(side_effect=_write)
-    coordinator.async_request_refresh = AsyncMock()
-    coordinator.data = AirfiDeviceData(
-        holding_registers=holding_registers,
-        input_registers=[],
-        firmware_version="3.8.1",
-        modbus_register_version="3.0.0",
-    )
-    return coordinator
-
-
-def _build_fan(holding_registers: list[int]) -> AirfiFan:
-    """Build a fan entity whose state writes to Home Assistant are mocked."""
-    coordinator = _build_coordinator(holding_registers)
-    entity = AirfiFan(coordinator, ENTITY_DESCRIPTIONS[0])
-    entity.async_write_ha_state = MagicMock()
-    return entity
-
-
-@pytest.mark.unit
-def test_fan_is_on_when_device_value_0() -> None:
-    """Test that fan is ON when register 12 is 0 (at-home)."""
-    coordinator = _build_coordinator([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-    entity = AirfiFan(coordinator, ENTITY_DESCRIPTIONS[0])
-
-    assert entity.is_on is True
-
-
-@pytest.mark.unit
-def test_fan_is_off_when_device_value_1() -> None:
-    """Test that fan is OFF when register 12 is 1 (away)."""
-    coordinator = _build_coordinator([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1])
-    entity = AirfiFan(coordinator, ENTITY_DESCRIPTIONS[0])
-
-    assert entity.is_on is False
-
-
-@pytest.mark.unit
-def test_fan_is_none_when_register_missing() -> None:
-    """Test that fan is_on and the operating mode are None when register 12 is missing."""
-    coordinator = _build_coordinator([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-    entity = AirfiFan(coordinator, ENTITY_DESCRIPTIONS[0])
-
-    assert entity.is_on is None
-    assert entity.extra_state_attributes == {ATTR_OPERATING_MODE: None}
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize(
-    ("device_speed", "expected_percentage"),
-    [(1, 20), (2, 40), (3, 60), (4, 80), (5, 100)],
-)
-def test_fan_percentage_maps_device_speed(device_speed: int, expected_percentage: int) -> None:
-    """Test that fan percentage correctly maps device speed 1-5 to 20-100%."""
-    coordinator = _build_coordinator([device_speed, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-    entity = AirfiFan(coordinator, ENTITY_DESCRIPTIONS[0])
-
-    assert entity.percentage == expected_percentage
-
-
-@pytest.mark.unit
-def test_fan_percentage_returns_0_when_off() -> None:
-    """Test that fan percentage returns 0 when is_on is False."""
-    coordinator = _build_coordinator([3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1])
-    entity = AirfiFan(coordinator, ENTITY_DESCRIPTIONS[0])
-
-    assert entity.percentage == 0
-
-
-@pytest.mark.unit
-def test_fan_percentage_returns_none_when_register_missing() -> None:
-    """Test that fan percentage returns None when speed register is missing."""
-    coordinator = _build_coordinator([])
-    entity = AirfiFan(coordinator, ENTITY_DESCRIPTIONS[0])
-
-    assert entity.percentage is None
-
-
-@pytest.mark.unit
-async def test_fan_turn_on_writes_0_to_register_12() -> None:
-    """Test that turning on writes 0 to register 12 (at-home)."""
-    entity = _build_fan([3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1])
-
-    await entity.async_turn_on()
-
-    assert _writes(entity.coordinator) == [(12, 0)]
-    entity.coordinator.async_request_refresh.assert_awaited_once()
-
-
-@pytest.mark.unit
-async def test_fan_turn_off_writes_1_to_register_12() -> None:
-    """Test that turning off writes 1 to register 12 (away)."""
-    entity = _build_fan([3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-
-    await entity.async_turn_off()
-
-    assert _writes(entity.coordinator) == [(12, 1)]
-    entity.coordinator.async_request_refresh.assert_awaited_once()
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize(
-    ("percentage", "expected_device_speed"),
-    [(20, 1), (40, 2), (80, 4), (100, 5)],
-)
-async def test_fan_set_percentage_writes_device_speed(
-    percentage: int,
-    expected_device_speed: int,
-) -> None:
-    """At home, set_percentage writes only the speed, as the percentage's device speed."""
-    entity = _build_fan([3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-
-    await entity.async_set_percentage(percentage)
-
-    assert _writes(entity.coordinator) == [(1, expected_device_speed)]
-    entity.coordinator.async_request_refresh.assert_awaited_once()
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize("percentage", [41, 47, 60])
-async def test_fan_set_percentage_to_the_units_speed_writes_nothing(percentage: int) -> None:
-    """41-60 % all mean speed 3, so at home at speed 3 nothing is written and no refresh is requested."""
-    entity = _build_fan([3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-
-    await entity.async_set_percentage(percentage)
-
-    assert _writes(entity.coordinator) == []
-    entity.coordinator.async_request_refresh.assert_not_awaited()
-    assert entity.percentage == 60
-
-
-@pytest.mark.unit
-async def test_fan_set_percentage_0_turns_off() -> None:
-    """Test that set_percentage(0) calls turn_off."""
-    entity = _build_fan([3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-
-    await entity.async_set_percentage(0)
-
-    assert _writes(entity.coordinator) == [(12, 1)]
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize(
-    ("action", "writes"),
-    [
-        pytest.param(lambda fan: fan.async_turn_on(percentage=100), [(12, 0), (1, 5)], id="turned on with a speed"),
-        pytest.param(lambda fan: fan.async_set_percentage(80), [(12, 0), (1, 4)], id="speed set"),
-    ],
-)
-async def test_fan_speed_in_away_mode_turns_on_and_sets_the_speed(
-    action: Callable[[AirfiFan], Coroutine[None, None, None]],
-    writes: list[tuple[int, int]],
-) -> None:
-    """A speed requested in away mode ends away mode once, then writes the speed."""
-    entity = _build_fan([3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1])
-
-    await action(entity)
-
-    assert _writes(entity.coordinator) == writes
-    entity.coordinator.async_request_refresh.assert_awaited_once()
-    assert entity.is_on is True
-
-
-@pytest.mark.unit
-async def test_fan_turned_back_on_before_a_refresh_shows_its_speed() -> None:
-    """Away mode switched on and off again between two polls leaves the fan at the unit's speed, not at 0 %."""
-    entity = _build_fan([3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-
-    await entity.async_turn_off()
-    assert (entity.is_on, entity.percentage) == (False, 0)
-    await entity.async_turn_on()
-
-    assert (entity.is_on, entity.percentage) == (True, 60)
-
-
-@pytest.mark.unit
-async def test_fan_turned_on_keeps_a_speed_set_before_a_refresh() -> None:
-    """Turning on a running fan does not put back the speed of the last poll."""
-    entity = _build_fan([3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-
-    await entity.async_set_percentage(100)
-    await entity.async_turn_on()
-
-    assert (entity.is_on, entity.percentage) == (True, 100)
-
-
-def _registers(speed: int, fan_active: int, forced_control: int = FORCED_CONTROL_OFF) -> list[int]:
-    """Return holding registers 4x01-4x12 with the speed, the forced control and at-home or away mode."""
-    return [speed, forced_control, 0, 0, 0, 0, 0, 0, 0, 0, 0, fan_active]
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize(
-    ("registers", "action", "operating_mode"),
-    [
-        pytest.param(_registers(3, 0), AirfiFan.async_turn_off, OPERATING_MODE_AWAY, id="turned off"),
-        pytest.param(_registers(1, 1), AirfiFan.async_turn_on, OPERATING_MODE_HOME, id="turned on"),
-        pytest.param(
-            _registers(1, 1),
-            lambda fan: fan.async_set_percentage(40),
-            OPERATING_MODE_HOME,
-            id="speed set in away mode",
-        ),
-        pytest.param(_registers(0, 0), AirfiFan.async_turn_on, OPERATING_MODE_HOME, id="stop ended by turning on"),
-        pytest.param(_registers(0, 0), AirfiFan.async_turn_off, OPERATING_MODE_STOPPED, id="turned off while stopped"),
-        pytest.param(
-            _registers(0, 0, FORCED_CONTROL_STOP),
-            AirfiFan.async_turn_on,
-            OPERATING_MODE_STOPPED,
-            id="turned on during the forced stop",
-        ),
-    ],
-)
-async def test_fan_operating_mode_follows_the_optimistic_state(
-    registers: list[int],
-    action: Callable[[AirfiFan], Coroutine[None, None, None]],
-    operating_mode: str,
-) -> None:
-    """Before a refresh, the mode follows the write, and the registers it did not write keep their last values."""
-    entity = _build_fan(registers)
-
-    await action(entity)
-
-    assert entity.extra_state_attributes == {ATTR_OPERATING_MODE: operating_mode}
-
 
 type ReportHoldingRegister = Callable[[int, int], Coroutine[None, None, None]]
 
 
 @pytest.fixture
-def fan_entity_id(entity_registry: er.EntityRegistry, init_map_2_9_integration: MockConfigEntry) -> str:
+def fan_entity_id(entity_id_of: Callable[[str, str], str], init_map_2_9_integration: MockConfigEntry) -> str:
     """Return the entity ID of the fan."""
-    entity_id = entity_registry.async_get_entity_id(FAN_DOMAIN, DOMAIN, f"{init_map_2_9_integration.unique_id}_fan")
-    assert entity_id is not None
-    return entity_id
+    return entity_id_of(FAN_DOMAIN, "fan")
 
 
 @pytest.mark.integration
@@ -327,6 +80,195 @@ async def test_fan_tells_away_mode_from_a_stop(
     assert fan.attributes[ATTR_PERCENTAGE] == percentage
     assert fan.attributes.get(ATTR_ICON) == icon
     assert fan.attributes[ATTR_OPERATING_MODE] == operating_mode
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("holding_registers", "percentage"),
+    [
+        pytest.param([1, *[0] * 10], 20, id="away mode missing"),
+        pytest.param([], None, id="speed missing too"),
+    ],
+)
+async def test_fan_is_unknown_when_the_unit_leaves_its_registers_out(
+    hass: HomeAssistant,
+    map_2_9_api: SimpleNamespace,
+    poll_unit: Callable[[], Coroutine[None, None, None]],
+    fan_entity_id: str,
+    holding_registers: list[int],
+    percentage: int | None,
+) -> None:
+    """A poll that ends before register 12 leaves the fan and its operating mode unknown, not unavailable."""
+    map_2_9_api.get_data.return_value["holding_registers"] = holding_registers
+    await poll_unit()
+
+    fan = _state(hass, fan_entity_id)
+    assert fan.state == STATE_UNKNOWN
+    assert fan.attributes[ATTR_OPERATING_MODE] is None
+    assert fan.attributes[ATTR_PERCENTAGE] == percentage
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(("speed", "percentage"), [(1, 20), (2, 40), (3, 60), (4, 80), (5, 100)])
+async def test_fan_shows_the_units_speed_as_a_percentage(
+    hass: HomeAssistant,
+    report_holding_register: ReportHoldingRegister,
+    fan_entity_id: str,
+    speed: int,
+    percentage: int,
+) -> None:
+    """Speeds 1-5 show as 20-100 %."""
+    await report_holding_register(FAN_SPEED.address, speed)
+
+    assert _percentage(hass, fan_entity_id) == percentage
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("away", "service", "data", "writes", "state", "percentage"),
+    [
+        pytest.param(1, SERVICE_TURN_ON, {}, [(12, 0)], STATE_ON, 60, id="turned on"),
+        pytest.param(0, SERVICE_TURN_OFF, {}, [(12, 1)], STATE_OFF, 0, id="turned off"),
+        pytest.param(0, SERVICE_SET_PERCENTAGE, {ATTR_PERCENTAGE: 0}, [(12, 1)], STATE_OFF, 0, id="set to 0 %"),
+        pytest.param(0, SERVICE_SET_PERCENTAGE, {ATTR_PERCENTAGE: 20}, [(1, 1)], STATE_ON, 20, id="set to 20 %"),
+        pytest.param(0, SERVICE_SET_PERCENTAGE, {ATTR_PERCENTAGE: 40}, [(1, 2)], STATE_ON, 40, id="set to 40 %"),
+        pytest.param(0, SERVICE_SET_PERCENTAGE, {ATTR_PERCENTAGE: 80}, [(1, 4)], STATE_ON, 80, id="set to 80 %"),
+        pytest.param(0, SERVICE_SET_PERCENTAGE, {ATTR_PERCENTAGE: 100}, [(1, 5)], STATE_ON, 100, id="set to 100 %"),
+        pytest.param(
+            1, SERVICE_TURN_ON, {ATTR_PERCENTAGE: 100}, [(12, 0), (1, 5)], STATE_ON, 100, id="away, on with a speed"
+        ),
+        pytest.param(
+            1, SERVICE_SET_PERCENTAGE, {ATTR_PERCENTAGE: 80}, [(12, 0), (1, 4)], STATE_ON, 80, id="away, speed set"
+        ),
+    ],
+)
+@pytest.mark.usefixtures("writes_reach_unit")
+async def test_fan_command_writes_only_what_changes_and_reads_the_unit_once(
+    hass: HomeAssistant,
+    map_2_9_api: SimpleNamespace,
+    report_holding_register: ReportHoldingRegister,
+    fan_entity_id: str,
+    away: int,
+    service: str,
+    data: dict[str, int],
+    writes: list[tuple[int, int]],
+    state: str,
+    percentage: int,
+) -> None:
+    """On and off write away mode, a speed its own register, and a speed set in away mode ends away mode first."""
+    await report_holding_register(FAN_SPEED.address, 3)
+    await report_holding_register(AWAY_MODE.address, away)
+    reads = map_2_9_api.get_data.await_count
+
+    await _call(hass, service, fan_entity_id, **data)
+
+    assert map_2_9_api.write_holding_register.await_args_list == [call(*write) for write in writes]
+    assert map_2_9_api.get_data.await_count == reads + 1
+    fan = _state(hass, fan_entity_id)
+    assert (fan.state, fan.attributes[ATTR_PERCENTAGE]) == (state, percentage)
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("percentage", [41, 47, 60])
+async def test_fan_set_to_the_units_speed_writes_and_reads_nothing(
+    hass: HomeAssistant,
+    map_2_9_api: SimpleNamespace,
+    report_holding_register: ReportHoldingRegister,
+    fan_entity_id: str,
+    percentage: int,
+) -> None:
+    """41-60 % all mean speed 3, so at home at speed 3 there is nothing to do."""
+    await report_holding_register(FAN_SPEED.address, 3)
+    reads = map_2_9_api.get_data.await_count
+
+    await _call(hass, SERVICE_SET_PERCENTAGE, fan_entity_id, percentage=percentage)
+
+    assert map_2_9_api.write_holding_register.await_args_list == []
+    assert map_2_9_api.get_data.await_count == reads
+    assert _percentage(hass, fan_entity_id) == 60
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("service", "data", "shown_between", "shown_after"),
+    [
+        pytest.param(SERVICE_TURN_OFF, {}, (STATE_OFF, 0), (STATE_ON, 60), id="turned off"),
+        pytest.param(SERVICE_SET_PERCENTAGE, {ATTR_PERCENTAGE: 100}, (STATE_ON, 100), (STATE_ON, 100), id="speed set"),
+    ],
+)
+@pytest.mark.usefixtures("writes_reach_unit")
+async def test_fan_turned_on_between_two_polls_shows_the_speed_last_written(
+    hass: HomeAssistant,
+    map_2_9_api: SimpleNamespace,
+    report_holding_register: ReportHoldingRegister,
+    fan_entity_id: str,
+    service: str,
+    data: dict[str, int],
+    shown_between: tuple[str, int],
+    shown_after: tuple[str, int],
+) -> None:
+    """Turning on shows the unit's speed, neither 0 % after an off nor the speed of the last poll after a new one.
+
+    The first command's read starts Home Assistant's refresh cooldown, so no poll comes between the next two.
+    """
+    await report_holding_register(FAN_SPEED.address, 2)
+    await _call(hass, SERVICE_SET_PERCENTAGE, fan_entity_id, percentage=60)
+    reads = map_2_9_api.get_data.await_count
+
+    await _call(hass, service, fan_entity_id, **data)
+    between = _state(hass, fan_entity_id)
+    await _call(hass, SERVICE_TURN_ON, fan_entity_id)
+    after = _state(hass, fan_entity_id)
+
+    assert (between.state, between.attributes[ATTR_PERCENTAGE]) == shown_between
+    assert (after.state, after.attributes[ATTR_PERCENTAGE]) == shown_after
+    assert map_2_9_api.get_data.await_count == reads
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("speed", "away", "forced_control", "service", "data", "operating_mode"),
+    [
+        pytest.param(3, 0, FORCED_CONTROL_OFF, SERVICE_TURN_OFF, {}, OPERATING_MODE_AWAY, id="turned off"),
+        pytest.param(1, 1, FORCED_CONTROL_OFF, SERVICE_TURN_ON, {}, OPERATING_MODE_HOME, id="turned on"),
+        pytest.param(
+            1,
+            1,
+            FORCED_CONTROL_OFF,
+            SERVICE_SET_PERCENTAGE,
+            {ATTR_PERCENTAGE: 40},
+            OPERATING_MODE_HOME,
+            id="speed set in away mode",
+        ),
+        pytest.param(0, 0, FORCED_CONTROL_OFF, SERVICE_TURN_ON, {}, OPERATING_MODE_HOME, id="stop ended by turning on"),
+        pytest.param(
+            0, 0, FORCED_CONTROL_STOP, SERVICE_TURN_ON, {}, OPERATING_MODE_STOPPED, id="turned on during a forced stop"
+        ),
+    ],
+)
+@pytest.mark.usefixtures("writes_reach_unit")
+async def test_fan_operating_mode_follows_a_command_from_its_first_state_on(
+    hass: HomeAssistant,
+    report_holding_register: ReportHoldingRegister,
+    fan_entity_id: str,
+    speed: int,
+    away: int,
+    forced_control: int,
+    service: str,
+    data: dict[str, int],
+    operating_mode: str,
+) -> None:
+    """The mode is the new one in every state a command shows, before the write as well as after the next poll."""
+    await report_holding_register(FORCED_CONTROL.address, forced_control)
+    await report_holding_register(FAN_SPEED.address, speed)
+    await report_holding_register(AWAY_MODE.address, away)
+    shown = _record_states(hass, fan_entity_id)
+
+    await _call(hass, service, fan_entity_id, **data)
+    await hass.async_block_till_done()
+
+    assert shown
+    assert {state.attributes[ATTR_OPERATING_MODE] for state in shown} == {operating_mode}
 
 
 @pytest.mark.integration
@@ -457,6 +399,20 @@ def _state(hass: HomeAssistant, entity_id: str) -> State:
     return fan
 
 
+def _record_states(hass: HomeAssistant, entity_id: str) -> list[State]:
+    """Return a list that collects every state the fan shows from now on."""
+    shown: list[State] = []
+
+    @callback
+    def _record(event: Event[EventStateChangedData]) -> None:
+        new_state = event.data["new_state"]
+        assert new_state is not None
+        shown.append(new_state)
+
+    async_track_state_change_event(hass, entity_id, _record)
+    return shown
+
+
 def _percentage(hass: HomeAssistant, entity_id: str) -> int:
     """Return the percentage the fan's state shows."""
     return _state(hass, entity_id).attributes[ATTR_PERCENTAGE]
@@ -547,15 +503,7 @@ async def test_fan_poll_that_read_the_unit_before_a_write_does_not_undo_it(
 
     map_2_9_api.get_data.side_effect = _poll_read_before_the_write
     map_2_9_api.write_holding_register.side_effect = _write
-    shown: list[int] = []
-
-    @callback
-    def _record(event: Event[EventStateChangedData]) -> None:
-        new_state = event.data["new_state"]
-        assert new_state is not None
-        shown.append(new_state.attributes[ATTR_PERCENTAGE])
-
-    async_track_state_change_event(hass, fan_entity_id, _record)
+    shown = _record_states(hass, fan_entity_id)
     coordinator = init_map_2_9_integration.runtime_data.coordinator
     stale_poll = hass.async_create_task(coordinator.async_refresh())
     await poll_started.wait()
@@ -568,7 +516,7 @@ async def test_fan_poll_that_read_the_unit_before_a_write_does_not_undo_it(
     await hass.async_block_till_done()
 
     assert map_2_9_api.write_holding_register.await_args_list == [call(FAN_SPEED.address, 5)]
-    assert shown == [100]
+    assert [state.attributes[ATTR_PERCENTAGE] for state in shown] == [100]
 
 
 @pytest.mark.integration
@@ -586,3 +534,21 @@ async def test_fan_shows_the_speed_the_unit_reports_after_a_write(
 
     assert map_2_9_api.write_holding_register.await_args_list == [call(FAN_SPEED.address, 5)]
     assert _percentage(hass, fan_entity_id) == 40
+
+
+@pytest.mark.integration
+async def test_fan_shows_the_mode_the_unit_reports_after_a_write(
+    hass: HomeAssistant,
+    map_2_9_api: SimpleNamespace,
+    report_holding_register: ReportHoldingRegister,
+    fan_entity_id: str,
+) -> None:
+    """A unit that did not take away mode shows as on again with the first poll after the write."""
+    await report_holding_register(FAN_SPEED.address, 3)
+
+    await _call(hass, SERVICE_TURN_OFF, fan_entity_id)
+    await report_holding_register(AWAY_MODE.address, 0)
+
+    assert map_2_9_api.write_holding_register.await_args_list == [call(AWAY_MODE.address, 1)]
+    fan = _state(hass, fan_entity_id)
+    assert (fan.state, fan.attributes[ATTR_OPERATING_MODE]) == (STATE_ON, OPERATING_MODE_HOME)
