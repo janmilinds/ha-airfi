@@ -148,7 +148,10 @@ triggers:
     entity_id: input_boolean.hazard_warning
     to: "off"
     id: all_clear
+mode: queued
 actions:
+  - wait_template: "{{ not is_state('button.airfi_model_60_l_stop_ventilation', 'unavailable') }}"
+    timeout: "00:00:20"
   - choose:
       - conditions:
           - condition: trigger
@@ -166,7 +169,7 @@ actions:
               entity_id: fan.airfi_model_60_l_ventilation
 ```
 
-Replace `input_boolean.hazard_warning` with whatever tells you about the warning: a toggle helper you turn on yourself, or an entity of an integration that reports public warnings in your area. `fan.turn_on` starts the fans at speed 3; to start them at another speed, use `fan.set_percentage` instead, at 20 % per speed step.
+The first step waits while the button is unavailable, such as after a missed update: Home Assistant skips a press of an unavailable button without an error. With `mode: queued`, a warning that ends during the wait is not missed. Replace `input_boolean.hazard_warning` with whatever tells you about the warning: a toggle helper you turn on yourself, or an entity of an integration that reports public warnings in your area. `fan.turn_on` starts the fans at speed 3; to start them at another speed, use `fan.set_percentage` instead, at 20 % per speed step.
 
 ### Emergency stop
 
@@ -205,6 +208,8 @@ triggers:
     entity_id: binary_sensor.hallway_smoke
     to: "on"
 actions:
+  - wait_template: "{{ not is_state('button.airfi_model_60_l_emergency_stop', 'unavailable') }}"
+    timeout: "00:00:20"
   - action: button.press
     target:
       entity_id: button.airfi_model_60_l_emergency_stop
@@ -218,7 +223,7 @@ actions:
            else 'Smoke detected, but the ventilation could not be stopped.' }}
 ```
 
-The message goes by the unit's own **Emergency stop** sensor, so it is right also when the unit did not receive the command. Replace `binary_sensor.hallway_smoke` with your smoke detector, and `notify.notify` with the notify action of your phone.
+The first step waits while the button is unavailable, such as after a missed update: Home Assistant skips a press of an unavailable button without an error. The message goes by the unit's own **Emergency stop** sensor, so it is right also when the unit did not receive the command. Replace `binary_sensor.hallway_smoke` with your smoke detector, and `notify.notify` with the notify action of your phone.
 
 The example does not start the ventilation when the detector goes quiet, because that alone does not show that the air is safe to spread. Release the stop yourself after you have checked the home. Smoke from burnt food stops the ventilation too, and it then stays stopped until someone releases it.
 
@@ -237,7 +242,10 @@ triggers:
     entity_id: input_boolean.hazard_warning
     to: "off"
     id: all_clear
+mode: queued
 actions:
+  - wait_template: "{{ not is_state('button.airfi_model_60_l_emergency_stop', 'unavailable') }}"
+    timeout: "00:00:20"
   - choose:
       - conditions:
           - condition: trigger
@@ -255,7 +263,7 @@ actions:
               entity_id: button.airfi_model_60_l_release_emergency_stop
 ```
 
-Here the release is automatic, because the end of the warning means that it is safe to ventilate again.
+The first step waits for the buttons, and `mode: queued` keeps a warning that ends during the wait, as in the example under [Stop ventilation](#stop-ventilation). The release is automatic, because the end of the warning means that it is safe to ventilate again.
 
 ### Temperature and bypass settings
 

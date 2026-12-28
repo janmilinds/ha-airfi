@@ -20,7 +20,6 @@ from .const import (
     ISSUE_VENTILATION_FAULT,
     ISSUE_VENTILATION_STOPPED,
 )
-from .coordinator.ventilation import ALARM_CAUSES
 from .utils import unit_name
 from .utils.error_mapping import ERROR_NO_RESPONSE
 from .utils.fan import DEFAULT_SPEED, FORCED_CONTROL_OFF, RELEASE_CHECK_DELAY_SECONDS
@@ -173,7 +172,7 @@ class VentilationStoppedRepairFlow(RepairsFlow):
 
 
 class EmergencyStopRepairFlow(VentilationStoppedRepairFlow):
-    """Repair flow that releases an emergency stop by a command or of unknown origin, and shows when something still holds it."""
+    """Repair flow that releases an emergency stop, and shows when something still holds it."""
 
     async def _async_start(self, speed: int) -> str | None:
         """Release the stop and set the speed; return an error also when no poll shows that the stop has ended.
@@ -198,7 +197,7 @@ class EmergencyStopRepairFlow(VentilationStoppedRepairFlow):
         """Return the error to show when the last poll failed, or alarm_error when it shows an alarm, or None."""
         if not coordinator.last_update_success:
             return "start_failed"
-        return alarm_error if coordinator.stop_cause in ALARM_CAUSES else None
+        return alarm_error if coordinator.held_by_alarm else None
 
     async def _async_write(self, coordinator: AirfiDataUpdateCoordinator, speed: int) -> None:
         """Release the stop first, and leave the unit the time to turn it on again."""

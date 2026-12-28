@@ -23,7 +23,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from custom_components.airfi_home.api import AirfiApiClientConnectionError, AirfiApiClientError
-from custom_components.airfi_home.api.registers import FORCED_CONTROL, Register
+from custom_components.airfi_home.api.registers import FORCED_CONTROL, FREEZING_RISK_ALARM, Register
 from custom_components.airfi_home.api.version import version_string
 from custom_components.airfi_home.const import (
     CONF_SERIAL_NUMBER,
@@ -47,6 +47,7 @@ from custom_components.airfi_home.coordinator.feature_manager import (
     UnsupportedFirmwareError,
 )
 from custom_components.airfi_home.coordinator.ventilation import (
+    ALARM_CAUSES,
     StopCause,
     VentilationMonitor,
     fault_issue_delay,
@@ -140,6 +141,14 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
     def stop_cause(self) -> StopCause | None:
         """Return why the fans stand although the speed is not 0, as of the last poll, or None while they do not."""
         return self._ventilation.unexplained_stop
+
+    @property
+    def held_by_alarm(self) -> bool:
+        """Return whether an alarm of the unit keeps the fans stopped, as of the last poll.
+
+        The freeze protection stays the stop's cause for a while after it has let the fans start again.
+        """
+        return self.stop_cause in ALARM_CAUSES and (self.data.emergency_stop or self.data.is_on(FREEZING_RISK_ALARM))
 
     async def async_initial_setup(self) -> None:
         """
@@ -238,10 +247,10 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
                 retry_after=retry_after,
             ) from exception
         else:
-            data = self._with_later_writes(payload, writes_before)
-            if not data.emergency_stop:
+            if not self._with_later_writes(payload, writes_before).emergency_stop:
                 await self._async_set_own_stop(on=False)
-            return data
+            # Merged again, because a write can complete while the stored stop is deleted.
+            return self._with_later_writes(payload, writes_before)
 
     async def _async_set_own_stop(self, *, on: bool) -> None:
         """Remember whether this integration made the emergency stop that is on, also over a restart."""
@@ -460,7 +469,8 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
 
         Entities write through this method rather than the API client, which keeps the three-layer architecture. Every
         entity shows the value once the unit has accepted it; the caller requests the poll that confirms it. An emergency
-        stop counts as the integration's own from here on, unless one was already on.
+        stop counts as the integration's own from here on, unless one was already on that no alarm explains: a stop made
+        during an alarm keeps the fans stopped after it.
 
         Raises:
             ServiceValidationError: Translated, if the unit does not accept the value, before anything is sent.
@@ -474,6 +484,12 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
                 translation_key="value_not_accepted",
                 translation_placeholders={"value": str(value)},
             ) from exception
+        # Decided before the write: a poll between the client's two attempts can already show the stop being made.
+        makes_own_stop = (
+            register == FORCED_CONTROL
+            and raw == FORCED_CONTROL_STOP
+            and (not self.data.emergency_stop or self._ventilation.own_stop or self.held_by_alarm)
+        )
         try:
             await self.config_entry.runtime_data.client.async_write_holding_register(register.address, raw)
         except AirfiApiClientConnectionError as exception:
@@ -488,11 +504,10 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
                 translation_domain=DOMAIN,
                 translation_key="write_failed",
             ) from exception
-        stopped_before = self.data.emergency_stop and not self._ventilation.own_stop
         self._writes_completed += 1
         self._written[register.address] = (self._writes_completed, raw)
         self.data = self.data.with_written({register.address: raw})
         # Unlike async_set_updated_data(), this keeps the poll timer and the unit's availability as they are.
         self.async_update_listeners()
         if register == FORCED_CONTROL:
-            await self._async_set_own_stop(on=raw == FORCED_CONTROL_STOP and not stopped_before)
+            await self._async_set_own_stop(on=makes_own_stop)

@@ -408,3 +408,44 @@ def test_restored_alarm_is_forgotten_once_the_stop_flag_is_off() -> None:
     monitor.update(_data(0, extract_rpm=0, emergency_stop=1, acknowledgement=1), 10)
 
     assert monitor.unexplained_stop is StopCause.EMERGENCY_STOP
+
+
+@pytest.mark.unit
+def test_own_stop_during_a_fan_fault_counts_from_the_stop() -> None:
+    """The issue says how long ago the stop was turned on, which an earlier fan fault does not change."""
+    monitor = VentilationMonitor()
+    monitor.update(_data(0, fan_fault=1), 0)
+    monitor.own_stop = True
+
+    monitor.update(_data(0, extract_rpm=0, emergency_stop=1), 2400)
+
+    assert monitor.unexplained_stop is StopCause.OWN_EMERGENCY_STOP
+    assert monitor.unexplained_since == 2400
+
+
+@pytest.mark.unit
+def test_own_stop_counts_again_from_the_end_of_an_alarm() -> None:
+    """The alarm had an issue of its own, so the reminder about the stop can wait."""
+    monitor = VentilationMonitor()
+    monitor.own_stop = True
+    monitor.update(_data(0, extract_rpm=0, emergency_stop=1), 0)
+    monitor.update(_data(0, extract_rpm=0, emergency_stop=1, fire_risk_alarm=1), 10)
+    for now in (20, 30):
+        monitor.update(_data(0, extract_rpm=0, emergency_stop=1), now)
+
+    assert monitor.unexplained_stop is StopCause.OWN_EMERGENCY_STOP
+    assert monitor.unexplained_since == 30
+
+
+@pytest.mark.unit
+def test_long_freeze_that_has_ended_does_not_name_an_own_stop() -> None:
+    """The release refuses a stop by the freeze protection, so an alarm that is over must not keep naming one."""
+    monitor = VentilationMonitor()
+    monitor.own_stop = True
+    _freezing(monitor, 0, 2 * UNEXPLAINED_STOP_ISSUE_SECONDS, on=True, emergency_stop=1)
+    assert monitor.unexplained_stop is StopCause.FREEZING_RISK
+
+    for now in (0, 10):
+        monitor.update(_data(0, extract_rpm=0, emergency_stop=1), 2 * UNEXPLAINED_STOP_ISSUE_SECONDS + now)
+
+    assert monitor.unexplained_stop is StopCause.OWN_EMERGENCY_STOP

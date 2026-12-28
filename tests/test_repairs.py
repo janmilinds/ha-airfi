@@ -4,6 +4,7 @@ from collections.abc import Callable
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, call, patch
 
+from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.components.repairs import process_repair_fix_flow, start_repair_fix_flow
@@ -18,7 +19,9 @@ from custom_components.airfi_home.const import (
     ISSUE_DEVICE_UNREACHABLE,
     ISSUE_VENTILATION_FAULT,
     ISSUE_VENTILATION_STOPPED,
+    UNEXPLAINED_STOP_ISSUE_SECONDS,
 )
+from custom_components.airfi_home.coordinator.ventilation import StopCause
 from custom_components.airfi_home.repairs import DeviceUnreachableRepairFlow, async_create_fix_flow
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_NAME
@@ -508,6 +511,37 @@ async def test_emergency_stop_repair_names_an_alarm_that_comes_on_during_the_rel
 
     assert result["type"] == FlowResultType.FORM
     assert result["errors"] == {"base": "alarm_after_release"}
+
+
+@pytest.mark.integration
+async def test_emergency_stop_repair_succeeds_after_a_freeze_that_has_ended(
+    hass_client: ClientSessionGenerator,
+    freezer: FrozenDateTimeFactory,
+    mock_api: SimpleNamespace,
+    init_integration: MockConfigEntry,
+    emergency_stop_issue: str,
+) -> None:
+    """The freeze protection stays a known cause for ten minutes, but it no longer keeps the fans stopped."""
+    coordinator = init_integration.runtime_data.coordinator
+    inputs = mock_api.get_data.return_value["input_registers"]
+    half = UNEXPLAINED_STOP_ISSUE_SECONDS / 2
+    for on, seconds in ((1, half), (1, half), (1, 10), (0, 10), (0, 0)):
+        inputs[18 - 1] = on
+        await coordinator.async_refresh()
+        freezer.tick(seconds)
+
+    async def write(address: int, value: int) -> None:
+        if (address, value) == (2, 0):
+            _report_emergency_stop(mock_api, on=False)
+
+    mock_api.write_holding_register.side_effect = write
+    client = await hass_client()
+    flow = await start_repair_fix_flow(client, DOMAIN, emergency_stop_issue)
+
+    result = await process_repair_fix_flow(client, flow["flow_id"], {CONF_SPEED: 3})
+
+    assert coordinator.stop_cause is StopCause.FREEZING_RISK
+    assert result["type"] == FlowResultType.CREATE_ENTRY
 
 
 @pytest.mark.integration

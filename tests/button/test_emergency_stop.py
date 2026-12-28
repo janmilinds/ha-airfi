@@ -17,7 +17,7 @@ from custom_components.airfi_home.api.registers import (
 )
 from custom_components.airfi_home.const import DOMAIN
 from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, SERVICE_PRESS
-from homeassistant.const import ATTR_ENTITY_ID, EntityCategory
+from homeassistant.const import ATTR_ENTITY_ID, STATE_OFF, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
@@ -220,3 +220,40 @@ async def test_release_fails_without_a_poll_that_shows_it(
 
     assert error.value.translation_key == error_key
     assert unit.api.write_holding_register.await_count == writes
+
+
+@pytest.mark.usefixtures("entity_registry_enabled_by_default", "init_integration")
+async def test_release_that_cannot_restore_away_mode_shows_that_the_stop_has_ended(
+    hass: HomeAssistant, unit: Unit
+) -> None:
+    """The press fails, and the entities follow the unit at once."""
+    unit.holdings[AWAY_MODE.address - 1] = 1
+    unit.stop(on=True)
+
+    async def lose_away_mode(address: int, value: int) -> None:
+        if address == AWAY_MODE.address:
+            raise AirfiApiClientConnectionError("gone")
+        await unit.write(address, value)
+
+    unit.api.write_holding_register.side_effect = lose_away_mode
+
+    with pytest.raises(HomeAssistantError) as error:
+        await _press(hass, RELEASE)
+
+    assert error.value.translation_key == "write_failed_unreachable"
+    state = hass.states.get("binary_sensor.airfi_model_60_l_emergency_stop")
+    assert state is not None
+    assert state.state == STATE_OFF
+
+
+@pytest.mark.usefixtures("entity_registry_enabled_by_default", "init_integration")
+async def test_release_the_unit_did_not_take_raises_the_error_of_the_write(hass: HomeAssistant, unit: Unit) -> None:
+    """The stop is still on, so nothing else is written."""
+    unit.stop(on=True)
+    unit.api.write_holding_register.side_effect = AirfiApiClientConnectionError("gone")
+
+    with pytest.raises(HomeAssistantError) as error:
+        await _press(hass, RELEASE)
+
+    assert error.value.translation_key == "write_failed_unreachable"
+    unit.api.write_holding_register.assert_awaited_once_with(FORCED_CONTROL.address, 0)

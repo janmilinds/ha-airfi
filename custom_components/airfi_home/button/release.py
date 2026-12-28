@@ -4,7 +4,6 @@ import asyncio
 
 from custom_components.airfi_home.api.registers import AWAY_MODE, FORCED_CONTROL
 from custom_components.airfi_home.const import DOMAIN
-from custom_components.airfi_home.coordinator.ventilation import ALARM_CAUSES
 from custom_components.airfi_home.entity import AirfiEntity
 from custom_components.airfi_home.utils.fan import FORCED_CONTROL_OFF, RELEASE_CHECK_DELAY_SECONDS
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
@@ -40,15 +39,17 @@ class AirfiReleaseEmergencyStopButton(ButtonEntity, AirfiEntity):
             )
         if not coordinator.data.emergency_stop:
             return
-        if coordinator.stop_cause in ALARM_CAUSES:
+        if coordinator.held_by_alarm:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="emergency_stop_alarm")
 
         away = coordinator.data.is_on(AWAY_MODE)
-        await coordinator.async_write(FORCED_CONTROL, FORCED_CONTROL_OFF)
-        await asyncio.sleep(RELEASE_CHECK_DELAY_SECONDS)
-        if away:
-            await coordinator.async_write(AWAY_MODE, True)
-        await coordinator.async_refresh()
+        try:
+            await coordinator.async_write(FORCED_CONTROL, FORCED_CONTROL_OFF)
+            await asyncio.sleep(RELEASE_CHECK_DELAY_SECONDS)
+            if away:
+                await coordinator.async_write(AWAY_MODE, True)
+        finally:
+            await coordinator.async_refresh()
         if not coordinator.last_update_success:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="emergency_stop_unconfirmed")
         if coordinator.data.emergency_stop:

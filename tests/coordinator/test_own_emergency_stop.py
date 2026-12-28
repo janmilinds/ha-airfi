@@ -185,3 +185,37 @@ async def test_removing_the_entry_deletes_what_is_stored(
     await hass.async_block_till_done()
 
     assert not _stored(storage)
+
+
+async def test_stop_made_during_an_alarm_is_the_integrations_own_once_the_alarm_has_ended(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_api: SimpleNamespace, init_integration: MockConfigEntry
+) -> None:
+    """The unit would have started its fans after the alarm; only the button's stop keeps them stopped."""
+    inputs = mock_api.get_data.return_value["input_registers"]
+    inputs[FIRE_RISK_ALARM.address - 1] = 1
+    _report_stop(mock_api, on=True)
+    await _poll(hass, freezer)
+    await _stop(mock_api, init_integration)
+
+    inputs[FIRE_RISK_ALARM.address - 1] = 0
+    await _poll(hass, freezer)
+    await _poll(hass, freezer)
+
+    assert init_integration.runtime_data.coordinator.stop_cause is StopCause.OWN_EMERGENCY_STOP
+
+
+async def test_poll_between_two_attempts_does_not_make_the_stop_someone_elses(
+    mock_api: SimpleNamespace, init_integration: MockConfigEntry
+) -> None:
+    """The client repeats a lost write after a second, and a poll in between can already show the stop."""
+    coordinator = init_integration.runtime_data.coordinator
+
+    async def poll_before_the_response(_address: int, _value: int) -> None:
+        _report_stop(mock_api, on=True)
+        await coordinator.async_refresh()
+
+    mock_api.write_holding_register.side_effect = poll_before_the_response
+    await coordinator.async_write(FORCED_CONTROL, FORCED_CONTROL_STOP)
+    await coordinator.async_refresh()
+
+    assert coordinator.stop_cause is StopCause.OWN_EMERGENCY_STOP

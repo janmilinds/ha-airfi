@@ -161,9 +161,11 @@ class VentilationMonitor:
         ]
         freezing = self._freezing_stops(data, now)
         self._follow_alarms(data)
+        if data.emergency_stop:
+            freezing = StopCause.FREEZING_RISK in self._alarms
         if data.emergency_stop and StopCause.FIRE_RISK_ALARM in self._alarms:
             cause = StopCause.FIRE_RISK_ALARM
-        elif freezing or (data.emergency_stop and StopCause.FREEZING_RISK in self._alarms):
+        elif freezing:
             cause = StopCause.FREEZING_RISK
         elif data.emergency_stop:
             cause = StopCause.OWN_EMERGENCY_STOP if self.own_stop else StopCause.EMERGENCY_STOP
@@ -173,6 +175,9 @@ class VentilationMonitor:
             cause = StopCause.FAN_PROBLEM
         else:
             self._clear_unexplained()
+            return
+        if cause is StopCause.OWN_EMERGENCY_STOP and self.unexplained_stop is not cause:
+            self.unexplained_stop, self.unexplained_since = cause, now
             return
         self.unexplained_stop = cause
         starts = [now, *(since for since in standing_since if since is not None)]

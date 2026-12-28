@@ -53,25 +53,28 @@ async def async_setup_entry(
 
 
 @callback
+def _async_registered(hass: HomeAssistant, entry: AirfiConfigEntry, key: str) -> er.RegistryEntry | None:
+    """Return the registry entry of this unit's button, or None before it is first added."""
+    entity_registry = er.async_get(hass)
+    entity_id = entity_registry.async_get_entity_id(Platform.BUTTON, DOMAIN, f"{entry.unique_id}_{key}")
+    return entity_registry.async_get(entity_id) if entity_id else None
+
+
+@callback
 def _async_enable_release(hass: HomeAssistant, entry: AirfiConfigEntry) -> None:
     """Enable the release of the emergency stop along with the button that turns it on.
 
     Home Assistant sets the entry up again after the user enables a button. A release the user disabled stays disabled.
     """
-    entity_registry = er.async_get(hass)
-    activate, release = (
-        entity_registry.async_get(
-            entity_registry.async_get_entity_id(Platform.BUTTON, DOMAIN, f"{entry.unique_id}_{description.key}") or ""
-        )
-        for description in (*EMERGENCY_STOP_DESCRIPTIONS, *RELEASE_DESCRIPTIONS)
-    )
+    activate = _async_registered(hass, entry, EMERGENCY_STOP_DESCRIPTIONS[0].key)
+    release = _async_registered(hass, entry, RELEASE_DESCRIPTIONS[0].key)
     if (
         activate is not None
         and activate.disabled_by is None
         and release is not None
         and release.disabled_by is er.RegistryEntryDisabler.INTEGRATION
     ):
-        entity_registry.async_update_entity(release.entity_id, disabled_by=None)
+        er.async_get(hass).async_update_entity(release.entity_id, disabled_by=None)
 
 
 @callback
@@ -81,12 +84,10 @@ def _async_enabled_before(hass: HomeAssistant, entry: AirfiConfigEntry, key: str
     An enabled one stays: an automation pressing a deleted button would succeed while the fans run on. A disabled one
     is deleted, so that nobody enables it in vain, unless it is only disabled along with its device.
     """
-    entity_registry = er.async_get(hass)
-    entity_id = entity_registry.async_get_entity_id(Platform.BUTTON, DOMAIN, f"{entry.unique_id}_{key}")
-    registered = entity_registry.async_get(entity_id) if entity_id else None
+    registered = _async_registered(hass, entry, key)
     if registered is None:
         return False
     if registered.disabled_by in (er.RegistryEntryDisabler.INTEGRATION, er.RegistryEntryDisabler.USER):
-        entity_registry.async_remove(registered.entity_id)
+        er.async_get(hass).async_remove(registered.entity_id)
         return False
     return True
