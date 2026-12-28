@@ -14,7 +14,7 @@ export default defineConfig({
       provider: "v8",
       include: ["src/**/*.ts"],
       reporter: [["text", { skipFull: true }]],
-      thresholds: { statements: 99, branches: 95, functions: 100, lines: 100 },
+      thresholds: { statements: 100, branches: 100, functions: 100, lines: 100 },
     },
   },
 });

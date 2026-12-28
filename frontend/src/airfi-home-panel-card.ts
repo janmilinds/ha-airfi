@@ -167,7 +167,7 @@ class AirfiPanelCard extends LitElement {
       ...this._ids.values(),
       this._config?.top,
       this._config?.bottom,
-      ...(this._config?.readouts ?? []).map((readout) => readout.entity),
+      ...this._readoutConfigs.map((readout) => readout.entity),
     ];
     return watched.some((id) => id !== undefined && old.states[id] !== hass.states[id]);
   }
@@ -232,6 +232,12 @@ class AirfiPanelCard extends LitElement {
 
   private _state(role: Role): HassEntity | undefined {
     return this._available(roleId(this._ids, role));
+  }
+
+  /** The entity's state also while it is unavailable. */
+  private _anyState(role: Role): HassEntity | undefined {
+    const id = roleId(this._ids, role);
+    return id ? this.hass?.states[id] : undefined;
   }
 
   private _isOn(role: Role): boolean {
@@ -301,8 +307,7 @@ class AirfiPanelCard extends LitElement {
 
   /** The boost select's options, 0 (off) first; the select keeps them while it is unavailable. */
   private get _boostOptions(): string[] {
-    const id = roleId(this._ids, "boost");
-    const options = id ? this.hass?.states[id]?.attributes.options : undefined;
+    const options = this._anyState("boost")?.attributes.options;
     return Array.isArray(options) ? options.map(String) : PANEL_BOOST_OPTIONS;
   }
 
@@ -387,8 +392,7 @@ class AirfiPanelCard extends LitElement {
    * The unit is then usually out of reach, and every other entity of it is unavailable as well.
    */
   private get _fanWithoutState(): HassEntity | undefined {
-    const id = roleId(this._ids, "fan");
-    const fan = id ? this.hass?.states[id] : undefined;
+    const fan = this._anyState("fan");
     return fan && NO_STATE.has(fan.state) ? fan : undefined;
   }
 
@@ -427,7 +431,7 @@ class AirfiPanelCard extends LitElement {
       class="key ${options.cls ?? ""} ${options.on ? "on" : ""}"
       aria-label=${options.value === undefined ? (options.spoken ?? label) : `${label}: ${options.value}`}
       aria-pressed=${options.pressed === undefined ? nothing : String(options.pressed)}
-      ?disabled=${options.disabled ?? false}
+      ?disabled=${options.disabled}
       @click=${action}
     >
       <span class="main">
@@ -467,18 +471,12 @@ class AirfiPanelCard extends LitElement {
 
   /** The device's name, as shown in the middle unless the card settings give another. */
   private get _deviceName(): string {
-    const id = roleId(this._ids, "fan");
-    const fan = id ? this.hass?.states[id] : undefined;
+    const fan = this._anyState("fan");
     return (fan && this.hass?.formatEntityName(fan, { type: "device" })) || "Airfi";
   }
 
   private _openMoreInfo(entityId: string): void {
     this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }));
-  }
-
-  private get _notices(): Notice[] {
-    if (!this.hass) return [];
-    return activeNotices(this.hass.states, this._ids);
   }
 
   /** The unit's error code of the most serious fault while the fans run, which the status line shows instead of the status. */
@@ -574,9 +572,13 @@ class AirfiPanelCard extends LitElement {
     });
   }
 
+  private get _readoutConfigs(): ReadoutConfig[] {
+    return this._config?.readouts ?? [];
+  }
+
   /** The readings chosen for the middle whose entity is available. */
   private get _readouts(): [ReadoutConfig, HassEntity][] {
-    return (this._config?.readouts ?? []).flatMap((readout) => {
+    return this._readoutConfigs.flatMap((readout) => {
       const stateObj = this._available(readout.entity);
       return stateObj ? [[readout, stateObj] as [ReadoutConfig, HassEntity]] : [];
     });
@@ -636,7 +638,7 @@ class AirfiPanelCard extends LitElement {
     const boostTimes = this._boostOptions.filter((option) => option !== BOOST_OFF).reverse();
     const speeds = Array.from({ length: speedCount }, (_, i) => speedCount - i);
     const middle = this._hasMiddle;
-    const notices = this._notices;
+    const notices = activeNotices(this.hass.states, this._ids);
     const fanWithoutState = this._fanWithoutState;
     const note = fanWithoutState
       ? this._config.show_status === false

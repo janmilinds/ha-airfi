@@ -104,6 +104,31 @@ describe("without a device", () => {
   });
 });
 
+describe("before Home Assistant has set the card up", () => {
+  it("asks for a device while it has no hass object or no settings", async () => {
+    const withoutHass = document.createElement(CARD_TYPE) as Card;
+    withoutHass.setConfig({ type: `custom:${CARD_TYPE}`, device: DEVICE });
+    const withoutSettings = document.createElement(CARD_TYPE) as Card;
+    const hass = running(3);
+    withoutSettings.hass = hass;
+    document.body.append(withoutHass, withoutSettings);
+    await withoutHass.updateComplete;
+    await withoutSettings.updateComplete;
+    withoutSettings.hass = { ...hass };
+    await withoutSettings.updateComplete;
+    for (const card of [withoutHass, withoutSettings]) {
+      expect(text(card, ".note")).toBe("Choose an Airfi device in the card settings");
+    }
+    expect(withoutSettings.getGridOptions().min_columns).toBe(12);
+
+    withoutHass.hass = hass;
+    withoutSettings.setConfig({ type: `custom:${CARD_TYPE}`, device: DEVICE });
+    await withoutHass.updateComplete;
+    await withoutSettings.updateComplete;
+    for (const card of [withoutHass, withoutSettings]) expect(status(card)).toBe("Speed 3");
+  });
+});
+
 describe("speed", () => {
   it("shows the speed in the status line and in the speed column", async () => {
     const card = await mount(running(3));
@@ -676,6 +701,35 @@ describe("boost", () => {
   });
 });
 
+describe("a boost timer removed from Home Assistant", () => {
+  function withoutBoost(hass: HomeAssistant): HomeAssistant {
+    const { [id("select.boost_timer")]: _removed, ...entities } = hass.entities;
+    return { ...hass, entities };
+  }
+
+  it("leaves the panel's boost times in the column, disabled", async () => {
+    const card = await mount(withoutBoost(running(3)));
+    const times = [...card.shadowRoot.querySelectorAll<HTMLButtonElement>(".column.end button")];
+    expect(times.map((key) => key.getAttribute("aria-label"))).toEqual([
+      "Boost for 120 minutes",
+      "Boost for 90 minutes",
+      "Boost for 60 minutes",
+      "Boost for 30 minutes",
+    ]);
+    expect(times.every((key) => key.disabled)).toBe(true);
+  });
+
+  it("drops a boost time chosen just before", async () => {
+    fakeTimers();
+    const hass = running(3);
+    const card = await mount(hass);
+    await press(card, "Boost");
+    card.hass = withoutBoost(hass);
+    await pass(card, SEND_DELAY_MS);
+    expect(calls(hass)).toEqual([]);
+  });
+});
+
 describe("the notices", () => {
   it("names the corner key by the number of notices and colors its dot by the most serious", async () => {
     const quiet = await mount(running(3));
@@ -797,6 +851,20 @@ describe("the middle column", () => {
     expect(card.shadowRoot.querySelectorAll(".cell button:disabled")).toHaveLength(2);
   });
 
+  it("keeps the name from the settings for a slot whose entity is gone", async () => {
+    const card = await mount(running(3), { top: "sensor.removed", top_name: "Attic" });
+    expect(button(card, "Attic").disabled).toBe(true);
+  });
+
+  it("toggles an entity of another domain that the YAML settings put in a slot", async () => {
+    const hass = running(3, { "light.kitchen": { state: "off", attributes: { friendly_name: "Kitchen" } } });
+    const card = await mount(hass, { top: "light.kitchen" });
+    const key = button(card, "Kitchen");
+    expect(key.classList.contains("switch")).toBe(false);
+    key.click();
+    expect(lastCall(hass)).toEqual(["light", "toggle", { entity_id: "light.kitchen" }]);
+  });
+
   it("shows the available readings", async () => {
     const card = await mount(
       running(3, {
@@ -842,6 +910,15 @@ describe("updates", () => {
     card.hass = { ...card.hass, language: "sv" };
     await card.updateComplete;
     expect(status(card)).toBe("Hastighet 4");
+  });
+
+  it("does not render again for an entity of the device that is not on the card", async () => {
+    const hass = makeHass({ states: { "fan.fan": fan(3), "sensor.humidity": "41" }, extraKeys: ["sensor.humidity"] });
+    const card = await mount(hass);
+    const render = vi.spyOn(card as unknown as { render(): unknown }, "render");
+    card.hass = { ...hass, states: { ...hass.states, [id("sensor.humidity")]: { state: "42", attributes: {} } } };
+    await card.updateComplete;
+    expect(render).not.toHaveBeenCalled();
   });
 
   it("renders again for a reading's entity", async () => {
