@@ -139,60 +139,89 @@ fails when that one is among them.
 
 ## Holding registers (`4x`, read and write)
 
-| Register       | Name                                            | Range     | Unit / scale   | Values and notes                                                                                        | Since |
-| -------------- | ----------------------------------------------- | --------- | -------------- | ------------------------------------------------------------------------------------------------------- | ----- |
-| `4x00001`      | Speed                                           | 0–5       |                | 0 stops both fans                                                                                       | 2.0   |
-| `4x00002`      | Forced control                                  | 0–2       |                | 0 off, 1 emergency stop, 2 away; writing 0 also acknowledges critical alarms                            | 2.0   |
-| `4x00003`      | Direct control enabled                          | 0–1       |                |                                                                                                         | 2.0   |
-| `4x00004`      | Direct control                                  | 0–100     | %              | both fans; Model 250: at most 75 %                                                                      | 2.0   |
-| `4x00005`      | Temperature setpoint                            | 50–260    | °C ×10         | water models at least 130; whole degrees only, 215 sets 21 °C                                           | 2.0   |
-| `4x00006`      | AUX3 setpoint                                   | 0–3000    |                | depends on the actuator; at most 100 in humidity mode                                                   | 2.0   |
-| `4x00007`      | AUX4 setpoint                                   | 0–3000    |                | as `4x00006`                                                                                            | 2.0   |
-| `4x00008`      | Filter change interval                          | 0–6       | times per year | default 0[^filter-count]                                                                                | 2.0   |
-| `4x00009`      | Constant pressure control mode                  | 0–2       |                | 0 not in use, 1 at speeds 1–2, 2 at speeds 1–5                                                          | 2.0   |
-| `4x00010`      | Supply fan direct control                       | 25–100    | %              | Model 250: at most 75 %                                                                                 | 2.0   |
-| `4x00011`      | Extract fan direct control                      | 25–100    | %              | Model 250: at most 75 %                                                                                 | 2.0   |
-| `4x00012`      | Home / away                                     | 0–1       |                | 0 home, 1 away                                                                                          | 2.0   |
-| `4x00013`–`17` | Constant pressure setpoint, supply, speeds 1–5  | 0–500     | Pa             |                                                                                                         | 2.0   |
-| `4x00018`–`22` | Constant pressure setpoint, extract, speeds 1–5 | 0–500     | Pa             |                                                                                                         | 2.0   |
-| `4x00023`      | Constant pressure deviation alarm threshold     | 5–300     | Pa             | default 10                                                                                              | 2.0   |
-| `4x00024`      | Filter guard mode                               | 0–2       |                | 0 off, 1 on, 2 calibrate (then on)                                                                      | 2.0   |
-| `4x00025`      | Filter guard fouling factor, supply             | 15–30     | ×10            | default 20                                                                                              | 2.0   |
-| `4x00026`      | Filter guard fouling factor, extract            | 15–30     | ×10            | default 20                                                                                              | 2.0   |
-| `4x00027`      | Critical alarm acknowledgement                  | 0–1       |                | 0 clears when the alarm ends, 1 waits for `4x00002` = 0; emergency stop, fire risk, water coil freezing | 2.0   |
-| `4x00028`      | Humidity boost: control factor                  | 10–100    | %              | default 15                                                                                              | 2.0   |
-| `4x00029`      | Humidity boost: deviation                       | 1–5       | %              | default 5                                                                                               | 2.0   |
-| `4x00030`      | Fire risk limit, supply air                     | 0–99      | °C             | 0 off, default 50                                                                                       | 2.0   |
-| `4x00031`      | Fire risk limit, extract air                    | 0–99      | °C             | 0 off, default 70                                                                                       | 2.0   |
-| `4x00032`      | Post-ventilation time                           | 0–10      | min            | default 3                                                                                               | 2.0   |
-| `4x00033`      | Alarm buzzer                                    | 0–1       |                | 0 sounds (default), 1 silent                                                                            | 2.0   |
-| `4x00034`      | Filter change reminder                          | 0–1       |                | 1 the filters are due; write 0 to reset[^filter-count]                                                  | 2.0   |
-| `4x00035`–`39` | Supply fan speed at speeds 1–5                  | 25–100    | %              | defaults 30, 40, 50, 75, 100                                                                            | 2.1   |
-| `4x00040`–`44` | Extract fan speed at speeds 1–5                 | 25–100    | %              | as `4x00035`–`39`                                                                                       | 2.1   |
-| `4x00045`      | Separate supply values or common correction     | 0–1       |                | 0 separate values per speed, 1 one correction for all speeds                                            | 2.1   |
-| `4x00046`      | Supply fan correction                           | 1–199     | %              | 100 = none, 95 = −5 %, 105 = +5 %                                                                       | 2.1   |
-| `4x00047`      | Bypass setpoint                                 | 15–30     | °C             | default 22[^bypass-setpoint]                                                                            | 2.1   |
-| `4x00048`      | Bypass outdoor air lower limit                  | 1–30      | °C             | water models at least 9; default 9                                                                      | 2.1   |
-| `4x00049`      | Bypass delay                                    | 5–30      | min            | default 5; the bypass moves one step per delay[^bypass-setpoint]                                        | 2.1   |
-| `4x00050`      | Supply air minimum                              | 10–25     | °C             | not scaled; default 14                                                                                  | 2.1   |
-| `4x00051`      | Enhanced cooling allowed                        | 0–1       |                |                                                                                                         | 2.1   |
-| `4x00052`      | Away temperature setpoint                       | 50–260    | °C ×10         | default 170                                                                                             | 2.3   |
-| `4x00053`      | Cooling temperature limit                       | 10–25, 99 | °C             | 99 = controlled by `4x00055`                                                                            | 2.3   |
-| `4x00054`      | Preheating temperature limit                    | 2–6, 99   | °C             | below zero, written without the sign: 2 = −2 °C; 99 = controlled by `4x00055`                           | 2.3   |
-| `4x00055`      | AUX2 forced control                             | 0–1       |                | 0 off, 1 on                                                                                             | 2.3   |
-| `4x00056`      | Internal humidity transmitter mode              | 0–2       |                | 0 switch, 1 transmitter, 2 not in use                                                                   | 2.5   |
-| `4x00057`      | Sauna mode                                      | 0–1       |                | 0 off, 1 on                                                                                             | 2.5   |
-| `4x00058`      | Pressure equalization / fireplace               | 0–1       |                | on for at most 1 h per on command; also reads 1 while AUX1 is active, except in motion detection mode   | 2.5   |
-| `4x00059`      | Control knob menu lock                          | 0–1       |                | 0 menu usable, 1 locked                                                                                 | 2.7   |
-| `4x00060`      | CO2 boost setpoint                              | 200–3000  | ppm            | default 900[^co2-boost]                                                                                 | 2.8   |
-| `4x00061`      | CO2 boost                                       | 0–1       |                | 0 off, 1 on[^co2-boost]                                                                                 | 2.8   |
-| `4x00062`      | Boost time                                      | 0–120     | min            | [^boost-time]                                                                                           | 2.8   |
-| `4x00063`      | Boost speed                                     | 0–100     | %              | default 30[^boost-speed]                                                                                | 2.8   |
-| `4x00064`      | Boost blocking                                  | 0–4       |                | 0 all allowed, 1 humidity blocked, 2 CO2 blocked, 3 both blocked, 4 all blocked                         | 2.9   |
-| `4x00065`      | AUX1 status                                     | 0–1       |                | on for at most 1 h per on command                                                                       | 2.9   |
-| `4x00066`      | Modbus humidity sensor                          | 0–100     | %RH            | written by a Modbus client; 65535 when none has                                                         | 3.4   |
-| `4x00067`      | Modbus CO2 sensor                               | 0–10000   | ppm            | as `4x00066`                                                                                            | 3.4   |
-| `4x00068`      | Modbus temperature sensor                       | −50–50    | °C ×10         | written by a Modbus client; 64536 (−100.0 °C) when none has                                             | 3.4   |
+The unit refuses a value outside the range with Modbus exception 3 and changes nothing. The software differs from the
+published ranges below; where no version is named, in every version from 2.8.0 to 4.3.3:
+
+| Registers                       | What the software does                                                                         |
+| ------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `4x00002`                       | accepts any value; one above 2 has no effect                                                   |
+| `4x00005`                       | water models accept values from 50 before software 3.4.0, C5 and ENT water models before 3.8.1 |
+| `4x00006`–`07`                  | software 3.8.1 and older: a write does something else[^aux-setpoint]                           |
+| `4x00008`                       | stores a value above 6 as 6                                                                    |
+| `4x00010`–`11`                  | accept values from 0                                                                           |
+| `4x00012`, `4x00024`, `4x00027` | use only the low byte of the value                                                             |
+| `4x00013`–`23`                  | accept any value                                                                               |
+| `4x00025`–`26`                  | accept any value                                                                               |
+| `4x00028`                       | accepts values from 0                                                                          |
+| `4x00032`                       | accepts values up to 99                                                                        |
+| `4x00034`                       | accepts only 0                                                                                 |
+| `4x00035`–`44`                  | Model 250: a value above 75 is stored as 75                                                    |
+| `4x00048`                       | water models accept values from 1 before software 3.4.0, C5 and ENT water models before 3.8.1  |
+| `4x00068`                       | accepts any value                                                                              |
+
+The limits of Model 250 apply to the 250 ENT models from software 3.8.1.
+
+A power cut resets `4x00001`–`04`, `4x00010`–`11`, `4x00055`, `4x00057`–`58`, `4x00062` and `4x00064`–`68`. The unit
+keeps the other holding registers. Software 4.3.3.
+
+After a power cut, a unit in home mode starts at the speed last set on its control panel, its electronic cooker hood or
+in the Airfi app. If a speed has been written to `4x00001` since, it starts at the speed its SPEED inputs are wired
+to.[^start-speed]
+
+| Register       | Name                                            | Range     | Unit / scale   | Values and notes                                                                                                  | Since |
+| -------------- | ----------------------------------------------- | --------- | -------------- | ----------------------------------------------------------------------------------------------------------------- | ----- |
+| `4x00001`      | Speed                                           | 0–5       |                | 0 stops both fans[^speed-zero]                                                                                    | 2.0   |
+| `4x00002`      | Forced control                                  | 0–2       |                | 0 off, 1 emergency stop, 2 away; writing 0 also acknowledges critical alarms and ends away mode[^emergency-stop]  | 2.0   |
+| `4x00003`      | Direct control enabled                          | 0–1       |                |                                                                                                                   | 2.0   |
+| `4x00004`      | Direct control                                  | 0–100     | %              | both fans; Model 250: at most 75 %                                                                                | 2.0   |
+| `4x00005`      | Temperature setpoint                            | 50–260    | °C ×10         | water models at least 130; whole degrees only, 215 sets 21 °C[^whole-degrees]                                     | 2.0   |
+| `4x00006`      | AUX3 setpoint                                   | 0–3000    |                | depends on the actuator; at most 100 in humidity mode                                                             | 2.0   |
+| `4x00007`      | AUX4 setpoint                                   | 0–3000    |                | as `4x00006`                                                                                                      | 2.0   |
+| `4x00008`      | Filter change interval                          | 0–6       | times per year | default 0[^filter-count]                                                                                          | 2.0   |
+| `4x00009`      | Constant pressure control mode                  | 0–2       |                | 0 not in use, 1 at speeds 1–2, 2 at speeds 1–5                                                                    | 2.0   |
+| `4x00010`      | Supply fan direct control                       | 25–100    | %              | Model 250: at most 75 %                                                                                           | 2.0   |
+| `4x00011`      | Extract fan direct control                      | 25–100    | %              | Model 250: at most 75 %                                                                                           | 2.0   |
+| `4x00012`      | Home / away                                     | 0–1       |                | 0 home, 1 away[^fan-speed]                                                                                        | 2.0   |
+| `4x00013`–`17` | Constant pressure setpoint, supply, speeds 1–5  | 0–500     | Pa             |                                                                                                                   | 2.0   |
+| `4x00018`–`22` | Constant pressure setpoint, extract, speeds 1–5 | 0–500     | Pa             |                                                                                                                   | 2.0   |
+| `4x00023`      | Constant pressure deviation alarm threshold     | 5–300     | Pa             | default 10                                                                                                        | 2.0   |
+| `4x00024`      | Filter guard mode                               | 0–2       |                | 0 off, 1 on, 2 calibrate (then on)[^filter-guard]                                                                 | 2.0   |
+| `4x00025`      | Filter guard fouling factor, supply             | 15–30     | ×10            | default 20[^filter-reference]                                                                                     | 2.0   |
+| `4x00026`      | Filter guard fouling factor, extract            | 15–30     | ×10            | default 20[^filter-reference]                                                                                     | 2.0   |
+| `4x00027`      | Critical alarm acknowledgement                  | 0–1       |                | 0 clears when the alarm ends, 1 waits for `4x00002` = 0; emergency stop, fire risk, water coil freezing           | 2.0   |
+| `4x00028`      | Humidity boost: control factor                  | 10–100    | %              | default 15                                                                                                        | 2.0   |
+| `4x00029`      | Humidity boost: deviation                       | 1–5       | %              | default 5                                                                                                         | 2.0   |
+| `4x00030`      | Fire risk limit, supply air                     | 0–99      | °C             | 0 off, default 50                                                                                                 | 2.0   |
+| `4x00031`      | Fire risk limit, extract air                    | 0–99      | °C             | 0 off, default 70                                                                                                 | 2.0   |
+| `4x00032`      | Post-ventilation time                           | 0–10      | min            | default 3                                                                                                         | 2.0   |
+| `4x00033`      | Alarm buzzer                                    | 0–1       |                | 0 sounds (default), 1 silent[^buzzer]                                                                             | 2.0   |
+| `4x00034`      | Filter change reminder                          | 0–1       |                | 1 the filters are due; write 0 to reset[^filter-count]                                                            | 2.0   |
+| `4x00035`–`39` | Supply fan speed at speeds 1–5                  | 25–100    | %              | defaults 30, 40, 50, 75, 100                                                                                      | 2.1   |
+| `4x00040`–`44` | Extract fan speed at speeds 1–5                 | 25–100    | %              | as `4x00035`–`39`                                                                                                 | 2.1   |
+| `4x00045`      | Separate supply values or common correction     | 0–1       |                | 0 separate values per speed, 1 one correction for all speeds                                                      | 2.1   |
+| `4x00046`      | Supply fan correction                           | 1–199     | %              | 100 = none, 95 = −5 %, 105 = +5 %                                                                                 | 2.1   |
+| `4x00047`      | Bypass setpoint                                 | 15–30     | °C             | default 22[^bypass-setpoint]                                                                                      | 2.1   |
+| `4x00048`      | Bypass outdoor air lower limit                  | 1–30      | °C             | water models at least 9; default 9                                                                                | 2.1   |
+| `4x00049`      | Bypass delay                                    | 5–30      | min            | default 5; the bypass moves one step per delay[^bypass-setpoint]                                                  | 2.1   |
+| `4x00050`      | Supply air minimum                              | 10–25     | °C             | not scaled; default 14                                                                                            | 2.1   |
+| `4x00051`      | Enhanced cooling allowed                        | 0–1       |                | 0 not allowed, 1 allowed[^boosted-cooling]                                                                        | 2.1   |
+| `4x00052`      | Away temperature setpoint                       | 50–260    | °C ×10         | default 170; whole degrees only, as `4x00005`[^whole-degrees]                                                     | 2.3   |
+| `4x00053`      | Cooling temperature limit                       | 10–25, 99 | °C             | 99 = controlled by `4x00055`                                                                                      | 2.3   |
+| `4x00054`      | Preheating temperature limit                    | 2–6, 99   | °C             | below zero, written without the sign: 2 = −2 °C; 99 = controlled by `4x00055`[^preheating]                        | 2.3   |
+| `4x00055`      | AUX2 forced control                             | 0–1       |                | 0 off, 1 on                                                                                                       | 2.3   |
+| `4x00056`      | Internal humidity transmitter mode              | 0–2       |                | 0 switch, 1 transmitter, 2 not in use                                                                             | 2.5   |
+| `4x00057`      | Sauna mode                                      | 0–1       |                | 0 off, 1 on[^sauna]                                                                                               | 2.5   |
+| `4x00058`      | Pressure equalization / fireplace               | 0–1       |                | on for at most 1 h per on command; also reads 1 while AUX1 is active, except in motion detection mode[^fireplace] | 2.5   |
+| `4x00059`      | Control knob menu lock                          | 0–1       |                | 0 menu usable, 1 locked[^menu-lock]                                                                               | 2.7   |
+| `4x00060`      | CO2 boost setpoint                              | 200–3000  | ppm            | default 900[^co2-boost]                                                                                           | 2.8   |
+| `4x00061`      | CO2 boost                                       | 0–1       |                | 0 off, 1 on[^co2-boost]                                                                                           | 2.8   |
+| `4x00062`      | Boost time                                      | 0–120     | min            | [^boost-time]                                                                                                     | 2.8   |
+| `4x00063`      | Boost speed                                     | 0–100     | %              | default 30[^boost-speed]                                                                                          | 2.8   |
+| `4x00064`      | Boost blocking                                  | 0–4       |                | 0 all allowed, 1 humidity blocked, 2 CO2 blocked, 3 both blocked, 4 all blocked                                   | 2.9   |
+| `4x00065`      | AUX1 status                                     | 0–1       |                | on for at most 1 h per on command[^fireplace]                                                                     | 2.9   |
+| `4x00066`      | Modbus humidity sensor                          | 0–100     | %RH            | written by a Modbus client; 65535 when none has[^modbus-sensors]                                                  | 3.4   |
+| `4x00067`      | Modbus CO2 sensor                               | 0–10000   | ppm            | as `4x00066`                                                                                                      | 3.4   |
+| `4x00068`      | Modbus temperature sensor                       | −50–50    | °C ×10         | written by a Modbus client; 64536 (−100.0 °C) when none has[^modbus-sensors]                                      | 3.4   |
 
 ## Error codes
 
@@ -233,7 +262,7 @@ and readings from a unit.
 
 [^rpm]: Reads 0 on software 3.4.0 and older. About 600 rpm at the lowest speed setting, about 2 700 rpm at 100 %, 0 or a few dozen rpm when stopped (29 and 59 rpm seen on software 4.3.3).
 
-[^emergency-stop]: Set by `4x00002` = 1, the fire risk alarm or the hardwired stop input, and shown as E1. Speed 0 in `4x00001` does not set it. `4x00002` = 1 also sets `4x00001` to 0, and a speed written while it holds does not stick. A power cut ended it on a unit wired to start at a fixed speed, which then ran at that speed (2); a unit wired to start at its set speed is unchecked. Software 4.3.3.
+[^emergency-stop]: On after `4x00002` = 1, and while the fire risk alarm or the hardwired stop input is; shown as E1. Speed 0 in `4x00001` does not set it. While it is on, `4x00001` and `3x00024` read 0, and a speed written meanwhile is kept and used once it ends. `4x00002` = 0 ends a stop started with `4x00002` = 1. `4x00002` = 2 ends it too and starts away mode, unless `4x00027` is 1; `4x00012` = 1 does not end it. While `4x00027` is 1, the stop also stays on after its cause has gone, until `4x00002` = 0 or `4x00027` = 0. Software 4.3.3. A power cut ended it on a unit wired to start at a fixed speed, which then ran at that speed. Seen on a unit, software 4.3.3.
 
 [^unit-fault]: On while error E3 or E4 is, that is while a fan does not turn; the unit derives it on every read. Software 4.3.3.
 
@@ -245,13 +274,13 @@ and readings from a unit.
 
 [^co2]: The reading the unit's CO2 boost follows: a value written to `4x00067`, else the built-in sensor or multisensor. A CO2 transmitter on AUX3 or AUX4 shows only in `3x00033` or `3x00034`. Software 4.0.0 and 4.3.3.
 
-[^co2-boost]: `4x00061` = 1 turns on the CO2 boost, which raises both fans gradually while `3x00050` is above `4x00060`; it does nothing on a unit with no reading there. Both are stored; a value outside 200–3000 or 0–1 is refused with exception 3. A transmitter on AUX3 or AUX4 has its own boost with the setpoint `4x00006` or `4x00007`. The unit's control panel sets `4x00060` in steps of 100 ppm. Software 4.0.0 and 4.3.3.
+[^co2-boost]: `4x00061` = 1 turns on the CO2 boost, which raises both fans gradually while `3x00050` is above `4x00060`; it does nothing on a unit with no reading there. A transmitter on AUX3 or AUX4 has its own boost with the setpoint `4x00006` or `4x00007`. The unit's control panel sets `4x00060` in steps of 100 ppm. Software 4.0.0 and 4.3.3.
 
-[^boost-time]: Writing a number of minutes starts a boost and the register counts down; 0 ends it. No input register shows a running boost.
+[^boost-time]: Writing a number of minutes starts a boost and the register counts down; 0 ends it. No input register shows a running boost. Seen on a unit, software 4.3.3. It reads whole minutes left, rounded down, so 0 during the last minute. Software 4.3.3.
 
-[^boost-speed]: Relative to each fan's control percentage: 50 runs it at 1.5 times. If either fan would exceed 100 %, the unit skips the boost.
+[^boost-speed]: Relative to each fan's control percentage: 50 runs it at 1.5 times. If either fan would exceed 100 %, the unit skips the boost. Software 3.4.0 and 4.3.3.
 
-[^filter-count]: The unit counts the time it has been powered on since the last reset and sets `4x00034` once that passes one year divided by `4x00008`; it checks every 8 hours. `4x00034` accepts only 0 (any other value: exception 3), and a written 0 restarts the count also while the filters are not due. An interval over 6 is stored as 6, and changing the interval does not restart the count. The filter guard (`4x00024`–`26`, `3x00037`) neither uses nor changes these registers. Software 4.3.3.
+[^filter-count]: The unit counts the time it has been powered on since the last reset and sets `4x00034` once that passes one year divided by `4x00008`; it checks every 8 hours. A written 0 restarts the count also while the filters are not due. Changing the interval does not restart the count. The filter guard (`4x00024`–`26`, `3x00037`) neither uses nor changes these registers. Software 4.3.3.
 
 [^read-limit]: Seen on a unit, software 2.6.2–4.3.3. Software 4.3.3 refuses a longer read with exception 3; software 2.8.0–4.1.0 returns only the first 30 registers.
 
@@ -260,3 +289,29 @@ and readings from a unit.
 [^announcement]: Address, port, serial number and model code: seen on a unit, software 4.3.3. Byte 10 and the numbering of the other models: software 4.3.3.
 
 [^unpublished]: Airfi has not published map 2.2. Its map 2.3 names software 2.9.1, which reports map 2.1. Software 2.9.1 and 2.9.2.
+
+[^aux-setpoint]: A write to `4x00006` accepts 0–2 and changes `4x00009`. A write to `4x00007` accepts 0–100 and does not change what `4x00007` reads. Software 2.8.0–3.8.1.
+
+[^start-speed]: The start at the set speed: Airfi's instructions, from software 3.4.0. A speed set in the app is used even when the SPEED inputs are wired to another one: seen on a unit, software 4.3.3. `4x00001` itself is not kept, and writing a new speed to it also clears the stored start speed: software 3.4.0–4.3.3. Older software stores no speed at all: software 2.8.0–3.2.0. A unit stopped by `4x00001` = 0 started at its wired speed: seen on a unit, software 4.3.3.
+
+[^speed-zero]: Seen on a unit, software 4.3.3. Software 2.8.0–3.4.0 refuses 0 with exception 3 on every model but 250 and 350; it refuses it on their ENT models too. Software 3.8.1–4.3.3 accepts it on every model.
+
+[^whole-degrees]: Decimals are dropped. Software 4.3.3.
+
+[^filter-guard]: The guard runs only while AUX3 or AUX4 is in filter guard mode (`3x00013`, `3x00014`) or on a C5 model; otherwise the unit sets it back to off. `4x00024` also reads 1 while no calibration is stored, even with the guard off, and `3x00037` reads 0 while the guard is off, not calibrated or calibrating. The alarm comes on after 5 checks over the limit, one a minute, and goes off below 0.9 times the limit. Software 4.3.3. `4x00024` reads 1 on a unit without the guard: seen on a unit, software 4.3.3.
+
+[^filter-reference]: The range, scale and default are the published ones, for a fouling factor of 1.5–3.0. The software uses the register for something else: it reads twice the pressure measured with clean filters in the last calibration, 0 before the first, and a write replaces that stored pressure with half the value. The factor itself is not on Modbus. Software 4.3.3.
+
+[^buzzer]: It sounds when a fan does not turn (E3, E4), when the outdoor or extract air is below 2 °C with the outdoor air the warmer of the two, and when the outdoor air sensor is missing or broken. It does not sound for any other alarm. The beep on a speed change ignores this register. Software 4.3.3.
+
+[^boosted-cooling]: Runs only while the supply air is warmer than `4x00050`, the extract air is warmer than the outdoor air and `4x00047`, the outdoor air is at least `4x00048`, the bypass is fully open, and neither the humidity boost nor sauna mode is on. Software 4.3.3.
+
+[^preheating]: Software 2.9.3 returns the value with its sign: 65532 for −4 °C. Later software returns 4. Seen on a unit, software 2.9.3–4.3.3.
+
+[^sauna]: Ends when the unit's own sauna time has passed, 30 minutes by default, or in away mode. Writing 1 again starts the time over. It blocks the humidity boost and boosted cooling, but not the CO2 boost. Software 4.3.3. Away mode ends it: seen on a unit, software 4.3.3.
+
+[^fireplace]: The hour applies to an on over Modbus, whatever the unit's own overpressure time is. An on ends a running boost (`4x00062`), and the function blocks the humidity boost while it runs. Software 4.3.3.
+
+[^menu-lock]: Locks the menu of the control panel and nothing else. Software 4.3.3.
+
+[^modbus-sensors]: A written value stays until the next write or power cut; it does not expire. 65535 is refused in `4x00066` and `4x00067`. No function of the unit uses `4x00068`. Software 4.0.0–4.3.3.
