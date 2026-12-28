@@ -123,8 +123,8 @@ type plate inside the unit shows the last two. More in
 Home Assistant shows a repair issue when:
 
 - **The unit is unreachable** for more than 10 minutes. The repair changes its IP address or Modbus ID.
-- **The ventilation is stopped** by a command for more than 30 minutes. The repair starts the fans again. See [Ventilation stopped](docs/user/CONFIGURATION.md#ventilation-stopped).
-- **The ventilation has stopped unexpectedly:** a fan has stopped or run below its normal speed for more than 10 minutes, and no command stopped it. The issue names the cause and what to check. See [Ventilation stopped unexpectedly](docs/user/CONFIGURATION.md#ventilation-stopped-unexpectedly).
+- **The ventilation is stopped** by speed 0 for more than 30 minutes. The repair starts the fans again. See [Ventilation stopped](docs/user/CONFIGURATION.md#ventilation-stopped).
+- **The ventilation has stopped unexpectedly:** the fire risk alarm or the unit's emergency stop has stopped the fans, or a fan has stopped or run below its normal speed for more than 10 minutes. The issue names the cause and what to check. See [Ventilation stopped unexpectedly](docs/user/CONFIGURATION.md#ventilation-stopped-unexpectedly).
 - **The unit needs a software update:** its firmware is too old or is 3.2.0. The issue links to Airfi's instructions.
 
 ## Troubleshooting

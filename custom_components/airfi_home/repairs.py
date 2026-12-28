@@ -1,5 +1,6 @@
 """Repairs platform for Airfi."""
 
+import asyncio
 from typing import TYPE_CHECKING
 
 from homeassistant.components.repairs import RepairsFlow, RepairsFlowResult
@@ -11,13 +12,24 @@ from homeassistant.exceptions import HomeAssistantError
 from .api.registers import AWAY_MODE, FAN_SPEED, FORCED_CONTROL
 from .config_flow_handler.schemas import get_address_schema, get_confirm_schema, get_modbus_id_schema, get_speed_schema
 from .config_flow_handler.validators import AddressIdentity, check_address_identity, connection_error
-from .const import CONF_MODBUS_ID, CONF_SERIAL_NUMBER, CONF_SPEED, ISSUE_DEVICE_UNREACHABLE, ISSUE_VENTILATION_STOPPED
+from .const import (
+    CONF_MODBUS_ID,
+    CONF_SERIAL_NUMBER,
+    CONF_SPEED,
+    ISSUE_DEVICE_UNREACHABLE,
+    ISSUE_VENTILATION_FAULT,
+    ISSUE_VENTILATION_STOPPED,
+)
 from .utils import unit_name
 from .utils.error_mapping import ERROR_NO_RESPONSE
 from .utils.fan import DEFAULT_SPEED, FORCED_CONTROL_OFF
 
 if TYPE_CHECKING:
+    from .coordinator import AirfiDataUpdateCoordinator
     from .data import AirfiConfigEntry
+
+RELEASE_CHECK_DELAY_SECONDS = 2
+"""The unit turns a released emergency stop on again within a second while its cause remains (software 4.3.3)."""
 
 
 async def async_create_fix_flow(
@@ -29,6 +41,7 @@ async def async_create_fix_flow(
     for prefix, flow in (
         (f"{ISSUE_DEVICE_UNREACHABLE}_", DeviceUnreachableRepairFlow),
         (f"{ISSUE_VENTILATION_STOPPED}_", VentilationStoppedRepairFlow),
+        (f"{ISSUE_VENTILATION_FAULT}_", EmergencyStopRepairFlow),
     ):
         if issue_id.startswith(prefix):
             if entry := hass.config_entries.async_get_entry(issue_id.removeprefix(prefix)):
@@ -119,7 +132,7 @@ class DeviceUnreachableRepairFlow(RepairsFlow):
 
 
 class VentilationStoppedRepairFlow(RepairsFlow):
-    """Repair flow that starts the fans again after a command stopped them."""
+    """Repair flow that starts the fans again after speed 0 stopped them."""
 
     def __init__(self, entry: AirfiConfigEntry) -> None:
         """Initialize the repair flow."""
@@ -132,9 +145,9 @@ class VentilationStoppedRepairFlow(RepairsFlow):
         # Home Assistant opens the flow with {"issue_id": ...} as input, so only a speed means a submitted form.
         if user_input is not None and CONF_SPEED in user_input:
             speed = int(user_input[CONF_SPEED])
-            if await self._async_start(speed):
+            if (error := await self._async_start(speed)) is None:
                 return self.async_create_entry(data={})
-            errors["base"] = "start_failed"
+            errors["base"] = error
         return self.async_show_form(
             step_id="init",
             data_schema=get_speed_schema(speed),
@@ -142,18 +155,37 @@ class VentilationStoppedRepairFlow(RepairsFlow):
             description_placeholders={"name": unit_name(self.hass, self._entry)},
         )
 
-    async def _async_start(self, speed: int) -> bool:
-        """Release the stop and set the speed, which also ends away mode; return whether the unit took it all."""
+    async def _async_start(self, speed: int) -> str | None:
+        """Set the speed, which also ends away mode; return the error to show, or None once the unit took it all."""
         if self._entry.state is not ConfigEntryState.LOADED:
-            return False
+            return "start_failed"
         coordinator = self._entry.runtime_data.coordinator
         try:
-            if coordinator.data.forced_stop:
-                await coordinator.async_write(FORCED_CONTROL, FORCED_CONTROL_OFF)
-            await coordinator.async_write(AWAY_MODE, False)
-            await coordinator.async_write(FAN_SPEED, speed)
+            await self._async_write(coordinator, speed)
         except HomeAssistantError:
-            return False
+            return "start_failed"
         finally:
             await coordinator.async_refresh()
-        return True
+        return None
+
+    async def _async_write(self, coordinator: AirfiDataUpdateCoordinator, speed: int) -> None:
+        """Write what starts the fans at the speed."""
+        await coordinator.async_write(AWAY_MODE, False)
+        await coordinator.async_write(FAN_SPEED, speed)
+
+
+class EmergencyStopRepairFlow(VentilationStoppedRepairFlow):
+    """Repair flow that releases an emergency stop of unknown origin, and shows when something still holds it."""
+
+    async def _async_start(self, speed: int) -> str | None:
+        """Release the stop and set the speed; return an error also when the unit reports the stop again."""
+        if (error := await super()._async_start(speed)) is not None:
+            return error
+        coordinator = self._entry.runtime_data.coordinator
+        return "stop_held" if coordinator.last_update_success and coordinator.data.emergency_stop else None
+
+    async def _async_write(self, coordinator: AirfiDataUpdateCoordinator, speed: int) -> None:
+        """Release the stop first, and leave the unit the time to turn it on again."""
+        await coordinator.async_write(FORCED_CONTROL, FORCED_CONTROL_OFF)
+        await super()._async_write(coordinator, speed)
+        await asyncio.sleep(RELEASE_CHECK_DELAY_SECONDS)

@@ -47,11 +47,14 @@ AIRFI_MAC_PREFIX = "bc97407"
 # How long the device must be unreachable before a repairs issue is raised (10 minutes)
 RECOVERY_ISSUE_SECONDS = 600
 
-# How long the fans must have been stopped by a command before a repairs issue is raised (30 minutes)
+# How long the fans must have been stopped by speed 0 before a repairs issue is raised (30 minutes)
 STOPPED_ISSUE_SECONDS = 1800
 
 # How long a fan must have stood with no command stopping it before a repairs issue is raised (10 minutes)
 UNEXPLAINED_STOP_ISSUE_SECONDS = 600
+
+# How long the unit's emergency stop must have been on before a repairs issue is raised: two polls, not one odd reading
+EMERGENCY_STOP_ISSUE_SECONDS = 5
 
 # Repairs issue identifiers
 ISSUE_DEVICE_UNREACHABLE = "device_unreachable"

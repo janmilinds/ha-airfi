@@ -170,7 +170,11 @@ FAN_SPEED = _number(1, range(6))
 Software 3.4.0 and older refuses 0, except on models 250 and 350 without ENT; 3.8.1 and newer accepts it.
 """
 FORCED_CONTROL = _number(2, range(3))
-"""0 off, 1 emergency stop, 2 away; away mode also sets it to 2."""
+"""0 off, 1 emergency stop, 2 away; away mode also sets it to 2.
+
+Reads 1 during every emergency stop, also one by the fire risk alarm or the emergency stop circuit, so a 1 does not
+mean that a command wrote it. `FAN_SPEED` reads 0 meanwhile.
+"""
 SUPPLY_AIR_TEMPERATURE_SETPOINT = _holding(5, signed_tenths, encode=tenths, accepts=range(50, 261))
 """Whole °C only: the unit drops the tenths, so 215 sets 21 °C."""
 WATER_COIL_SETPOINTS = range(130, 261)

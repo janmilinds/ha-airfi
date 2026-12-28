@@ -24,6 +24,7 @@ def _data(
     freezing_risk: int = 0,
     speed: int = 3,
 ) -> AirfiDeviceData:
+    """Return a poll; during any emergency stop the unit reads speed 0 and forced control 1."""
     inputs = [0] * 47
     inputs[3 - 1] = map_version
     inputs[registers.EXTRACT_FAN_OUTPUT.address - 1] = extract_output
@@ -36,7 +37,8 @@ def _data(
     inputs[registers.EXTRACT_FAN_ROTATION_SPEED.address - 1] = extract_rpm
     inputs[registers.FIRE_RISK_ALARM.address - 1] = fire_risk_alarm
     holdings = [0] * 65
-    holdings[1 - 1] = speed
+    holdings[registers.FAN_SPEED.address - 1] = 0 if emergency_stop else speed
+    holdings[registers.FORCED_CONTROL.address - 1] = emergency_stop
     return AirfiDeviceData("3.8.1", "3.0.0", holdings, inputs)
 
 
@@ -188,13 +190,14 @@ def test_low_readings_at_0_percent_do_not_count_once_the_unit_drives_the_fan() -
 @pytest.mark.unit
 @pytest.mark.parametrize(
     ("fire_risk_alarm", "cause"),
-    [(0, StopCause.STOP_CIRCUIT), (1, StopCause.FIRE_RISK_ALARM)],
+    [(0, StopCause.EMERGENCY_STOP), (1, StopCause.FIRE_RISK_ALARM)],
 )
-def test_emergency_stop_without_a_command_names_its_cause_at_once(fire_risk_alarm: int, cause: StopCause) -> None:
-    """The unit's own stop counts from the first poll that shows it, and the fire risk alarm is told apart."""
+def test_emergency_stop_names_its_cause_at_once(fire_risk_alarm: int, cause: StopCause) -> None:
+    """It counts from the first poll that shows it, and is no stop by speed 0 although the speed reads 0."""
     monitor = VentilationMonitor()
     monitor.update(_data(0, extract_rpm=0, emergency_stop=1, fire_risk_alarm=fire_risk_alarm), 50)
 
+    assert monitor.stopped_since is None
     assert monitor.unexplained_stop is cause
     assert monitor.unexplained_since == 50
 
@@ -229,13 +232,13 @@ def test_cause_follows_the_unit_and_keeps_the_start() -> None:
 
 
 @pytest.mark.unit
-def test_command_stop_takes_over_and_its_readings_do_not_count_after_it() -> None:
-    """A stop by a command is not unexplained, and the low readings it left do not count once the fans start."""
+def test_stop_by_speed_0_takes_over_and_its_readings_do_not_count_after_it() -> None:
+    """A stop by speed 0 is not unexplained, and the low readings it left do not count once the fans start."""
     monitor = VentilationMonitor()
     for now in range(0, FAN_STANDS_SECONDS + 10, 10):
         monitor.update(_data(0), now)
     for now in range(FAN_STANDS_SECONDS + 10, 4 * FAN_STANDS_SECONDS, 10):
-        monitor.update(_data(0, extract_rpm=0, emergency_stop=1, speed=0), now)
+        monitor.update(_data(0, extract_rpm=0, speed=0), now)
         assert monitor.unexplained_stop is None
 
     monitor.update(_data(0), 4 * FAN_STANDS_SECONDS)
@@ -336,7 +339,7 @@ def test_alarm_the_unit_holds_until_acknowledged_keeps_its_cause(alarm: str, cau
 
 @pytest.mark.unit
 def test_alarm_that_has_ended_does_not_name_a_later_stop() -> None:
-    """Once the stop flag drops, a later stop by the circuit is not put down to the earlier alarm."""
+    """Once the stop flag drops, a later emergency stop is not put down to the earlier alarm."""
     monitor = VentilationMonitor()
     for now in range(0, FAN_STANDS_SECONDS + 10, 10):
         monitor.update(_data(0), now)
@@ -346,7 +349,7 @@ def test_alarm_that_has_ended_does_not_name_a_later_stop() -> None:
 
     monitor.update(_data(0, extract_rpm=0, emergency_stop=1), FAN_STANDS_SECONDS + 30)
 
-    assert monitor.unexplained_stop is StopCause.STOP_CIRCUIT
+    assert monitor.unexplained_stop is StopCause.EMERGENCY_STOP
 
 
 @pytest.mark.unit
@@ -355,8 +358,8 @@ def test_alarm_that_has_ended_does_not_name_a_later_stop() -> None:
     [
         ("fire_risk_alarm", StopCause.FIRE_RISK_ALARM),
         ("freezing_risk", StopCause.FREEZING_RISK),
-        ("fan_fault", StopCause.STOP_CIRCUIT),
-        ("unknown", StopCause.STOP_CIRCUIT),
+        ("fan_fault", StopCause.EMERGENCY_STOP),
+        ("unknown", StopCause.EMERGENCY_STOP),
     ],
 )
 def test_restored_alarm_names_a_held_stop(restored: str, cause: StopCause) -> None:
@@ -378,4 +381,4 @@ def test_restored_alarm_is_forgotten_once_the_stop_flag_is_off() -> None:
 
     monitor.update(_data(0, extract_rpm=0, emergency_stop=1), 10)
 
-    assert monitor.unexplained_stop is StopCause.STOP_CIRCUIT
+    assert monitor.unexplained_stop is StopCause.EMERGENCY_STOP

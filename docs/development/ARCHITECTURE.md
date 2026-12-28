@@ -14,7 +14,7 @@ custom_components/airfi_home/
 ├── icons.json               # Entity icon definitions and translations
 ├── manifest.json            # Integration metadata
 ├── quality_scale.yaml       # Quality Scale rules and their status
-├── repairs.py               # Repair flows (device_unreachable, ventilation_stopped)
+├── repairs.py               # Repair flows (device_unreachable, ventilation_stopped, ventilation_fault)
 ├── api/                     # Modbus TCP communication, and the firmware list request
 │   ├── __init__.py          # Exports AirfiApiClient, exceptions
 │   ├── client.py            # Modbus TCP client (pymodbus)
@@ -50,7 +50,7 @@ custom_components/airfi_home/
 │   ├── error_handling.py    # Logging of connection and Modbus failures
 │   ├── feature_manager.py   # Feature flags based on firmware version
 │   ├── firmware.py          # Daily check of the newest firmware
-│   └── ventilation.py       # Whether both fans turn, and how long a command has stopped them
+│   └── ventilation.py       # Whether both fans turn, and why and how long they have been stopped
 ├── entity/                  # Base entity package
 │   ├── __init__.py          # Exports AirfiEntity
 │   └── base.py              # Base entity class (device info, unique ID)

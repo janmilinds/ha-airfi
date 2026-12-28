@@ -26,6 +26,8 @@ def _load_simulator() -> ModuleType:
 airfi_simulator = _load_simulator()
 # Importable only once the simulator has put the repository root on the path.
 discovery = importlib.import_module("custom_components.airfi_home.utils.discovery")
+data_processing = importlib.import_module("custom_components.airfi_home.coordinator.data_processing")
+ventilation = importlib.import_module("custom_components.airfi_home.coordinator.ventilation")
 
 
 def _request(function: int, address: int, value: int, *, unit_id: int = 1, transaction: int = 7) -> bytes:
@@ -877,6 +879,35 @@ def test_fixed_stop_or_fire_risk_alarm_stops_the_fans(fixed: dict[int, int], exp
 
     assert _alarms(unit) == expected
     assert _fan_rpm(unit) == (0, 0)
+
+
+@pytest.mark.parametrize("firmware", [(3, 4, 0), (4, 3, 3)])
+@pytest.mark.parametrize(
+    ("fixed", "write", "cause"),
+    [
+        pytest.param({17: 1}, None, "emergency_stop", id="hardwired stop"),
+        pytest.param({39: 1}, None, "fire_risk_alarm", id="fire risk alarm"),
+        pytest.param({}, (2, 1), "emergency_stop", id="emergency stop by a command"),
+        pytest.param({}, (1, 0), None, id="speed 0"),
+    ],
+)
+def test_integration_names_each_stop_from_the_registers_the_unit_reports(
+    firmware: Version, fixed: dict[int, int], write: tuple[int, int] | None, cause: str | None
+) -> None:
+    """Every emergency stop also reads as speed 0, which the integration must not take for a stop by speed 0."""
+    unit = _unit(firmware=firmware, model=min(airfi_simulator.MODELS_250), fixed_input_registers=fixed)
+    if write is not None:
+        unit.handle(_request(6, *write))
+    inputs, holdings = (
+        [_values(unit.handle(_request(function, address, 1)))[0] for address in range(1, 45)] for function in (4, 3)
+    )
+    monitor = ventilation.VentilationMonitor()
+
+    running = monitor.update(data_processing.AirfiDeviceData("", "", holdings, inputs), 0)
+
+    assert not running
+    assert monitor.unexplained_stop == cause
+    assert (monitor.stopped_since is None) is (cause is not None)
 
 
 @pytest.mark.parametrize(

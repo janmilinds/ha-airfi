@@ -6,9 +6,10 @@ and updates for all entities in the integration. It handles refresh cycles,
 and error handling.
 
 A unit that stays unreachable for RECOVERY_ISSUE_SECONDS raises a repairs issue,
-which the first successful poll resolves. Fans stopped by a command for STOPPED_ISSUE_SECONDS
-raise another, which the first poll without the stop resolves. A fan that stands for UNEXPLAINED_STOP_ISSUE_SECONDS
-with no command to explain it raises a third, which names the cause and closes once the fans turn or a command stops them.
+which the first successful poll resolves. Fans stopped by speed 0 for STOPPED_ISSUE_SECONDS
+raise another, which the first poll without the stop resolves. A fan that stands for any other reason raises a third,
+which names the cause and closes once the fans turn or speed 0 stops them: for the unit's emergency stop after
+EMERGENCY_STOP_ISSUE_SECONDS, for every other cause after UNEXPLAINED_STOP_ISSUE_SECONDS.
 
 A written value takes the place of the polled one until a poll that started after the write has read the unit, because
 an earlier poll can still hold the old value.
@@ -35,7 +36,6 @@ from custom_components.airfi_home.const import (
     POLL_RETRY_SECONDS,
     RECOVERY_ISSUE_SECONDS,
     STOPPED_ISSUE_SECONDS,
-    UNEXPLAINED_STOP_ISSUE_SECONDS,
     UPDATE_INTERVAL,
     VENTILATION_FAULT_DOCS_URL,
 )
@@ -46,7 +46,12 @@ from custom_components.airfi_home.coordinator.feature_manager import (
     AirfiFeatureManager,
     UnsupportedFirmwareError,
 )
-from custom_components.airfi_home.coordinator.ventilation import VentilationMonitor, fault_issue_key
+from custom_components.airfi_home.coordinator.ventilation import (
+    StopCause,
+    VentilationMonitor,
+    fault_issue_delay,
+    fault_issue_key,
+)
 from custom_components.airfi_home.utils import has_water_coil, masked_serial, unit_device, unit_name
 from homeassistant.const import CONF_HOST
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady, HomeAssistantError, ServiceValidationError
@@ -113,7 +118,7 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
 
     @property
     def _ventilation_fault_issue_id(self) -> str:
-        """Return the issue ID for the repairs about fans that stand with no command to explain it."""
+        """Return the issue ID for the repairs about fans that stand although the speed is not 0."""
         return f"{ISSUE_VENTILATION_FAULT}_{self.config_entry.entry_id}"
 
     @property
@@ -291,10 +296,10 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
             self._follow_stop_issue(
                 self._ventilation_fault_issue_id,
                 self._ventilation.unexplained_since,
-                UNEXPLAINED_STOP_ISSUE_SECONDS,
+                fault_issue_delay(cause),
                 now,
                 translation_key=fault_issue_key(cause, water_coil=has_water_coil(self.config_entry)),
-                is_fixable=False,
+                is_fixable=cause is StopCause.EMERGENCY_STOP,
                 is_persistent=True,
                 learn_more_url=VENTILATION_FAULT_DOCS_URL,
                 extra_data={ISSUE_DATA_CAUSE: cause},

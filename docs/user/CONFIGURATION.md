@@ -69,13 +69,13 @@ While the fans are stopped by [Stop ventilation](#stop-ventilation), or by anoth
 
 **Ventilation** has an **Operating mode** attribute that shows whether the fans are stopped or in away mode:
 
-| Operating mode | Value     | When                                                                                      |
-| -------------- | --------- | ----------------------------------------------------------------------------------------- |
-| **Home**       | `home`    | At-home mode                                                                              |
-| **Away**       | `away`    | Away mode, which runs the fans at the lowest speed                                        |
-| **Stopped**    | `stopped` | A command has stopped the fans: the speed is 0, or the unit's forced emergency stop is on |
+| Operating mode | Value     | When                                               |
+| -------------- | --------- | -------------------------------------------------- |
+| **Home**       | `home`    | At-home mode                                       |
+| **Away**       | `away`    | Away mode, which runs the fans at the lowest speed |
+| **Stopped**    | `stopped` | The speed is 0, or the unit's emergency stop is on |
 
-A stop wins over away mode: when the fans are stopped in away mode, the operating mode is **Stopped**. The forced emergency stop is a setting of the unit that another system can turn on over Modbus. The unit then reports speed 0, so **Ventilation** is off with the crossed-out fan icon. Neither turning **Ventilation** on nor choosing a speed starts the fans while the emergency stop is on. The [Ventilation stopped](#ventilation-stopped) repair releases it, and so does a power cut. The attribute shows only stops made by a command. A stop by the emergency stop circuit, the fire risk alarm or a fault shows on **Emergency stop**, the error codes and **Ventilation running**, which turns off for every stop: to trigger on a stop, use **Ventilation running**.
+A stop wins over away mode: when the fans are stopped in away mode, the operating mode is **Stopped**. The unit's emergency stop can come from its emergency stop circuit, the fire risk alarm or a command another system sends over Modbus. The unit then reports speed 0, so **Ventilation** is off with the crossed-out fan icon. Neither turning **Ventilation** on nor choosing a speed starts the fans while the emergency stop is on; [Ventilation stopped unexpectedly](#ventilation-stopped-unexpectedly) tells how it ends. The attribute does not show a stop by the freeze protection or a fan fault. These show on their own sensors, the error codes and **Ventilation running**, which turns off for every stop: to trigger on a stop, use **Ventilation running**.
 
 Use the attribute as a condition, so that an automation leaves the fans alone while they are stopped on purpose. For example, to return to at-home mode when someone comes home, without ending a stop made for a hazard warning:
 
@@ -383,45 +383,47 @@ The trigger has no `from`, so that it also works when an update fails just befor
 
 #### Ventilation stopped
 
-Ventilation should run all the time. If a command has kept the fans stopped for more than 30 minutes, Home Assistant shows a repair issue. The command can come from Home Assistant or from another system that uses Modbus: it sets the speed to 0, or turns on the unit's forced emergency stop.
+Ventilation should run all the time. If the speed has been set to 0 for more than 30 minutes, Home Assistant shows a repair issue. The command can come from Home Assistant or from another system that uses Modbus.
 
 1. Go to **Settings** > **System** > **Repairs** and select the issue.
-2. Choose the speed, 1–5, and select **Submit**. This releases the stop and starts the fans. It also ends away mode.
+2. Choose the speed, 1–5, and select **Submit**. This starts the fans. It also ends away mode.
 
-The issue closes by itself when the stop is released in another way. If the speed was set to 0, turning **Ventilation** on or choosing a speed for it does that; the forced emergency stop is released by this repair, by the system that turned it on or by a power cut. If you keep the ventilation stopped on purpose, for example because of a public hazard warning, you can ignore the issue; it is shown again the next time the fans are left stopped. A power cut ends either stop, so check after one that the fans are still off.
+The issue closes by itself when the fans are started in another way, such as by turning **Ventilation** on or choosing a speed for it. If you keep the ventilation stopped on purpose, for example because of a public hazard warning, you can ignore the issue; it is shown again the next time the fans are left stopped. A power cut ends the stop, so check after one that the fans are still off.
 
-The repair is not for a stop caused by a fault, the fire risk alarm, the freezing risk alarm or the emergency stop circuit, which Home Assistant cannot release. [Ventilation stopped unexpectedly](#ventilation-stopped-unexpectedly) covers those.
+[Ventilation stopped unexpectedly](#ventilation-stopped-unexpectedly) covers every other stop: the unit's emergency stop, an alarm or a fault.
 
 #### Ventilation stopped unexpectedly
 
-If a fan has stopped or run below its normal speed for more than 10 minutes and no command stopped it, Home Assistant shows a repair issue that names the cause it found:
+If the fans have stopped although the speed is not set to 0, Home Assistant shows a repair issue that names the cause it found. For the fire risk alarm and the emergency stop, the issue comes within about 20 seconds. For the other causes, a fan must have stopped or run below its normal speed for more than 10 minutes:
 
-| Cause                  | What the integration found                                                                                                                                                                                                                                                                          |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fire risk alarm        | The unit detected too high a temperature in the supply or extract air and stopped the fans                                                                                                                                                                                                          |
-| Freeze protection      | The unit's freeze protection has stopped the fans. On a water coil model it protects the coil from freezing; on other models the installer may have set it up for a device connected to the unit, such as a cooling coil, and a faulty outdoor or supply air temperature sensor can also trigger it |
-| Emergency stop circuit | The unit's emergency stop circuit has stopped the fans: a fire damper, a condensate pump alarm or another building system wired to it                                                                                                                                                               |
-| Fan fault              | The unit reports that a fan has stopped (E3 or E4)                                                                                                                                                                                                                                                  |
-| Fan problem            | A fan has run below its normal speed (under 100 rpm) for more than 10 minutes, and the unit reports no fault; firmware 3.8.0 or newer. A fan also stops while its own overheat protection is on, and starts again once it has cooled                                                                |
+| Cause             | What the integration found                                                                                                                                                                                                                                                                          |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fire risk alarm   | The unit detected too high a temperature in the supply or extract air and stopped the fans                                                                                                                                                                                                          |
+| Freeze protection | The unit's freeze protection has stopped the fans. On a water coil model it protects the coil from freezing; on other models the installer may have set it up for a device connected to the unit, such as a cooling coil, and a faulty outdoor or supply air temperature sensor can also trigger it |
+| Emergency stop    | The unit's emergency stop is on, and no alarm explains it: its emergency stop circuit has stopped the fans, or a command from another system. A fire damper, a condensate pump alarm or building automation can be wired to the circuit                                                             |
+| Fan fault         | The unit reports that a fan has stopped (E3 or E4)                                                                                                                                                                                                                                                  |
+| Fan problem       | A fan has run below its normal speed (under 100 rpm) for more than 10 minutes, and the unit reports no fault; firmware 3.8.0 or newer. A fan also stops while its own overheat protection is on, and starts again once it has cooled                                                                |
 
-Home Assistant cannot restart the fans in these cases, so the issue has no **Fix** button. It tells you what to check for its cause, such as the unit's control panel, a device wired to the unit's emergency stop circuit, or the water coil's hot water on a water coil model, then to switch the unit off and on again, and to contact your installer if the stop comes back. The issue closes by itself once both fans turn again.
+**Emergency stop:** the unit does not show whether its emergency stop circuit or a command turned the stop on, so find out the cause first. To end the stop, select the issue, choose a speed and select **Submit**. This releases the stop, starts the fans and ends away mode. If a device or system wired to the emergency stop circuit still holds the stop, the unit turns it on again and Home Assistant shows that; the fans then start at the speed you chose once nothing holds the stop. A power cut also ends a stop made by a command. If you keep the ventilation stopped on purpose, you can ignore the issue.
+
+**Other causes:** Home Assistant cannot restart the fans, so the issue has no **Fix** button. It tells you what to check for its cause, such as the unit's control panel or the water coil's hot water on a water coil model, then to switch the unit off and on again, and to contact your installer if the stop comes back. The issue closes by itself once both fans turn again.
 
 The freeze protection can stop the fans again soon after it has started them: on a water coil model, for example, it starts them once the coil has warmed up, but without hot water it soon stops them again. On every model, stops less than 10 minutes apart therefore count as one, and the issue closes once the fans have run for 10 minutes without the protection stopping them.
 
-An alarm or a stop may need a separate reset. Until it is reset, the fans stay stopped although its cause has passed, and the issue still names what stopped them. Your installer knows how the unit is set.
+An alarm may need a separate reset. Until it is reset, the fans stay stopped although its cause has passed, and the issue still names the alarm that stopped them. Your installer knows how the unit is set.
 
 A fan the unit sets to 0 % on purpose is not a fault: the 10 minutes count only while the unit drives the fan, so neither direct control nor the fireplace function raises the issue.
 
 **What tells you about each stop:**
 
-| How the fans stopped                                        | What shows it                                                                                        |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Speed 0 or the forced emergency stop, over Modbus           | **Ventilation running**, and the [Ventilation stopped](#ventilation-stopped) repair after 30 minutes |
-| Emergency stop circuit or fire risk alarm                   | **Emergency stop**, **Fire risk alarm**, and this repair after 10 minutes                            |
-| Freeze protection                                           | **Freezing risk alarm**, **E5**, and this repair after 10 minutes                                    |
-| Fan fault the unit detects                                  | **Fan fault**, **E3**, **E4**, and this repair after 10 minutes                                      |
-| A fan runs below its normal speed, the unit reports nothing | **Ventilation running**, and this repair after 10 minutes; firmware 3.8.0 or newer                   |
-| The unit cannot be reached, for example after a power cut   | Entities become unavailable, and the unit unreachable repair after 10 minutes                        |
+| How the fans stopped                                                         | What shows it                                                                                               |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Speed 0                                                                      | **Ventilation running**, and the [Ventilation stopped](#ventilation-stopped) repair after 30 minutes        |
+| Emergency stop circuit, an emergency stop over Modbus or the fire risk alarm | **Emergency stop**, **E1**, for the alarm also **Fire risk alarm**, and this repair within about 20 seconds |
+| Freeze protection                                                            | **Freezing risk alarm**, **E5**, and this repair after 10 minutes                                           |
+| Fan fault the unit detects                                                   | **Fan fault**, **E3**, **E4**, and this repair after 10 minutes                                             |
+| A fan runs below its normal speed, the unit reports nothing                  | **Ventilation running**, and this repair after 10 minutes; firmware 3.8.0 or newer                          |
+| The unit cannot be reached, for example after a power cut                    | Entities become unavailable, and the unit unreachable repair after 10 minutes                               |
 
 **Known limitation:** a unit with firmware older than 3.8.0 does not report how fast its fans turn. On such a unit, Home Assistant cannot see a fan that runs below its normal speed while the unit reports no fault.
 
