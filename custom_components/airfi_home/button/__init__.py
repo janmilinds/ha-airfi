@@ -8,7 +8,9 @@ from homeassistant.const import Platform
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 
+from .emergency_stop import ENTITY_DESCRIPTIONS as EMERGENCY_STOP_DESCRIPTIONS, AirfiActivateEmergencyStopButton
 from .filter import ENTITY_DESCRIPTIONS as FILTER_DESCRIPTIONS, AirfiResetFilterReminderButton
+from .release import ENTITY_DESCRIPTIONS as RELEASE_DESCRIPTIONS, AirfiReleaseEmergencyStopButton
 from .stop import ENTITY_DESCRIPTIONS as STOP_DESCRIPTIONS, AirfiStopVentilationButton, accepts_stop
 
 if TYPE_CHECKING:
@@ -31,6 +33,16 @@ async def async_setup_entry(
         for description in STOP_DESCRIPTIONS
         if accepts_stop(coordinator) or _async_enabled_before(hass, entry, description.key)
     )
+    _async_enable_release(hass, entry)
+    async_add_entities(
+        [
+            *(
+                AirfiActivateEmergencyStopButton(coordinator, description)
+                for description in EMERGENCY_STOP_DESCRIPTIONS
+            ),
+            *(AirfiReleaseEmergencyStopButton(coordinator, description) for description in RELEASE_DESCRIPTIONS),
+        ]
+    )
     async_add_filter_reminder_entities(
         coordinator,
         async_add_entities,
@@ -38,6 +50,28 @@ async def async_setup_entry(
         AirfiResetFilterReminderButton,
         FILTER_DESCRIPTIONS,
     )
+
+
+@callback
+def _async_enable_release(hass: HomeAssistant, entry: AirfiConfigEntry) -> None:
+    """Enable the release of the emergency stop along with the button that turns it on.
+
+    Home Assistant sets the entry up again after the user enables a button. A release the user disabled stays disabled.
+    """
+    entity_registry = er.async_get(hass)
+    activate, release = (
+        entity_registry.async_get(
+            entity_registry.async_get_entity_id(Platform.BUTTON, DOMAIN, f"{entry.unique_id}_{description.key}") or ""
+        )
+        for description in (*EMERGENCY_STOP_DESCRIPTIONS, *RELEASE_DESCRIPTIONS)
+    )
+    if (
+        activate is not None
+        and activate.disabled_by is None
+        and release is not None
+        and release.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    ):
+        entity_registry.async_update_entity(release.entity_id, disabled_by=None)
 
 
 @callback

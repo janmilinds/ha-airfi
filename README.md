@@ -39,7 +39,7 @@ ENT and Arctic models, and ReFit 10, with firmware 2.3.0 or newer (not firmware 
 
 ## Features
 
-- **Ventilation:** a fan with speeds 1–5, where off is the unit's away mode, and a sensor that shows whether the fans are running. A separate button, disabled by default, stops the fans for public hazard warnings and servicing.
+- **Ventilation:** a fan with speeds 1–5, where off is the unit's away mode, and a sensor that shows whether the fans are running. Separate buttons, disabled by default, stop the fans for public hazard warnings and servicing, or turn on the unit's emergency stop, such as from a smoke detector automation.
 - **Air readings:** outdoor, extract, exhaust and supply air temperature, relative humidity, carbon dioxide where the unit has the sensor, and each fan's output and rotation speed.
 - **Boost and functions:** a timed boost of 30 to 120 minutes, a carbon dioxide boost, and the fireplace, sauna and boosted cooling functions.
 - **Temperature settings:** the supply air temperature at home and in away mode, its minimum, and when the unit leads the outdoor air past the heat recovery cell.
@@ -123,8 +123,8 @@ type plate inside the unit shows the last two. More in
 Home Assistant shows a repair issue when:
 
 - **The unit is unreachable** for more than 10 minutes. The repair changes its IP address or Modbus ID.
-- **The ventilation is stopped** by speed 0 for more than 30 minutes. The repair starts the fans again. See [Ventilation stopped](docs/user/CONFIGURATION.md#ventilation-stopped).
-- **The ventilation has stopped unexpectedly:** the fire risk alarm or the unit's emergency stop has stopped the fans, or a fan has stopped or run below its normal speed for more than 10 minutes. The issue names the cause and what to check. See [Ventilation stopped unexpectedly](docs/user/CONFIGURATION.md#ventilation-stopped-unexpectedly).
+- **The ventilation is stopped** by speed 0, or by an emergency stop turned on from Home Assistant, for more than 30 minutes. The repair starts the fans again. See [Ventilation stopped](docs/user/CONFIGURATION.md#ventilation-stopped).
+- **The ventilation has stopped unexpectedly:** the fire risk alarm or an emergency stop from outside Home Assistant has stopped the fans, or a fan has stopped or run below its normal speed for more than 10 minutes. The issue names the cause and what to check. See [Ventilation stopped unexpectedly](docs/user/CONFIGURATION.md#ventilation-stopped-unexpectedly).
 - **The unit needs a software update:** its firmware is too old or is 3.2.0. The issue links to Airfi's instructions.
 
 ## Troubleshooting

@@ -139,6 +139,15 @@
     },
     "write_failed_unreachable": {
       "message": "Nie udało się wysłać polecenia: urządzenie Airfi pod adresem {host} nie odpowiedziało. Sprawdź, czy jest włączone i podłączone do sieci."
+    },
+    "emergency_stop_alarm": {
+      "message": "Zatrzymanie awaryjne nie zostało zwolnione, ponieważ alarm zagrożenia pożarem lub funkcja przeciwzamrożeniowa nie pozwala wentylatorom pracować. Sprawdź alarm na urządzeniu. Jeśli po ustaniu alarmu wentylatory nie ruszą, wyłącz urządzenie i włącz je ponownie."
+    },
+    "emergency_stop_held": {
+      "message": "Zatrzymanie awaryjne włączyło się ponownie, więc coś nadal je podtrzymuje: alarm urządzenia albo urządzenie lub system podłączony do obwodu zatrzymania awaryjnego. Ustal, co to jest, zanim uruchomisz wentylację."
+    },
+    "emergency_stop_unconfirmed": {
+      "message": "Urządzenie przyjęło zwolnienie zatrzymania awaryjnego, ale potem przestało odpowiadać, więc Home Assistant nie wie, czy wentylacja ruszyła. Sprawdź to na urządzeniu."
     }
   },
   "issues": {
@@ -197,6 +206,29 @@
           "init": {
             "title": "Zwolnić zatrzymanie awaryjne?",
             "description": "Zatrzymanie awaryjne urządzenia {name} jest włączone i nie pozwala wentylatorom pracować. Urządzenie nie pokazuje, co je włączyło. Może to być:\n\n- urządzenie lub system podłączony do obwodu zatrzymania awaryjnego, na przykład klapa pożarowa, alarm pompy skroplin lub automatyka budynkowa\n- polecenie z innego systemu\n\nNajpierw ustal przyczynę i uruchom wentylację dopiero wtedy, gdy będzie to bezpieczne. Następnie wybierz prędkość, z jaką mają ruszyć wentylatory. Spowoduje to też wyłączenie trybu poza domem.\n\nJeśli wentylację zatrzymano celowo, zamknij to okno. Zgłoszenie zamknie się samo, gdy zatrzymanie awaryjne zostanie zwolnione.",
+            "data": {
+              "speed": "Prędkość"
+            },
+            "data_description": {
+              "speed": "1 to najniższa prędkość, a 5 najwyższa."
+            }
+          }
+        }
+      }
+    },
+    "ventilation_fault_own_emergency_stop": {
+      "title": "Zatrzymanie awaryjne urządzenia {name} jest nadal włączone",
+      "fix_flow": {
+        "error": {
+          "alarm_active": "Zatrzymanie nie zostało zwolnione, ponieważ alarm zagrożenia pożarem lub funkcja przeciwzamrożeniowa nie pozwala teraz wentylatorom pracować. Zamknij to okno i sprawdź alarm na urządzeniu, zanim uruchomisz wentylację.",
+          "alarm_after_release": "Zatrzymanie zostało zwolnione, ale alarm zagrożenia pożarem lub funkcja przeciwzamrożeniowa nie pozwala teraz wentylatorom pracować. Zamknij to okno i sprawdź alarm na urządzeniu. Wentylatory ruszą z wybraną prędkością, gdy alarm nie będzie już ich zatrzymywać.",
+          "start_failed": "Nie udało się uruchomić wentylacji, ponieważ urządzenie nie odpowiedziało lub nie przyjęło polecenia. Sprawdź, czy jest włączone i podłączone do sieci, a następnie spróbuj ponownie.",
+          "stop_held": "Zatrzymanie awaryjne włączyło się ponownie, więc coś nadal je podtrzymuje, najpewniej urządzenie lub system podłączony do obwodu zatrzymania awaryjnego. Ustal, co to jest. Wentylatory ruszą z wybraną prędkością, gdy nic nie będzie już podtrzymywać zatrzymania. Jeśli nie ruszą, spróbuj ponownie tutaj albo wyłącz urządzenie i włącz je ponownie. W razie potrzeby skontaktuj się z instalatorem."
+        },
+        "step": {
+          "init": {
+            "title": "Zwolnić zatrzymanie awaryjne?",
+            "description": "Zatrzymanie awaryjne urządzenia {name} włączono z Home Assistanta ponad 30 minut temu i nie pozwala ono wentylatorom pracować.\n\nWentylacja powinna działać przez cały czas. Gdy wietrzenie będzie bezpieczne, wybierz prędkość, z jaką mają ruszyć wentylatory. Spowoduje to zwolnienie zatrzymania awaryjnego i wyłączenie trybu poza domem.\n\nJeśli wentylację zatrzymano celowo, na przykład z powodu komunikatu o zagrożeniu, zamknij to okno i wróć tu, gdy wietrzenie będzie bezpieczne.",
             "data": {
               "speed": "Prędkość"
             },
@@ -313,6 +345,12 @@
       }
     },
     "button": {
+      "activate_emergency_stop": {
+        "name": "Zatrzymanie awaryjne"
+      },
+      "release_emergency_stop": {
+        "name": "Zwolnij zatrzymanie awaryjne"
+      },
       "reset_filter_reminder": {
         "name": "Zresetuj przypomnienie o wymianie filtrów"
       },

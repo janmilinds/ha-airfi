@@ -29,8 +29,14 @@ paths:
   control for a fan. Its `operating_mode` attribute (`home`, `away`, `stopped`) shows whether a stop or away mode holds.
 - ✅ An entity that can stop the fans is disabled by default and carries a `config` or `diagnostic` category, which
   also keeps it out of HomeKit Bridge.
-- ❌ A stop for emergencies is never folded into the fan's off, away mode or a speed step. The one control that stops
-  the fans is the **Stop ventilation** button (speed 0); a second one needs the decision revisited.
+- ❌ A stop for emergencies is never folded into the fan's off, away mode or a speed step. The controls that stop the
+  fans are the **Stop ventilation** button (speed 0) and the **Emergency stop** button (4x02 = 1); another one
+  needs the decision revisited.
+- ✅ Whoever can turn the emergency stop on can release it: enabling the **Emergency stop** button enables **Release
+  emergency stop**, unless the user disabled the release.
+- ✅ The button and the binary sensor are both named **Emergency stop**, so text says which one it means.
+- ❌ Nothing but the release button and the repair's Fix writes 4x02 = 0, and neither does while the fire risk alarm or
+  the freeze protection is the cause of the stop.
 
 Source: docs/development/decisions/20261125-ventilation-never-off.md
 

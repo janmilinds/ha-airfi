@@ -139,6 +139,15 @@
     },
     "write_failed_unreachable": {
       "message": "Komentoa ei voitu lähettää: Airfi-laite osoitteessa {host} ei vastannut. Tarkista, että laite on päällä ja yhdistetty verkkoon."
+    },
+    "emergency_stop_alarm": {
+      "message": "Hätäpysäytystä ei vapautettu, koska palovaarahälytys tai jäätymissuoja pitää puhaltimet pysäytettyinä. Tarkista hälytys laitteesta. Jos puhaltimet eivät käynnisty hälytyksen päätyttyä, sammuta laite ja käynnistä se uudelleen."
+    },
+    "emergency_stop_held": {
+      "message": "Hätäpysäytys meni uudelleen päälle, joten jokin pitää sitä edelleen päällä: laitteen hälytys tai laitteen hätäpysäytyspiiriin kytketty laite tai järjestelmä. Selvitä, mikä se on, ennen kuin käynnistät ilmanvaihdon."
+    },
+    "emergency_stop_unconfirmed": {
+      "message": "Laite hyväksyi hätäpysäytyksen vapautuksen mutta lakkasi sitten vastaamasta, joten Home Assistant ei tiedä, onko ilmanvaihto käynnistynyt. Tarkista asia laitteesta."
     }
   },
   "issues": {
@@ -197,6 +206,29 @@
           "init": {
             "title": "Vapautetaanko hätäpysäytys?",
             "description": "Laitteen {name} hätäpysäytys on päällä ja pitää puhaltimet pysäytettyinä. Laite ei näytä, mikä sen käynnisti. Syy voi olla:\n\n- laitteen hätäpysäytyspiiriin kytketty laite tai järjestelmä, esimerkiksi palopelti, kondenssipumpun hälytys tai kiinteistöautomaatio\n- komento toisesta järjestelmästä\n\nSelvitä ensin syy ja käynnistä ilmanvaihto vasta, kun se on turvallista. Valitse sitten nopeus, jolla puhaltimet käynnistetään. Samalla poissa-tila päättyy.\n\nJos ilmanvaihto on pysäytetty tarkoituksella, sulje tämä ikkuna. Ilmoitus poistuu itsestään, kun hätäpysäytys vapautetaan.",
+            "data": {
+              "speed": "Nopeus"
+            },
+            "data_description": {
+              "speed": "1 on pienin ja 5 suurin nopeus."
+            }
+          }
+        }
+      }
+    },
+    "ventilation_fault_own_emergency_stop": {
+      "title": "Laitteen {name} hätäpysäytys on edelleen päällä",
+      "fix_flow": {
+        "error": {
+          "alarm_active": "Pysäytystä ei vapautettu, koska palovaarahälytys tai jäätymissuoja pitää nyt puhaltimet pysäytettyinä. Sulje tämä ikkuna ja tarkista hälytys laitteesta ennen kuin käynnistät ilmanvaihdon.",
+          "alarm_after_release": "Pysäytys vapautettiin, mutta palovaarahälytys tai jäätymissuoja pitää nyt puhaltimet pysäytettyinä. Sulje tämä ikkuna ja tarkista hälytys laitteesta. Puhaltimet käynnistyvät valitsemallasi nopeudella, kun hälytys ei enää pysäytä niitä.",
+          "start_failed": "Ilmanvaihtoa ei voitu käynnistää, koska laite ei vastannut tai ei hyväksynyt komentoa. Tarkista, että laite on päällä ja yhdistetty verkkoosi, ja yritä sitten uudelleen.",
+          "stop_held": "Hätäpysäytys meni uudelleen päälle, joten jokin pitää sitä edelleen päällä, todennäköisesti laitteen hätäpysäytyspiiriin kytketty laite tai järjestelmä. Selvitä, mikä se on. Puhaltimet käynnistyvät valitsemallasi nopeudella, kun mikään ei enää pidä pysäytystä päällä. Jos ne eivät käynnisty, yritä tässä uudelleen tai sammuta laite ja käynnistä se uudelleen. Ota tarvittaessa yhteyttä asentajaan."
+        },
+        "step": {
+          "init": {
+            "title": "Vapautetaanko hätäpysäytys?",
+            "description": "Laitteen {name} hätäpysäytys laitettiin päälle Home Assistantista yli 30 minuuttia sitten, ja se pitää puhaltimet pysäytettyinä.\n\nIlmanvaihdon pitäisi olla aina käynnissä. Kun ilmanvaihdon voi turvallisesti käynnistää, valitse nopeus, jolla puhaltimet käynnistetään. Samalla hätäpysäytys vapautetaan ja poissa-tila päättyy.\n\nJos ilmanvaihto on pysäytetty tarkoituksella, esimerkiksi vaaratiedotteen vuoksi, sulje tämä ikkuna ja palaa tänne, kun ilmanvaihdon voi turvallisesti käynnistää.",
             "data": {
               "speed": "Nopeus"
             },
@@ -313,6 +345,12 @@
       }
     },
     "button": {
+      "activate_emergency_stop": {
+        "name": "Hätäpysäytys"
+      },
+      "release_emergency_stop": {
+        "name": "Vapauta hätäpysäytys"
+      },
       "reset_filter_reminder": {
         "name": "Nollaa suodatinmuistutus"
       },

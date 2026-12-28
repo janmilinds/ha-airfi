@@ -18,6 +18,7 @@ from custom_components.airfi_home.api.registers import (
 from custom_components.airfi_home.const import (
     EMERGENCY_STOP_ISSUE_SECONDS,
     ISSUE_VENTILATION_FAULT,
+    STOPPED_ISSUE_SECONDS,
     UNEXPLAINED_STOP_ISSUE_SECONDS,
 )
 from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
@@ -40,11 +41,13 @@ FAN_WINDOW_SECONDS = 2 * FAN_STANDS_SECONDS
 class StopCause(StrEnum):
     """Why the fans stand although the speed is not 0, from the most to the least specific.
 
-    EMERGENCY_STOP is one the unit shows no alarm for: its emergency stop circuit or a command turned it on.
+    OWN_EMERGENCY_STOP is one this integration made. EMERGENCY_STOP is any other the unit shows no alarm for: its
+    emergency stop circuit or another system's command turned it on.
     """
 
     FIRE_RISK_ALARM = "fire_risk_alarm"
     FREEZING_RISK = "freezing_risk"
+    OWN_EMERGENCY_STOP = "own_emergency_stop"
     EMERGENCY_STOP = "emergency_stop"
     FAN_FAULT = "fan_fault"
     FAN_PROBLEM = "fan_problem"
@@ -62,7 +65,12 @@ def fault_issue_key(cause: StopCause, *, water_coil: bool) -> str:
 
 
 def fault_issue_delay(cause: StopCause) -> float:
-    """Return how long the stop lasts before its issue: at once for a flag that is certain, longer for the others."""
+    """Return how long the stop lasts before its issue: at once for a flag that is certain, longer for the others.
+
+    The integration's own stop waits as long as one by speed 0: whoever made it knows about it.
+    """
+    if cause is StopCause.OWN_EMERGENCY_STOP:
+        return STOPPED_ISSUE_SECONDS
     if cause in (StopCause.FIRE_RISK_ALARM, StopCause.EMERGENCY_STOP):
         return EMERGENCY_STOP_ISSUE_SECONDS
     return UNEXPLAINED_STOP_ISSUE_SECONDS
@@ -112,6 +120,8 @@ class VentilationMonitor:
         """Why a fan stands although the speed is not 0, or None while nothing but speed 0 stops them."""
         self.unexplained_since: float | None = None
         """When the fans were first seen standing for the reasons in unexplained_stop, or None."""
+        self.own_stop = False
+        """Whether this integration made the emergency stop that is on; the coordinator keeps it."""
         self._alarms: frozenset[StopCause] = frozenset()
         self._last_active_alarms: frozenset[StopCause] = frozenset()
         self._freezing_since: float | None = None
@@ -156,7 +166,7 @@ class VentilationMonitor:
         elif freezing or (data.emergency_stop and StopCause.FREEZING_RISK in self._alarms):
             cause = StopCause.FREEZING_RISK
         elif data.emergency_stop:
-            cause = StopCause.EMERGENCY_STOP
+            cause = StopCause.OWN_EMERGENCY_STOP if self.own_stop else StopCause.EMERGENCY_STOP
         elif data.is_on(FAN_FAULT):
             cause = StopCause.FAN_FAULT
         elif standing_since:

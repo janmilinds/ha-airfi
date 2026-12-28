@@ -139,6 +139,15 @@
     },
     "write_failed_unreachable": {
       "message": "Could not send the command: the Airfi device at {host} did not respond. Check that it is powered on and connected to your network."
+    },
+    "emergency_stop_alarm": {
+      "message": "The emergency stop was not released, because the fire risk alarm or the freeze protection keeps the fans stopped. Check the alarm on the device. If the fans stay stopped after the alarm is over, switch the device off and on again."
+    },
+    "emergency_stop_held": {
+      "message": "The emergency stop came on again, so something still holds it: an alarm of the device, or a device or system wired to its emergency stop circuit. Find out what it is before you start the ventilation."
+    },
+    "emergency_stop_unconfirmed": {
+      "message": "The device accepted the release of the emergency stop but then stopped responding, so the ventilation may not have started. Check it on the device."
     }
   },
   "issues": {
@@ -197,6 +206,29 @@
           "init": {
             "title": "Release the emergency stop?",
             "description": "The emergency stop of {name} is on, and it keeps the fans stopped. The unit does not show what turned it on. It can be:\n\n- a device or system wired to the unit's emergency stop circuit, such as a fire damper, a condensate pump alarm or building automation\n- a command from another system\n\nFind out the cause first, and start the ventilation only when it is safe. Then choose the speed to start the fans at. This also ends away mode.\n\nIf the ventilation is stopped on purpose, close this window. The issue closes by itself once the stop is released.",
+            "data": {
+              "speed": "Speed"
+            },
+            "data_description": {
+              "speed": "1 is the lowest speed and 5 the highest."
+            }
+          }
+        }
+      }
+    },
+    "ventilation_fault_own_emergency_stop": {
+      "title": "The emergency stop of {name} is still on",
+      "fix_flow": {
+        "error": {
+          "alarm_active": "The stop was not released, because the fire risk alarm or the freeze protection now keeps the fans stopped. Close this window, and check the alarm on the device before you start the ventilation.",
+          "alarm_after_release": "The stop was released, but the fire risk alarm or the freeze protection now keeps the fans stopped. Close this window, and check the alarm on the device. The fans start at the speed you chose once the alarm no longer stops them.",
+          "start_failed": "The ventilation could not be started, because the device did not respond or did not accept the command. Check that it is powered on and connected to your network, then try again.",
+          "stop_held": "The emergency stop came on again, so something still holds it, most likely a device or system wired to the unit's emergency stop circuit. Find out what it is. The fans start at the speed you chose once it no longer holds the stop. If they do not, try again here, or switch the unit off and on again. Contact your installer if needed."
+        },
+        "step": {
+          "init": {
+            "title": "Release the emergency stop?",
+            "description": "The emergency stop of {name} was turned on from Home Assistant more than 30 minutes ago, and it keeps the fans stopped.\n\nVentilation should run all the time. When it is safe to ventilate, choose the speed to start the fans at. This releases the emergency stop and also ends away mode.\n\nIf the ventilation is stopped on purpose, for example because of a public hazard warning, close this window and come back when it is safe to ventilate.",
             "data": {
               "speed": "Speed"
             },
@@ -313,6 +345,12 @@
       }
     },
     "button": {
+      "activate_emergency_stop": {
+        "name": "Emergency stop"
+      },
+      "release_emergency_stop": {
+        "name": "Release emergency stop"
+      },
       "reset_filter_reminder": {
         "name": "Reset filter reminder"
       },

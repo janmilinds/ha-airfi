@@ -8,3 +8,6 @@ DEFAULT_SPEED = 3
 
 FORCED_CONTROL_OFF = 0
 FORCED_CONTROL_STOP = 1
+
+RELEASE_CHECK_DELAY_SECONDS = 2
+"""The unit turns a released emergency stop on again within a second while its cause remains (software 4.3.3)."""

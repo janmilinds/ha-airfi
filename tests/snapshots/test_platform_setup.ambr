@@ -152,6 +152,22 @@
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Ventilation running',
       }),
     ),
+    'button.airfi_model_60_l_emergency_stop': tuple(
+      '12345678_activate_emergency_stop',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Emergency stop',
+      }),
+    ),
+    'button.airfi_model_60_l_release_emergency_stop': tuple(
+      '12345678_release_emergency_stop',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Release emergency stop',
+      }),
+    ),
     'button.airfi_model_60_l_reset_filter_reminder': tuple(
       '12345678_reset_filter_reminder',
       'unknown',
@@ -481,6 +497,22 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'running',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Ventilation running',
+      }),
+    ),
+    'button.airfi_model_60_l_emergency_stop': tuple(
+      '12345678_activate_emergency_stop',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Emergency stop',
+      }),
+    ),
+    'button.airfi_model_60_l_release_emergency_stop': tuple(
+      '12345678_release_emergency_stop',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Release emergency stop',
       }),
     ),
     'button.airfi_model_60_l_reset_filter_reminder': tuple(
@@ -876,6 +908,22 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'running',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Ventilation running',
+      }),
+    ),
+    'button.airfi_model_60_l_emergency_stop': tuple(
+      '12345678_activate_emergency_stop',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Emergency stop',
+      }),
+    ),
+    'button.airfi_model_60_l_release_emergency_stop': tuple(
+      '12345678_release_emergency_stop',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Release emergency stop',
       }),
     ),
     'button.airfi_model_60_l_reset_filter_reminder': tuple(
@@ -1305,6 +1353,22 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'running',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Ventilation running',
+      }),
+    ),
+    'button.airfi_model_60_l_emergency_stop': tuple(
+      '12345678_activate_emergency_stop',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Emergency stop',
+      }),
+    ),
+    'button.airfi_model_60_l_release_emergency_stop': tuple(
+      '12345678_release_emergency_stop',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Release emergency stop',
       }),
     ),
     'button.airfi_model_60_l_reset_filter_reminder': tuple(
@@ -1750,6 +1814,22 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'running',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Ventilation running',
+      }),
+    ),
+    'button.airfi_model_60_l_emergency_stop': tuple(
+      '12345678_activate_emergency_stop',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Emergency stop',
+      }),
+    ),
+    'button.airfi_model_60_l_release_emergency_stop': tuple(
+      '12345678_release_emergency_stop',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Release emergency stop',
       }),
     ),
     'button.airfi_model_60_l_reset_filter_reminder': tuple(
@@ -2203,6 +2283,22 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'running',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Ventilation running',
+      }),
+    ),
+    'button.airfi_model_60_l_emergency_stop': tuple(
+      '12345678_activate_emergency_stop',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Emergency stop',
+      }),
+    ),
+    'button.airfi_model_60_l_release_emergency_stop': tuple(
+      '12345678_release_emergency_stop',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Release emergency stop',
       }),
     ),
     'button.airfi_model_60_l_reset_filter_reminder': tuple(
@@ -2695,6 +2791,22 @@
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Ventilation running',
       }),
     ),
+    'button.airfi_model_60_l_emergency_stop': tuple(
+      '12345678_activate_emergency_stop',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Emergency stop',
+      }),
+    ),
+    'button.airfi_model_60_l_release_emergency_stop': tuple(
+      '12345678_release_emergency_stop',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Release emergency stop',
+      }),
+    ),
     'button.airfi_model_60_l_reset_filter_reminder': tuple(
       '12345678_reset_filter_reminder',
       'unknown',
@@ -3183,6 +3295,22 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'running',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Ventilation running',
+      }),
+    ),
+    'button.airfi_model_60_l_emergency_stop': tuple(
+      '12345678_activate_emergency_stop',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Emergency stop',
+      }),
+    ),
+    'button.airfi_model_60_l_release_emergency_stop': tuple(
+      '12345678_release_emergency_stop',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Release emergency stop',
       }),
     ),
     'button.airfi_model_60_l_reset_filter_reminder': tuple(
@@ -3709,6 +3837,22 @@
         <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
         <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'running',
         <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Ventilation running',
+      }),
+    ),
+    'button.airfi_model_60_l_emergency_stop': tuple(
+      '12345678_activate_emergency_stop',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Emergency stop',
+      }),
+    ),
+    'button.airfi_model_60_l_release_emergency_stop': tuple(
+      '12345678_release_emergency_stop',
+      'unknown',
+      dict({
+        <EntityStateAttribute.ATTRIBUTION: 'attribution'>: 'Data provided by Airfi ventilation unit',
+        <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Airfi Model 60 L Release emergency stop',
       }),
     ),
     'button.airfi_model_60_l_reset_filter_reminder': tuple(
