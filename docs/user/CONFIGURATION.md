@@ -180,11 +180,11 @@ Replace `input_boolean.hazard_warning` with whatever tells you about the warning
 The first three set how warm the air is that the unit brings into the rooms, not the room temperature; the bypass settings decide when the unit leads the outdoor air past the heat recovery cell. The first two matter in cold weather, the others in warm weather:
 
 - **Supply air temperature setting**: how warm the unit heats the supply air while someone is at home. Airfi recommends 17 °C, which is also the factory setting: air 3–4 °C cooler than the room mixes well with the room air, and a higher setting uses more energy. On a unit with a water coil, the setting starts at 13 °C, the lowest the unit accepts there.
-- **Supply air away temperature setting**: the same while away mode is on (register map 2.3 or newer). Set it lower than the at-home setting to save heating energy while nobody is at home. Factory setting 17 °C.
-- **Supply air minimum temperature setting**: how cool the supply air may get when the unit cools the home with outdoor air (register map 2.1 or newer). Lower it for more cooling on summer nights, raise it if the incoming air feels cold. Factory setting 14 °C. In warm weather the bypass lets outdoor air pass the heat recovery cell to cool the home; when the supply air falls below the minimum, the unit turns the bypass back towards heat recovery. [Boosted cooling](#boosted-cooling) also runs only while the supply air is warmer than the minimum. The heater does not use the minimum.
-- **Bypass extract air threshold**: how warm the extract air, the air drawn from the rooms, must be before the heat recovery bypass may open (register map 2.1 or newer). Above it, the unit leads the outdoor air past the heat recovery cell, so the supply air is no longer warmed by the air leaving the home; below it, the unit turns the bypass back towards heat recovery. The bypass also opens only while the extract air is warmer than the outdoor air, the supply air is warmer than the minimum, and the outdoor air is no colder than the bypass outdoor air threshold. The extract air comes from every extract point at once, so a heated sauna or the kitchen can make it warmer than the rooms: compare the threshold with **Extract air temperature**, not with a room thermometer. Factory setting 22 °C. Above the extract air temperature you usually have, the bypass opens only when the home gets too warm. Set lower, it opens whenever the outdoor air allows, also on mild winter days. [Boosted cooling](#boosted-cooling) uses the same threshold.
-- **Bypass outdoor air threshold**: how warm the outdoor air must be before the heat recovery bypass may open (register map 2.1 or newer). When the outdoor air is colder, the unit closes the bypass, whatever the other settings say, and the heat recovery cell warms the supply air. Factory setting 9 °C. Lower it to cool the home with outdoor air on cool spring and autumn days too; the supply air minimum still keeps the supply air from getting too cold. On a unit with a water coil, the threshold starts at 9 °C, the lowest the unit accepts there. [Boosted cooling](#boosted-cooling) uses the same threshold.
-- **Bypass adjustment delay**: how long the unit waits between moving the bypass one step towards open or closed (register map 2.1 or newer). Factory setting 5 minutes. A shorter delay brings the supply air to the minimum sooner; a longer one lets the supply air settle between the steps. It is disabled by default: [enable it](#enabling-and-disabling-entities) to change it.
+- **Supply air away temperature setting**: the same while away mode is on (firmware 2.9.3 or newer). Set it lower than the at-home setting to save heating energy while nobody is at home. Factory setting 17 °C.
+- **Supply air minimum temperature setting**: how cool the supply air may get when the unit cools the home with outdoor air. Lower it for more cooling on summer nights, raise it if the incoming air feels cold. Factory setting 14 °C. In warm weather the bypass lets outdoor air pass the heat recovery cell to cool the home; when the supply air falls below the minimum, the unit turns the bypass back towards heat recovery. [Boosted cooling](#boosted-cooling) also runs only while the supply air is warmer than the minimum. The heater does not use the minimum.
+- **Bypass extract air threshold**: how warm the extract air, the air drawn from the rooms, must be before the heat recovery bypass may open. Above it, the unit leads the outdoor air past the heat recovery cell, so the supply air is no longer warmed by the air leaving the home; below it, the unit turns the bypass back towards heat recovery. The bypass also opens only while the extract air is warmer than the outdoor air, the supply air is warmer than the minimum, and the outdoor air is no colder than the bypass outdoor air threshold. The extract air comes from every extract point at once, so a heated sauna or the kitchen can make it warmer than the rooms: compare the threshold with **Extract air temperature**, not with a room thermometer. Factory setting 22 °C. Above the extract air temperature you usually have, the bypass opens only when the home gets too warm. Set lower, it opens whenever the outdoor air allows, also on mild winter days. [Boosted cooling](#boosted-cooling) uses the same threshold.
+- **Bypass outdoor air threshold**: how warm the outdoor air must be before the heat recovery bypass may open. When the outdoor air is colder, the unit closes the bypass, whatever the other settings say, and the heat recovery cell warms the supply air. Factory setting 9 °C. Lower it to cool the home with outdoor air on cool spring and autumn days too; the supply air minimum still keeps the supply air from getting too cold. On a unit with a water coil, the threshold starts at 9 °C, the lowest the unit accepts there. [Boosted cooling](#boosted-cooling) uses the same threshold.
+- **Bypass adjustment delay**: how long the unit waits between moving the bypass one step towards open or closed. Factory setting 5 minutes. A shorter delay brings the supply air to the minimum sooner; a longer one lets the supply air settle between the steps. It is disabled by default: [enable it](#enabling-and-disabling-entities) to change it.
 
 While the bypass is open, it keeps the supply air from getting colder than the minimum. When the outdoor air is colder than the minimum, it holds the supply air at about the minimum; when the outdoor air is warmer, the bypass stays fully open and the supply air is about as warm as the outdoor air, until the outdoor air is warmer than the extract air and the bypass closes. A heater that runs at the same time still warms the supply air to the supply air temperature setting: a water coil, or an electric heater while the outdoor air is below the heater's limit. While the bypass is closed, the supply air is often warmer than the setting: the heat recovery cell warms it with heat from the air leaving the home, which costs nothing and lowers your home's heating need. The setting decides only how far the heater warms air that is colder. On a unit with an electric heater, the heater runs only while the outdoor air is colder than a limit set in the Airfi app or on the unit's control panel, 8 °C from the factory.
 
@@ -257,7 +257,7 @@ At 15 °C the bypass may open whenever the outdoor air allows; at 30 °C it stay
 
 **How much they speed up:** the warmer the rooms, the more. If the fans speed up too much or too little, change the control factor for boosted cooling on the unit, in the **Potentiometric setup** menu, item **P3**: 10–100 %, 15 % from the factory.
 
-Boosted cooling is off from the factory and needs register map 2.1 or newer. Like the temperature settings, it shows under **Configuration** on the device page and is left out of the dashboard Home Assistant creates on its own. On a unit added with an earlier version of the integration, the switch stays disabled until you [enable it](#enabling-and-disabling-entities).
+Boosted cooling is off from the factory. Like the temperature settings, it shows under **Configuration** on the device page and is left out of the dashboard Home Assistant creates on its own. On a unit added with an earlier version of the integration, the switch stays disabled until you [enable it](#enabling-and-disabling-entities).
 
 ### Boost
 
@@ -273,7 +273,7 @@ A boost airs the home more for a while, like the boost key on the unit's own con
 
 **At high speeds a boost may do nothing:** if either fan would go above 100 %, the unit does not boost at all. With the factory settings this happens at speed 5, where the fans already run at full power, and at speed 4 too if the increase is above 33 %.
 
-The unit updates the remaining time once a minute. The boost needs Modbus register map 2.8 or newer; on an older map these entities are not created.
+The unit updates the remaining time once a minute. The boost needs firmware 3.4.0 or newer; on older firmware these entities are not created.
 
 > [!TIP]
 > To start a boost of the time already shown again, choose a longer time, or run the action from an automation: selecting the option a dashboard already shows has no effect.
@@ -306,7 +306,7 @@ actions:
 
 **Fan speeds:** while it is on, the fans run at the speeds set for this function, whichever speed is selected: from the factory, the supply fan at 70 % and the extract fan at 35 %. If the chimney still does not draw, or the fans are too loud, change these on the unit, in the **Potentiometric setup** menu, items **N3** (supply fan) and **N4** (extract fan).
 
-The switch needs register map 2.5 or newer; [enable it](#enabling-and-disabling-entities) to use it. If a fireplace switch is wired to the unit, this switch also shows as on while the wired one keeps the function on. How long it then stays on depends on the wiring and the unit's own settings.
+The switch needs firmware 3.0.2 or newer; [enable it](#enabling-and-disabling-entities) to use it. If a fireplace switch is wired to the unit, this switch also shows as on while the wired one keeps the function on. How long it then stays on depends on the wiring and the unit's own settings.
 
 ### Sauna function
 
@@ -318,22 +318,22 @@ The switch needs register map 2.5 or newer; [enable it](#enabling-and-disabling-
 
 **What it does not stop:** only the boost from the unit's built-in humidity sensor and [boosted cooling](#boosted-cooling) wait while it is on. You can still change the speed, and the [carbon dioxide boost](#carbon-dioxide) works as usual.
 
-The switch needs register map 2.5 or newer; [enable it](#enabling-and-disabling-entities) to use it.
+The switch needs firmware 3.0.2 or newer; [enable it](#enabling-and-disabling-entities) to use it.
 
 ### Sensors
 
-| Entity                                                        | Device Class | Unit | State Class | Description                                                 |
-| ------------------------------------------------------------- | ------------ | ---- | ----------- | ----------------------------------------------------------- |
-| **Supply air temperature**                                    | temperature  | °C   | measurement | Air brought into the rooms, after the heater                |
-| **Supply air after heat recovery temperature**                | temperature  | °C   | measurement | Supply air after the heat recovery cell, before the heater  |
-| **Extract air temperature**                                   | temperature  | °C   | measurement | Air drawn from rooms                                        |
-| **Outdoor air temperature**                                   | temperature  | °C   | measurement | Outside air intake                                          |
-| **Exhaust air temperature**                                   | temperature  | °C   | measurement | Air exhausted outside                                       |
-| **Water coil temperature**                                    | temperature  | °C   | measurement | The water coil's freeze protection sensor (diagnostic)      |
-| **Relative humidity**                                         | humidity     | %    | measurement | Relative humidity                                           |
-| **Ventilation speed**                                         | —            | —    | measurement | The speed 0–5 the unit reports                              |
-| **Supply fan output**, **Extract fan output**                 | —            | %    | measurement | How hard the unit drives the fan; register map 2.4 or newer |
-| **Supply fan rotation speed**, **Extract fan rotation speed** | —            | rpm  | measurement | How fast the fan turns; register map 3.0 or newer           |
+| Entity                                                        | Device Class | Unit | State Class | Description                                                |
+| ------------------------------------------------------------- | ------------ | ---- | ----------- | ---------------------------------------------------------- |
+| **Supply air temperature**                                    | temperature  | °C   | measurement | Air brought into the rooms, after the heater               |
+| **Supply air after heat recovery temperature**                | temperature  | °C   | measurement | Supply air after the heat recovery cell, before the heater |
+| **Extract air temperature**                                   | temperature  | °C   | measurement | Air drawn from rooms                                       |
+| **Outdoor air temperature**                                   | temperature  | °C   | measurement | Outside air intake                                         |
+| **Exhaust air temperature**                                   | temperature  | °C   | measurement | Air exhausted outside                                      |
+| **Water coil temperature**                                    | temperature  | °C   | measurement | The water coil's freeze protection sensor (diagnostic)     |
+| **Relative humidity**                                         | humidity     | %    | measurement | Relative humidity                                          |
+| **Ventilation speed**                                         | —            | —    | measurement | The speed 0–5 the unit reports                             |
+| **Supply fan output**, **Extract fan output**                 | —            | %    | measurement | How hard the unit drives the fan; firmware 2.9.3 or newer  |
+| **Supply fan rotation speed**, **Extract fan rotation speed** | —            | rpm  | measurement | How fast the fan turns; firmware 3.8.0 or newer            |
 
 All sensors report `measurement` state class, making them suitable for long-term statistics in Home Assistant.
 
@@ -347,7 +347,7 @@ If a temperature sensor in the unit is missing or broken, the unit reports a val
 
 **Output and rotation speed:** the output is the percentage the unit drives the fan at, which follows the fan settings of the current speed. The rotation speed is what the fan actually does. A fan that does not turn while its output is above 0 % points to a fault. While the fans are stopped, the output shows 0 %, and the rotation speed 0 or a few dozen rpm.
 
-**Which unit shows which fan sensor:** before register map 2.4, the unit reports no fan output, and before map 3.0 it reports 0 rpm while the fans run. The integration creates these sensors only on a map that fills them, so an older unit does not show values that look like a stopped fan. The **Modbus register version** diagnostic sensor shows the map.
+**Which unit shows which fan sensor:** before firmware 2.9.3, the unit reports no fan output, and before firmware 3.8.0 it reports 0 rpm while the fans run. The integration creates these sensors only when the unit's firmware reports them, so an older unit does not show values that look like a stopped fan. The device page shows the unit's firmware.
 
 ### Ventilation running
 
@@ -358,7 +358,7 @@ If a temperature sensor in the unit is missing or broken, the unit reports a val
 The sensor is off when either fan has stopped or runs below its normal speed:
 
 - **At once**, when the speed is 0, or when the unit reports an emergency stop, a freezing risk alarm or a fan fault.
-- **After two minutes**, when a fan turns slower than 100 rpm, even if the unit reports no fault and whatever stopped it, such as another system that sets the fan's output to 0 %. The sensor counts the readings of the last four minutes and turns off when more than half are below 100 rpm and the fan first read low at least two minutes ago, so a single reading in either direction does not decide it. When the fan turns again, the sensor turns back on once most of the readings are above the limit again, which takes up to about two minutes. This needs the fan rotation speeds, which a unit reports from register map 3.0.
+- **After two minutes**, when a fan turns slower than 100 rpm, even if the unit reports no fault and whatever stopped it, such as another system that sets the fan's output to 0 %. The sensor counts the readings of the last four minutes and turns off when more than half are below 100 rpm and the fan first read low at least two minutes ago, so a single reading in either direction does not decide it. When the fan turns again, the sensor turns back on once most of the readings are above the limit again, which takes up to about two minutes. This needs the fan rotation speeds, which a unit reports from firmware 3.8.0.
 
 Away mode runs the fans at the lowest speed, so the sensor stays on. So does the fireplace function, even when its settings stop the extract fan: the unit raises the pressure indoors on purpose then, and the sensor counts the fan again once the function ends. A supply fan that stops during the function still turns the sensor off.
 
@@ -400,7 +400,7 @@ If a fan has stopped or run below its normal speed for more than 10 minutes and 
 | Freeze protection      | The unit's freeze protection has stopped the fans. On a water coil model it protects the coil from freezing; on other models the installer may have set it up for a device connected to the unit, such as a cooling coil, and a faulty outdoor or supply air temperature sensor can also trigger it |
 | Emergency stop circuit | The unit's emergency stop circuit has stopped the fans: a fire damper, a condensate pump alarm or another building system wired to it                                                                                                                                                               |
 | Fan fault              | The unit reports that a fan has stopped (E3 or E4)                                                                                                                                                                                                                                                  |
-| Fan problem            | A fan has run below its normal speed (under 100 rpm) for more than 10 minutes, and the unit reports no fault; register map 3.0 or newer. A fan also stops while its own overheat protection is on, and starts again once it has cooled                                                              |
+| Fan problem            | A fan has run below its normal speed (under 100 rpm) for more than 10 minutes, and the unit reports no fault; firmware 3.8.0 or newer. A fan also stops while its own overheat protection is on, and starts again once it has cooled                                                                |
 
 Home Assistant cannot restart the fans in these cases, so the issue has no **Fix** button. It tells you what to check for its cause, such as the unit's control panel, a device wired to the unit's emergency stop circuit, or the water coil's hot water on a water coil model, then to switch the unit off and on again, and to contact your installer if the stop comes back. The issue closes by itself once both fans turn again.
 
@@ -418,14 +418,14 @@ A fan the unit sets to 0 % on purpose is not a fault: the 10 minutes count only 
 | Emergency stop circuit or fire risk alarm                   | **Emergency stop**, **Fire risk alarm**, and this repair after 10 minutes                            |
 | Freeze protection                                           | **Freezing risk alarm**, **E5**, and this repair after 10 minutes                                    |
 | Fan fault the unit detects                                  | **Fan fault**, **E3**, **E4**, and this repair after 10 minutes                                      |
-| A fan runs below its normal speed, the unit reports nothing | **Ventilation running**, and this repair after 10 minutes; register map 3.0 or newer                 |
+| A fan runs below its normal speed, the unit reports nothing | **Ventilation running**, and this repair after 10 minutes; firmware 3.8.0 or newer                   |
 | The unit cannot be reached, for example after a power cut   | Entities become unavailable, and the unit unreachable repair after 10 minutes                        |
 
-**Known limitation:** a unit on a register map older than 3.0 does not report how fast its fans turn. On such a unit, Home Assistant cannot see a fan that runs below its normal speed while the unit reports no fault.
+**Known limitation:** a unit with firmware older than 3.8.0 does not report how fast its fans turn. On such a unit, Home Assistant cannot see a fan that runs below its normal speed while the unit reports no fault.
 
 ### Carbon dioxide
 
-Carbon dioxide builds up when many people are at home or a room is closed for long, and the air feels stuffy. Newer units can have a built-in carbon dioxide sensor or multisensor, and increase the ventilation by themselves until it falls again. These entities need register map 3.4 or newer.
+Carbon dioxide builds up when many people are at home or a room is closed for long, and the air feels stuffy. Newer units can have a built-in carbon dioxide sensor or multisensor, and increase the ventilation by themselves until it falls again. These entities need firmware 4.0.0 or newer.
 
 | Entity                         | Type                           | Enabled         | Description                                                                                                 |
 | ------------------------------ | ------------------------------ | --------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -445,16 +445,16 @@ The sensor works in HomeKit Bridge as a carbon dioxide sensor; the two settings 
 
 What the unit does with the air on its own. Both sensors are diagnostic: they show on the device page and work in automations and history, but stay off auto-generated dashboards and out of HomeKit Bridge.
 
-| Entity                   | Enabled | Description                                                                                                   |
-| ------------------------ | ------- | ------------------------------------------------------------------------------------------------------------- |
-| **Heat recovery bypass** | yes     | On while the unit leads all or part of the outdoor air past the heat recovery cell; register map 3.4 or newer |
-| **Defrost**              | yes     | On while the unit defrosts its heat recovery cell; register map 2.8 or newer                                  |
+| Entity                   | Enabled | Description                                                                                                 |
+| ------------------------ | ------- | ----------------------------------------------------------------------------------------------------------- |
+| **Heat recovery bypass** | yes     | On while the unit leads all or part of the outdoor air past the heat recovery cell; firmware 4.0.0 or newer |
+| **Defrost**              | yes     | On while the unit defrosts its heat recovery cell; firmware 3.4.0 or newer                                  |
 
 **Heat recovery bypass:** in summer, the unit can lead the outdoor air past the heat recovery cell, so that the warm extract air does not heat it. It can also bypass the cell only partly, for example in spring when the outdoor air warms up during the day. The sensor is on in both cases. The unit decides this itself from its [bypass settings](#temperature-and-bypass-settings) and the supply air minimum temperature setting. The sensor shows the position the unit has set for the bypass damper, not a measured one: a damper that does not move shows as error **E2**.
 
-**Defrost:** in freezing weather, moisture from the extract air freezes in the heat recovery cell. The unit's frost protection thaws the cell only when it needs to, with heat from the extract air. It can lead the outdoor air past the cell meanwhile, which makes the supply air cooler than usual; on register map 3.4 or newer, **Heat recovery bypass** then turns on too. A defrost started from the Airfi app shows here as well. During a defrost, the unit can raise a fan that runs slowly to a minimum speed.
+**Defrost:** in freezing weather, moisture from the extract air freezes in the heat recovery cell. The unit's frost protection thaws the cell only when it needs to, with heat from the extract air. It can lead the outdoor air past the cell meanwhile, which makes the supply air cooler than usual; on firmware 4.0.0 or newer, **Heat recovery bypass** then turns on too. A defrost started from the Airfi app shows here as well. During a defrost, the unit can raise a fan that runs slowly to a minimum speed.
 
-**Known limitation:** the unit's software has a part of the automatic defrost that the unit does not report: **Defrost** is then off while **Heat recovery bypass** is on (register map 3.4 or newer; on an older map, nothing shows this part). This has not been seen on a unit yet, and a bypass that stays on for about a minute after **Defrost** turns off is not it. The unit bypasses the cell for cooling only when the outdoor air is no colder than the [bypass outdoor air threshold](#temperature-and-bypass-settings) (9 °C from the factory), so a bypass in freezing weather is most likely a defrost.
+**Known limitation:** the unit's software has a part of the automatic defrost that the unit does not report: **Defrost** is then off while **Heat recovery bypass** is on (firmware 4.0.0 or newer; on older firmware, nothing shows this part). This has not been seen on a unit yet, and a bypass that stays on for about a minute after **Defrost** turns off is not it. The unit bypasses the cell for cooling only when the outdoor air is no colder than the [bypass outdoor air threshold](#temperature-and-bypass-settings) (9 °C from the factory), so a bypass in freezing weather is most likely a defrost.
 
 ### Cooker hood damper
 
@@ -559,7 +559,7 @@ The entity is on when Airfi has released a newer firmware than the one in the un
 
 **Where an available update shows:** on the device page, and on the updates page (**Settings** > **System** > **Updates**) under the updates that cannot be installed from Home Assistant. The front page of the settings and the number in the sidebar count only updates Home Assistant can install, so use a notification such as the one below if you do not want to miss one.
 
-**After you install an update:** once the unit responds again, the integration reloads by itself when the new software comes with a different register map, and adds the entities a newer one brings. There is nothing to restart.
+**After you install an update:** once the unit responds again, the integration adds the entities the new firmware brings by itself. There is nothing to restart.
 
 **What is sent where:** Home Assistant requests the list of released firmware versions, with Airfi's description of each, from Airfi's server `cloud.airfi.fi` (HTTPS, port 16000) when the integration starts and once a day after that. The request contains nothing about you or your unit: Home Assistant picks the newest version made for your model from the response. As with any web request, the server sees your IP address and that the request comes from Home Assistant. Airfi has not documented this service, so it may change or stop working without notice.
 
@@ -607,7 +607,7 @@ Some entities are disabled by default, such as **Fireplace function** and **Saun
 Disabled entities are hidden and are no longer updated in Home Assistant.
 
 > [!NOTE]
-> If an entity is not in the list at all, your unit's software may not support it. Compare the **Modbus register version** diagnostic sensor with the register map version mentioned for the entity on this page.
+> If an entity is not in the list at all, your unit's firmware may not support it. Compare the unit's firmware, shown on the device page, with the firmware mentioned for the entity on this page.
 
 ## Control panel card
 
@@ -654,7 +654,7 @@ When the **Fireplace function** and **Sauna function** switches are enabled, a n
 | **Boost**                   | Moves to the next longer time: 30, 60, 90, 120 minutes, then off. The lit time is the remaining time, rounded up to the next step.                       |
 | Middle slots                | A switch is turned on or off; a sensor shows its value, and selecting it opens its details.                                                              |
 
-The boost keys are dimmed on a unit whose register map has no boost (older than 2.8). By default, the middle column shows the unit's name and status: the speed or away mode, the fireplace and sauna functions when on, and the remaining boost time. When the fans are stopped, the status is **Stopped**, neither a speed nor **Away** is lit, and **Away** and the boost keys are dimmed. While **Emergency stop** is on, the speed keys are dimmed too: the unit keeps the fans stopped whatever the speed, until the stop is released, for a stop by a command with the [Ventilation stopped](#ventilation-stopped) repair. The card reads a stop by a command from the **Operating mode** of **Ventilation**, and other stops from **Emergency stop** and **Ventilation running**. While only one fan has a fault, the lit speed or **Away** still shows how the unit runs, and the status names the fault, such as **Fault E3** ([Notices](#notices)).
+The boost keys are dimmed on a unit whose firmware has no boost (older than 3.4.0). By default, the middle column shows the unit's name and status: the speed or away mode, the fireplace and sauna functions when on, and the remaining boost time. When the fans are stopped, the status is **Stopped**, neither a speed nor **Away** is lit, and **Away** and the boost keys are dimmed. While **Emergency stop** is on, the speed keys are dimmed too: the unit keeps the fans stopped whatever the speed, until the stop is released, for a stop by a command with the [Ventilation stopped](#ventilation-stopped) repair. The card reads a stop by a command from the **Operating mode** of **Ventilation**, and other stops from **Emergency stop** and **Ventilation running**. While only one fan has a fault, the lit speed or **Away** still shows how the unit runs, and the status names the fault, such as **Fault E3** ([Notices](#notices)).
 
 ### Notices
 
@@ -751,7 +751,7 @@ Ensure:
 
 ## Supported Devices
 
-The integration supports all Airfi ventilation unit models whose software has Modbus register map 2.0 or newer. The **Modbus register version** diagnostic sensor shows it. Supported models (L = left, R = right variant):
+The integration supports all Airfi ventilation unit models with firmware 2.3.0 or newer, except firmware 3.2.0. The device page shows the unit's firmware. Supported models (L = left, R = right variant):
 
 | Model Family         | Variants                               |
 | -------------------- | -------------------------------------- |
@@ -780,7 +780,7 @@ The integration supports all Airfi ventilation unit models whose software has Mo
 | **130 Arctic**       | 130 Arctic L, 130 Arctic R             |
 
 > [!IMPORTANT]
-> A unit on an older register map (1.5) and firmware 3.2.0, which has known issues, are not supported. Setup rejects such a unit, and a unit that is already set up stops working and shows a repair issue that tells you what to update; after updating the unit's software, reload the integration.
+> Firmware older than 2.3.0 and firmware 3.2.0, which has known issues, are not supported. Setup rejects a unit whose firmware is too old or is 3.2.0, and such a unit that is already set up stops working and shows a repair issue that tells you what to update; after updating the unit's firmware, reload the integration.
 
 ## Data Update Mechanism
 
@@ -825,8 +825,8 @@ The newest firmware version is read separately, once a day: see [Firmware update
 - **One unit at a time** — Multiple units are supported, but each unit is added separately.
 - **Not every unit setting** — The integration controls the speed, away mode, the three supply air temperature settings, the heat recovery bypass settings, the fireplace, sauna and boosted cooling functions, the boost, and the CO2 boost and its limit. Other settings are made on the unit's own panel or interface.
 - **Boost at high fan settings** — A boost multiplies the fan speeds of the current speed step by the boost increase. If either fan would go above 100 %, the unit does not boost at all and the fans keep their speed. Whether that happens depends on the fan settings of the unit's speed steps: with a boost increase of 50 %, any step whose fan setting is above about 66 % is affected. If a boost seems to do nothing, lower the **Boost increase** or use a lower speed.
-- **A stopped fan on older units** — Before register map 3.0 the unit does not report how fast its fans turn. **Ventilation running** then turns off only for a stop, an alarm or a fan fault the unit itself reports.
-- **Defrost may not show all of it** — During part of an automatic defrost, only **Heat recovery bypass** may show it, and only on register map 3.4 or newer. See [Defrost and heat recovery bypass](#defrost-and-heat-recovery-bypass).
+- **A stopped fan on older units** — Before firmware 3.8.0 the unit does not report how fast its fans turn. **Ventilation running** then turns off only for a stop, an alarm or a fan fault the unit itself reports.
+- **Defrost may not show all of it** — During part of an automatic defrost, only **Heat recovery bypass** may show it, and only on firmware 4.0.0 or newer. See [Defrost and heat recovery bypass](#defrost-and-heat-recovery-bypass).
 - **A CO2 transmitter on AUX3 or AUX4** — A carbon dioxide transmitter wired to the unit's AUX3 or AUX4 input does not show in **Carbon dioxide**, and its boost does not follow **Carbon dioxide boost** or its limit; the unit controls it with its own settings.
 - **Firmware updates are shown, not installed** — The **Firmware** entity shows when a new version is available; installing it happens outside Home Assistant.
 - **Local network only** — Modbus TCP requires direct network access; remote access needs a VPN or similar solution.

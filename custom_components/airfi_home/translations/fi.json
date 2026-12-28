@@ -182,7 +182,7 @@
     },
     "unsupported_firmware": {
       "title": "{name} tarvitsee ohjelmistopäivityksen",
-      "description": "Tämä integraatio ei tue laitteen ohjelmistoa: laiteohjelmisto {firmware_version}, rekisterikartta {map_version}. Integraatio tarvitsee rekisterikartan 2.0 tai uudemman, eikä laiteohjelmisto 3.2.0 toimi sen kanssa.\n\n1. Päivitä laitteen ohjelmisto [Airfi-sivuston]({airfi_url}) tukiosion ohjeiden mukaan (**airfi.fi** > **Tuki** > **Ohjelmistopäivitys**).\n2. Lataa integraatio uudelleen: **Asetukset** > **Laitteet & palvelut** > **Airfi** > ⋮ > **Lataa uudelleen**."
+      "description": "Tämä integraatio ei tue laitteen ohjelmistoa: laiteohjelmisto {firmware_version}, rekisterikartta {map_version}. Integraatio tarvitsee laiteohjelmiston 2.3.0 tai uudemman, eikä laiteohjelmisto 3.2.0 toimi sen kanssa.\n\n1. Päivitä laitteen ohjelmisto [Airfi-sivuston]({airfi_url}) tukiosion ohjeiden mukaan (**airfi.fi** > **Tuki** > **Ohjelmistopäivitys**).\n2. Lataa integraatio uudelleen: **Asetukset** > **Laitteet & palvelut** > **Airfi** > ⋮ > **Lataa uudelleen**."
     },
     "ventilation_fault_fan_fault": {
       "title": "Laitteen {name} puhallin on pysähtynyt",

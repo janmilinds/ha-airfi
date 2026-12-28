@@ -182,7 +182,7 @@
     },
     "unsupported_firmware": {
       "title": "{name} wymaga aktualizacji oprogramowania",
-      "description": "Ta integracja nie obsługuje oprogramowania urządzenia: firmware {firmware_version}, mapa rejestrów {map_version}. Wymaga mapy rejestrów 2.0 lub nowszej, a firmware 3.2.0 z nią nie działa.\n\n1. Zaktualizuj oprogramowanie urządzenia zgodnie z sekcją wsparcia na [stronie Airfi]({airfi_url}) (**airfi.fi/pl** > **Wsparcie** > **Aktualizacja oprogramowania**).\n2. Ponownie wczytaj integrację: **Ustawienia** > **Urządzenia oraz usługi** > **Airfi** > ⋮ > **Wczytaj ponownie**."
+      "description": "Ta integracja nie obsługuje oprogramowania urządzenia: firmware {firmware_version}, mapa rejestrów {map_version}. Wymaga firmware w wersji 2.3.0 lub nowszej, a firmware 3.2.0 z nią nie działa.\n\n1. Zaktualizuj oprogramowanie urządzenia zgodnie z sekcją wsparcia na [stronie Airfi]({airfi_url}) (**airfi.fi/pl** > **Wsparcie** > **Aktualizacja oprogramowania**).\n2. Ponownie wczytaj integrację: **Ustawienia** > **Urządzenia oraz usługi** > **Airfi** > ⋮ > **Wczytaj ponownie**."
     },
     "ventilation_fault_fan_fault": {
       "title": "Wentylator urządzenia {name} się zatrzymał",

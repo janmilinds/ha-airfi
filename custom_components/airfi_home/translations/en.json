@@ -182,7 +182,7 @@
     },
     "unsupported_firmware": {
       "title": "{name} needs a software update",
-      "description": "This integration does not support the device's software: firmware {firmware_version}, register map {map_version}. It needs register map 2.0 or newer, and firmware 3.2.0 does not work with it.\n\n1. Update the device's software as the support section of the [Airfi website]({airfi_url}) describes (**airfi.fi/en** > **Support** > **Software update**).\n2. Reload the integration: **Settings** > **Devices & services** > **Airfi** > ⋮ > **Reload**."
+      "description": "This integration does not support the device's software: firmware {firmware_version}, register map {map_version}. It needs firmware 2.3.0 or newer, and firmware 3.2.0 does not work with it.\n\n1. Update the device's software as the support section of the [Airfi website]({airfi_url}) describes (**airfi.fi/en** > **Support** > **Software update**).\n2. Reload the integration: **Settings** > **Devices & services** > **Airfi** > ⋮ > **Reload**."
     },
     "ventilation_fault_fan_fault": {
       "title": "A fan of {name} has stopped",

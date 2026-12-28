@@ -35,15 +35,15 @@ Also included: guided repairs when the unit stays unreachable or its fans stay s
 
 - Outdoor, extract, exhaust and supply air temperature sensors; the supply air after heat recovery where the unit has that sensor, and the water coil temperature on water coil models
 - Relative humidity sensor
-- Carbon dioxide sensor, with the CO2 boost and its limit, on units with a built-in sensor (register map 3.4 or newer)
-- Ventilation speed, and each fan's output (%) and rotation speed (rpm), depending on the register map
+- Carbon dioxide sensor, with the CO2 boost and its limit, on units with a built-in sensor (firmware 4.0.0 or newer)
+- Ventilation speed, and each fan's output (%) and rotation speed (rpm), depending on the unit's firmware
 - Shows whether the ventilation is running, and reminds you when the fans have been left stopped
 - A separate button that stops the fans, for public hazard warnings and servicing (disabled by default)
-- Shows when the unit defrosts its heat recovery cell or leads the air past it (diagnostic, depending on the register map)
+- Shows when the unit defrosts its heat recovery cell or leads the air past it (diagnostic, depending on the unit's firmware)
 - Shows when the damper of a connected cooker hood is open (diagnostic, enabled once it opens)
 - Fault and alarm sensors: fan fault, emergency stop, fire risk alarm and freezing risk alarm; each error code E0–E8 and E10
 - Filter change reminder: shows when the filters are due, with a button to reset it and the interval to choose
-- Timed boost of 30 to 120 minutes, with the time it ends (register map 2.8 or newer)
+- Timed boost of 30 to 120 minutes, with the time it ends (firmware 3.4.0 or newer)
 - A dashboard card laid out like the unit's control panel, installed with the integration; it also shows faults, a due filter change and a new firmware ([Control panel card](docs/user/CONFIGURATION.md#control-panel-card))
 - Shows when a new firmware version is available for the unit
 - Diagnostic sensors: firmware version, Modbus register version (disabled by default)
@@ -57,7 +57,7 @@ Also included: guided repairs when the unit stays unreachable or its fans stay s
 
 ## Supported models
 
-The unit's software needs Modbus register map 2.0 or newer; map 1.5 and firmware 3.2.0 are not supported. The integration includes model mapping for Airfi model families and variants (L/R, Electric/Water, ENT/C5/mini/Arctic where applicable), including:
+The unit needs firmware 2.3.0 or newer; firmware 3.2.0 is not supported. The integration includes model mapping for Airfi model families and variants (L/R, Electric/Water, ENT/C5/mini/Arctic where applicable), including:
 
 - 60, 100, 130, 150
 - 250 (Electric/Water)
@@ -187,14 +187,14 @@ The integration reads the unit's values every 10 seconds. The interval cannot be
 - Supply air after heat recovery temperature: the supply air between the heat recovery cell and the heater; disabled on a unit without the sensor until the sensor reports a reading
 - Water coil temperature (diagnostic): the water coil's freeze protection sensor; disabled by default on models without a water coil
 - Relative humidity
-- Carbon dioxide (register map 3.4 or newer): the reading of the unit's built-in sensor, in ppm; disabled on a unit without the sensor until the sensor reports a reading
+- Carbon dioxide (firmware 4.0.0 or newer): the reading of the unit's built-in sensor, in ppm; disabled on a unit without the sensor until the sensor reports a reading
 - Ventilation speed: the speed 0–5 the unit runs at, 1 in away mode
-- Supply fan output and extract fan output (register map 2.4 or newer): how hard the unit drives each fan, in %
-- Supply fan rotation speed and extract fan rotation speed (register map 3.0 or newer): how fast each fan turns, in rpm
+- Supply fan output and extract fan output (firmware 2.9.3 or newer): how hard the unit drives each fan, in %
+- Supply fan rotation speed and extract fan rotation speed (firmware 3.8.0 or newer): how fast each fan turns, in rpm
 
 ### Ventilation running
 
-- **Ventilation running** (binary sensor) — on while both fans turn; off as soon as they are stopped or the unit reports a fan fault, and when a fan has read below 100 rpm for two minutes, judged by most of its readings over the last four minutes (register map 3.0 or newer); the extract fan is exempt while the fireplace function is on
+- **Ventilation running** (binary sensor) — on while both fans turn; off as soon as they are stopped or the unit reports a fan fault, and when a fan has read below 100 rpm for two minutes, judged by most of its readings over the last four minutes (firmware 3.8.0 or newer); the extract fan is exempt while the fireplace function is on
 
 See [Ventilation running](docs/user/CONFIGURATION.md#ventilation-running) for alerts, also in Apple Home.
 
@@ -203,12 +203,12 @@ See [Ventilation running](docs/user/CONFIGURATION.md#ventilation-running) for al
 - **Carbon dioxide boost** (switch, setting) — the unit raises both fans while the carbon dioxide reading is above the limit
 - **Carbon dioxide boost limit** (number, setting, 200–3000 ppm) — the reading above which the boost starts
 
-Both need register map 3.4 or newer and the unit's built-in sensor; see [Carbon dioxide](docs/user/CONFIGURATION.md#carbon-dioxide).
+Both need firmware 4.0.0 or newer and the unit's built-in sensor; see [Carbon dioxide](docs/user/CONFIGURATION.md#carbon-dioxide).
 
 ### Defrost and heat recovery bypass (diagnostic)
 
-- **Heat recovery bypass** (binary sensor, register map 3.4 or newer) — on while the unit leads the outdoor air past the heat recovery cell, as it does in summer
-- **Defrost** (binary sensor, register map 2.8 or newer) — on while the unit defrosts its heat recovery cell; the bypass can turn on with it and the supply air is then cooler than usual, see [Defrost and heat recovery bypass](docs/user/CONFIGURATION.md#defrost-and-heat-recovery-bypass)
+- **Heat recovery bypass** (binary sensor, firmware 4.0.0 or newer) — on while the unit leads the outdoor air past the heat recovery cell, as it does in summer
+- **Defrost** (binary sensor, firmware 3.4.0 or newer) — on while the unit defrosts its heat recovery cell; the bypass can turn on with it and the supply air is then cooler than usual, see [Defrost and heat recovery bypass](docs/user/CONFIGURATION.md#defrost-and-heat-recovery-bypass)
 
 ### Cooker hood damper (diagnostic)
 
@@ -235,27 +235,25 @@ The last two are enabled when the reminder is in use. See [Filter change reminde
 ### Number
 
 - Supply air temperature setting (configuration; target temperature in at-home mode, 5–26 °C, 13–26 °C on units with a water coil)
-- Supply air away temperature setting (configuration; target temperature in away mode, 5–26 °C; register map 2.3 or newer)
-- Supply air minimum temperature setting (configuration; how far the heat recovery bypass may cool the supply air, 10–25 °C; register map 2.1 or newer)
-- Bypass extract air threshold (configuration; the extract air temperature above which the heat recovery bypass may open, 15–30 °C; register map 2.1 or newer)
-- Bypass outdoor air threshold (configuration; the outdoor air temperature below which the heat recovery bypass stays closed, 1–30 °C, 9–30 °C on units with a water coil; register map 2.1 or newer)
-- Bypass adjustment delay (configuration, disabled by default; minutes between the heat recovery bypass's steps, 5–30; register map 2.1 or newer)
+- Supply air away temperature setting (configuration; target temperature in away mode, 5–26 °C; firmware 2.9.3 or newer)
+- Supply air minimum temperature setting (configuration; how far the heat recovery bypass may cool the supply air, 10–25 °C)
+- Bypass extract air threshold (configuration; the extract air temperature above which the heat recovery bypass may open, 15–30 °C)
+- Bypass outdoor air threshold (configuration; the outdoor air temperature below which the heat recovery bypass stays closed, 1–30 °C, 9–30 °C on units with a water coil)
+- Bypass adjustment delay (configuration, disabled by default; minutes between the heat recovery bypass's steps, 5–30)
 
 See [Temperature and bypass settings](docs/user/CONFIGURATION.md#temperature-and-bypass-settings).
 
-### Boost (register map 2.8 or newer)
+### Boost (firmware 3.4.0 or newer)
 
 - **Boost timer** (select) — 0, 30, 60, 90 or 120 minutes; choosing a time starts a boost, 0 stops it
 - **Boost ends** (sensor) — when the running boost ends
 - **Boost increase** (number, disabled by default) — how much a boost raises the fan speeds, relative to their current speed
 
-### Switches (depending on firmware)
+### Switches
 
-Available when the device's Modbus register map version supports them:
-
-- **Fireplace function** (≥ 2.5.0, disabled by default) — helps you light a fireplace: raises the air pressure indoors for up to an hour, so that the smoke rises up the chimney
-- **Sauna function** (≥ 2.5.0, disabled by default) — keeps the fans from speeding up because of the steam while you are in the sauna
-- **Boosted cooling** (configuration; ≥ 2.1.0) — cools the home faster with outdoor air, for example on a summer night: the unit speeds up the fans by itself when it helps
+- **Fireplace function** (firmware 3.0.2 or newer, disabled by default) — helps you light a fireplace: raises the air pressure indoors for up to an hour, so that the smoke rises up the chimney
+- **Sauna function** (firmware 3.0.2 or newer, disabled by default) — keeps the fans from speeding up because of the steam while you are in the sauna
+- **Boosted cooling** (configuration) — cools the home faster with outdoor air, for example on a summer night: the unit speeds up the fans by itself when it helps
 
 You have to enable the fireplace and sauna switches yourself. When to use each one: [Fireplace function](docs/user/CONFIGURATION.md#fireplace-function), [Sauna function](docs/user/CONFIGURATION.md#sauna-function) and [Boosted cooling](docs/user/CONFIGURATION.md#boosted-cooling).
 
@@ -311,7 +309,7 @@ After the fix, the integration is reloaded.
 
 **The ventilation has stopped unexpectedly:** if a fan has stopped or run below its normal speed for more than 10 minutes and no command stopped it, Home Assistant shows an issue that names the cause (fire risk alarm, freeze protection, emergency stop circuit, fan fault, or a fan that runs below its normal speed with no fault reported) and what to check. See [Ventilation stopped unexpectedly](docs/user/CONFIGURATION.md#ventilation-stopped-unexpectedly).
 
-**The unit needs a software update:** if the unit's software is not supported (register map older than 2.0, or firmware 3.2.0), Home Assistant shows an issue that names the unit's firmware and register map and links to Airfi's software update instructions. After updating, reload the integration. See [Supported Devices](docs/user/CONFIGURATION.md#supported-devices).
+**The unit needs a software update:** if the unit's firmware is too old or is 3.2.0, Home Assistant shows an issue that names the unit's firmware and links to Airfi's software update instructions. After updating, reload the integration. See [Supported Devices](docs/user/CONFIGURATION.md#supported-devices).
 
 ## Troubleshooting
 
