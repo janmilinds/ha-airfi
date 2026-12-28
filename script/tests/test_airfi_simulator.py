@@ -1,4 +1,4 @@
-"""Tests for the mock Airfi unit in script/mock-airfi.py."""
+"""Tests for the simulated Airfi unit in script/airfi-simulator.py."""
 
 import argparse
 import asyncio
@@ -12,11 +12,11 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-MOCK_PATH = Path(__file__).parents[1] / "mock-airfi.py"
+SIMULATOR_PATH = Path(__file__).parents[1] / "airfi-simulator.py"
 
 
-def _load_mock() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("mock_airfi", MOCK_PATH)
+def _load_simulator() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("airfi_simulator", SIMULATOR_PATH)
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -24,8 +24,8 @@ def _load_mock() -> ModuleType:
     return module
 
 
-mock_airfi = _load_mock()
-# Importable only once the mock has put the repository root on the path.
+airfi_simulator = _load_simulator()
+# Importable only once the simulator has put the repository root on the path.
 discovery = importlib.import_module("custom_components.airfi_home.utils.discovery")
 
 
@@ -41,7 +41,7 @@ def _unit(
     clock: Callable[[], float] = lambda: 0.0,
     fixed_input_registers: dict[int, int] | None = None,
 ) -> Any:
-    return mock_airfi.MockAirfiUnit.for_versions(
+    return airfi_simulator.AirfiSimulator.for_versions(
         firmware=firmware,
         map_version=map_version,
         fixed_input_registers=fixed_input_registers,
@@ -139,12 +139,12 @@ def test_every_other_request_for_another_id_closes_the_connection_later() -> Non
 
     silences = [unit.handle(_request(4, 1, 1, unit_id=2)) for _ in range(4)]
 
-    assert silences == [mock_airfi.Silence.KEEP_OPEN, mock_airfi.Silence.CLOSE_LATER] * 2
+    assert silences == [airfi_simulator.Silence.KEEP_OPEN, airfi_simulator.Silence.CLOSE_LATER] * 2
 
 
 def test_short_frame_gets_no_answer() -> None:
     """A frame without a function code is ignored, and the connection stays open."""
-    assert _unit().handle(struct.pack(">HHHB", 1, 0, 1, 1)) is mock_airfi.Silence.KEEP_OPEN
+    assert _unit().handle(struct.pack(">HHHB", 1, 0, 1, 1)) is airfi_simulator.Silence.KEEP_OPEN
 
 
 @pytest.mark.parametrize(
@@ -182,12 +182,12 @@ def test_register_counts_follow_the_highest_known_map(
     map_version: tuple[int, int, int], counts: tuple[int, int]
 ) -> None:
     """A map between two known ones gets the lower one's counts; below every known map, the lowest."""
-    assert mock_airfi.register_counts(map_version) == counts
+    assert airfi_simulator.register_counts(map_version) == counts
 
 
 def test_short_maps_leave_out_registers_they_lack() -> None:
     """Map 1.5 has 12 holding registers, so the minimum temperature (50) is not set."""
-    assert mock_airfi.build_holding_registers(map_version=(1, 5, 0)) == [3, 0, 0, 0, 200, 0, 0, 0, 0, 0, 0, 0]
+    assert airfi_simulator.build_holding_registers(map_version=(1, 5, 0)) == [3, 0, 0, 0, 200, 0, 0, 0, 0, 0, 0, 0]
 
 
 @pytest.mark.parametrize(
@@ -196,30 +196,30 @@ def test_short_maps_leave_out_registers_they_lack() -> None:
 def test_invalid_version_is_refused(text: str) -> None:
     """Versions need three numeric parts."""
     with pytest.raises(argparse.ArgumentTypeError, match="invalid version"):
-        mock_airfi.parse_version(text)
+        airfi_simulator.parse_version(text)
 
 
 @pytest.mark.parametrize("text", [pytest.param(t, id=t) for t in ("-1", "4294967296", "x")])
 def test_invalid_serial_is_refused(text: str) -> None:
     """Serial numbers must fit the announcement's 32 bits."""
     with pytest.raises(argparse.ArgumentTypeError, match="invalid serial"):
-        mock_airfi.parse_serial(text)
+        airfi_simulator.parse_serial(text)
 
 
 @pytest.mark.parametrize("text", [pytest.param(t, id=t) for t in ("localhost", "127.0.0", "::1")])
 def test_invalid_ip_is_refused(text: str) -> None:
     """The announcement carries an IPv4 address."""
     with pytest.raises(argparse.ArgumentTypeError, match="invalid IPv4"):
-        mock_airfi.parse_ipv4(text)
+        airfi_simulator.parse_ipv4(text)
 
 
 def test_sensor_values_drift_only_after_the_interval(monkeypatch: pytest.MonkeyPatch) -> None:
     """Temperatures move by up to 2 and humidity by up to 1 per drift, no sooner than every 5 s; missing sensors stay."""
-    monkeypatch.setattr(mock_airfi.random, "randint", lambda _low, high: high)
+    monkeypatch.setattr(airfi_simulator.random, "randint", lambda _low, high: high)
     now = [0.0]
     unit = _unit(clock=lambda: now[0])
     before = list(unit.input_registers)
-    humidity = mock_airfi.INPUT_REGISTER_RELATIVE_HUMIDITY - 1
+    humidity = airfi_simulator.INPUT_REGISTER_RELATIVE_HUMIDITY - 1
 
     unit.handle(_request(4, 1, 30))
     assert unit.input_registers == before
@@ -227,10 +227,10 @@ def test_sensor_values_drift_only_after_the_interval(monkeypatch: pytest.MonkeyP
     now[0] = 5.0
     unit.handle(_request(4, 1, 30))
     missing = {
-        mock_airfi.registers.SUPPLY_AIR_AFTER_HEAT_RECOVERY_TEMPERATURE.address,
-        mock_airfi.registers.WATER_COIL_TEMPERATURE.address,
+        airfi_simulator.registers.SUPPLY_AIR_AFTER_HEAT_RECOVERY_TEMPERATURE.address,
+        airfi_simulator.registers.WATER_COIL_TEMPERATURE.address,
     }
-    fitted = set(mock_airfi.TEMPERATURE_REGISTERS) - missing
+    fitted = set(airfi_simulator.TEMPERATURE_REGISTERS) - missing
     assert fitted
     assert all(unit.input_registers[r - 1] == before[r - 1] + 2 for r in fitted)
     assert all(unit.input_registers[r - 1] == before[r - 1] for r in missing)
@@ -238,8 +238,8 @@ def test_sensor_values_drift_only_after_the_interval(monkeypatch: pytest.MonkeyP
 
 
 def test_announcement_is_read_by_the_integration() -> None:
-    """The integration's own parser reads the mock's announcement."""
-    packet = mock_airfi.build_discovery_packet(ip="192.168.1.20", serial=12345678, model_id=3)
+    """The integration's own parser reads the simulator's announcement."""
+    packet = airfi_simulator.build_discovery_packet(ip="192.168.1.20", serial=12345678, model_id=3)
 
     assert discovery.parse_announcement(packet, "192.168.1.20") == discovery.AirfiDiscoveredDevice(
         host="192.168.1.20", serial=12345678, model_id=3
@@ -260,7 +260,7 @@ async def test_connection_answers_each_request_until_closed() -> None:
     reader.feed_eof()
     writer = _writer()
 
-    await mock_airfi.serve_client(_unit(), reader, writer)
+    await airfi_simulator.serve_client(_unit(), reader, writer)
 
     responses = [call.args[0] for call in writer.write.call_args_list]
     assert [struct.unpack_from(">H", response)[0] for response in responses] == [1, 2]
@@ -273,7 +273,7 @@ async def test_connection_with_a_bad_length_is_closed() -> None:
     reader.feed_data(struct.pack(">HHHB", 1, 0, 1000, 1))
     writer = _writer()
 
-    await mock_airfi.serve_client(_unit(), reader, writer)
+    await airfi_simulator.serve_client(_unit(), reader, writer)
 
     writer.write.assert_not_called()
     writer.close.assert_called_once()
@@ -281,12 +281,12 @@ async def test_connection_with_a_bad_length_is_closed() -> None:
 
 async def test_connection_closes_after_the_second_request_for_another_id(monkeypatch: pytest.MonkeyPatch) -> None:
     """After the second unanswered request for another ID, the unit closes the connection and reads no further."""
-    monkeypatch.setattr(mock_airfi, "WRONG_UNIT_ID_CLOSE_SECONDS", 0)
+    monkeypatch.setattr(airfi_simulator, "WRONG_UNIT_ID_CLOSE_SECONDS", 0)
     reader = asyncio.StreamReader()
     reader.feed_data(_request(4, 1, 3, unit_id=5) + _request(4, 1, 3, unit_id=5) + _request(4, 1, 3))
     writer = _writer()
 
-    await mock_airfi.serve_client(_unit(), reader, writer)
+    await airfi_simulator.serve_client(_unit(), reader, writer)
 
     writer.write.assert_not_called()
     writer.close.assert_called_once()
@@ -294,21 +294,21 @@ async def test_connection_closes_after_the_second_request_for_another_id(monkeyp
 
 def test_unit_id_option_sets_the_id_the_unit_answers(monkeypatch: pytest.MonkeyPatch) -> None:
     """--unit-id takes 1-247 and defaults to 1."""
-    monkeypatch.setattr(mock_airfi.sys, "argv", ["mock-airfi.py"])
-    assert mock_airfi.parse_args().unit_id == 1
+    monkeypatch.setattr(airfi_simulator.sys, "argv", ["airfi-simulator.py"])
+    assert airfi_simulator.parse_args().unit_id == 1
 
-    monkeypatch.setattr(mock_airfi.sys, "argv", ["mock-airfi.py", "--unit-id=5"])
-    assert mock_airfi.parse_args().unit_id == 5
+    monkeypatch.setattr(airfi_simulator.sys, "argv", ["airfi-simulator.py", "--unit-id=5"])
+    assert airfi_simulator.parse_args().unit_id == 5
 
-    monkeypatch.setattr(mock_airfi.sys, "argv", ["mock-airfi.py", "--unit-id=0"])
+    monkeypatch.setattr(airfi_simulator.sys, "argv", ["airfi-simulator.py", "--unit-id=0"])
     with pytest.raises(SystemExit):
-        mock_airfi.parse_args()
+        airfi_simulator.parse_args()
 
 
 def _fan_control(unit: Any) -> tuple[int, int]:
     return (
-        unit.input_registers[mock_airfi.INPUT_REGISTER_EXHAUST_FAN_CONTROL - 1],
-        unit.input_registers[mock_airfi.INPUT_REGISTER_SUPPLY_FAN_CONTROL - 1],
+        unit.input_registers[airfi_simulator.INPUT_REGISTER_EXHAUST_FAN_CONTROL - 1],
+        unit.input_registers[airfi_simulator.INPUT_REGISTER_SUPPLY_FAN_CONTROL - 1],
     )
 
 
@@ -316,7 +316,7 @@ def test_boost_counts_down_once_a_minute_and_zero_stops_it() -> None:
     """A new boost drops one minute at once and one per minute after that; writing 0 stops it."""
     now = [0.0]
     unit = _unit(clock=lambda: now[0])
-    boost_time = mock_airfi.HOLDING_REGISTER_BOOST_TIME
+    boost_time = airfi_simulator.HOLDING_REGISTER_BOOST_TIME
 
     unit.handle(_request(6, boost_time, 30))
     assert unit.holding_registers[boost_time - 1] == 29
@@ -348,10 +348,10 @@ def test_boost_raises_the_fan_control_unless_a_fan_would_pass_100(
 ) -> None:
     """A boost multiplies both fans by the boost speed, and does nothing if either would go above 100 %."""
     unit = _unit()
-    unit.handle(_request(6, mock_airfi.HOLDING_REGISTER_FAN_SPEED, speed))
-    unit.handle(_request(6, mock_airfi.HOLDING_REGISTER_FAN_ACTIVE, away))
+    unit.handle(_request(6, airfi_simulator.HOLDING_REGISTER_FAN_SPEED, speed))
+    unit.handle(_request(6, airfi_simulator.HOLDING_REGISTER_FAN_ACTIVE, away))
 
-    unit.handle(_request(6, mock_airfi.HOLDING_REGISTER_BOOST_TIME, 30))
+    unit.handle(_request(6, airfi_simulator.HOLDING_REGISTER_BOOST_TIME, 30))
 
     assert _fan_control(unit) == expected
 
@@ -368,29 +368,29 @@ def _input(unit: Any, register: int) -> int:
 
 
 def _fan_rpm(unit: Any) -> tuple[int, int]:
-    return _input(unit, mock_airfi.INPUT_REGISTER_SUPPLY_FAN_RPM), _input(
-        unit, mock_airfi.INPUT_REGISTER_EXHAUST_FAN_RPM
+    return _input(unit, airfi_simulator.INPUT_REGISTER_SUPPLY_FAN_RPM), _input(
+        unit, airfi_simulator.INPUT_REGISTER_EXHAUST_FAN_RPM
     )
 
 
 def test_away_runs_speed_1_and_home_puts_the_previous_speed_back() -> None:
     """Away mode sets the speed to 1 and forced control to away; returning home restores the speed."""
     unit = _unit()
-    speed, forced = mock_airfi.HOLDING_REGISTER_FAN_SPEED, mock_airfi.HOLDING_REGISTER_FORCED_CONTROL
+    speed, forced = airfi_simulator.HOLDING_REGISTER_FAN_SPEED, airfi_simulator.HOLDING_REGISTER_FORCED_CONTROL
     unit.handle(_request(6, speed, 4))
 
-    unit.handle(_request(6, mock_airfi.HOLDING_REGISTER_FAN_ACTIVE, 1))
-    unit.handle(_request(6, mock_airfi.HOLDING_REGISTER_FAN_ACTIVE, 1))
+    unit.handle(_request(6, airfi_simulator.HOLDING_REGISTER_FAN_ACTIVE, 1))
+    unit.handle(_request(6, airfi_simulator.HOLDING_REGISTER_FAN_ACTIVE, 1))
 
     assert (unit.holding_registers[speed - 1], unit.holding_registers[forced - 1]) == (1, 2)
-    assert _input(unit, mock_airfi.INPUT_REGISTER_FAN_SPEED) == 1
-    assert _input(unit, mock_airfi.INPUT_REGISTER_FORCED_CONTROL) == 2
+    assert _input(unit, airfi_simulator.INPUT_REGISTER_FAN_SPEED) == 1
+    assert _input(unit, airfi_simulator.INPUT_REGISTER_FORCED_CONTROL) == 2
 
-    unit.handle(_request(6, mock_airfi.HOLDING_REGISTER_FAN_ACTIVE, 0))
+    unit.handle(_request(6, airfi_simulator.HOLDING_REGISTER_FAN_ACTIVE, 0))
 
     assert (unit.holding_registers[speed - 1], unit.holding_registers[forced - 1]) == (4, 0)
-    assert _input(unit, mock_airfi.INPUT_REGISTER_FAN_SPEED) == 4
-    assert _input(unit, mock_airfi.INPUT_REGISTER_FORCED_CONTROL) == 0
+    assert _input(unit, airfi_simulator.INPUT_REGISTER_FAN_SPEED) == 4
+    assert _input(unit, airfi_simulator.INPUT_REGISTER_FORCED_CONTROL) == 0
 
 
 def test_boost_leaves_the_fan_speed_and_raises_the_rpm() -> None:
@@ -398,9 +398,9 @@ def test_boost_leaves_the_fan_speed_and_raises_the_rpm() -> None:
     unit = _unit()
     before = _fan_rpm(unit)
 
-    unit.handle(_request(6, mock_airfi.HOLDING_REGISTER_BOOST_TIME, 30))
+    unit.handle(_request(6, airfi_simulator.HOLDING_REGISTER_BOOST_TIME, 30))
 
-    assert _input(unit, mock_airfi.INPUT_REGISTER_FAN_SPEED) == 3
+    assert _input(unit, airfi_simulator.INPUT_REGISTER_FAN_SPEED) == 3
     assert all(boosted > running for boosted, running in zip(_fan_rpm(unit), before, strict=True))
 
 
@@ -416,10 +416,10 @@ def test_fan_rpm_follows_the_control(speed: int, expected: tuple[int, int]) -> N
     """Each fan turns at the rpm measured at its control %, and stands at 0 %."""
     unit = _unit()
 
-    unit.handle(_request(6, mock_airfi.HOLDING_REGISTER_FAN_SPEED, speed))
+    unit.handle(_request(6, airfi_simulator.HOLDING_REGISTER_FAN_SPEED, speed))
 
     assert _fan_rpm(unit) == expected
-    assert _input(unit, mock_airfi.INPUT_REGISTER_FAN_SPEED) == speed
+    assert _input(unit, airfi_simulator.INPUT_REGISTER_FAN_SPEED) == speed
 
 
 @pytest.mark.parametrize(
@@ -438,20 +438,20 @@ def test_fan_readings_follow_the_register_map(
 
     assert all(_fan_control(unit)) is has_control
     assert all(_fan_rpm(unit)) is has_rpm
-    assert _input(unit, mock_airfi.INPUT_REGISTER_FAN_SPEED) == 3
+    assert _input(unit, airfi_simulator.INPUT_REGISTER_FAN_SPEED) == 3
 
 
 @pytest.mark.parametrize(("x", "expected"), [(0, 0), (35, 959), (100, 2668), (120, 2668)])
 def test_interpolate(x: int, expected: int) -> None:
     """Values between points lie on the line through them; past the last point the last value holds."""
-    assert mock_airfi.interpolate(mock_airfi.SUPPLY_FAN_RPM_BY_CONTROL, x) == expected
+    assert airfi_simulator.interpolate(airfi_simulator.SUPPLY_FAN_RPM_BY_CONTROL, x) == expected
 
 
 def _alarms(unit: Any) -> tuple[int, int, int]:
     return (
-        _input(unit, mock_airfi.INPUT_REGISTER_EMERGENCY_STOP),
-        _input(unit, mock_airfi.INPUT_REGISTER_FAN_FAULT),
-        _input(unit, mock_airfi.ERROR_REGISTER),
+        _input(unit, airfi_simulator.INPUT_REGISTER_EMERGENCY_STOP),
+        _input(unit, airfi_simulator.INPUT_REGISTER_FAN_FAULT),
+        _input(unit, airfi_simulator.ERROR_REGISTER),
     )
 
 
@@ -459,11 +459,11 @@ def test_emergency_stop_stops_the_fans_and_sets_e1_until_released() -> None:
     """4x02 = 1 stops both fans and sets 3x17 and E1; 4x02 = 0 lets them run again."""
     unit = _unit()
     running = (_fan_control(unit), _fan_rpm(unit))
-    forced = mock_airfi.HOLDING_REGISTER_FORCED_CONTROL
+    forced = airfi_simulator.HOLDING_REGISTER_FORCED_CONTROL
 
-    unit.handle(_request(6, forced, mock_airfi.FORCED_CONTROL_STOP))
+    unit.handle(_request(6, forced, airfi_simulator.FORCED_CONTROL_STOP))
 
-    assert _alarms(unit) == (1, 0, mock_airfi.ERROR_EXTERNAL_STOP)
+    assert _alarms(unit) == (1, 0, airfi_simulator.ERROR_EXTERNAL_STOP)
     assert (_fan_control(unit), _fan_rpm(unit)) == ((0, 0), (0, 0))
 
     unit.handle(_request(6, forced, 0))
@@ -490,11 +490,11 @@ def test_fixed_stop_or_fire_risk_alarm_stops_the_fans(fixed: dict[int, int], exp
 
 @pytest.mark.parametrize(
     ("errors", "stopped_fan"),
-    [(mock_airfi.ERROR_SUPPLY_FAN, 0), (mock_airfi.ERROR_EXTRACT_FAN, 1)],
+    [(airfi_simulator.ERROR_SUPPLY_FAN, 0), (airfi_simulator.ERROR_EXTRACT_FAN, 1)],
 )
 def test_fan_error_sets_the_fan_fault_and_stands_that_fan(errors: int, stopped_fan: int) -> None:
     """E3 or E4 turns 3x19 on and that fan reads 0 rpm at its usual control %, while the other keeps turning."""
-    unit = _unit(fixed_input_registers={mock_airfi.ERROR_REGISTER: errors})
+    unit = _unit(fixed_input_registers={airfi_simulator.ERROR_REGISTER: errors})
 
     assert _alarms(unit) == (0, 1, errors)
     assert 0 not in _fan_control(unit)
@@ -510,7 +510,7 @@ def test_fixed_input_register_holds_its_value() -> None:
 
     clock[0] = 120.0
     unit.handle(_request(4, 1, 40))
-    unit.handle(_request(6, mock_airfi.HOLDING_REGISTER_FAN_SPEED, 5))
+    unit.handle(_request(6, airfi_simulator.HOLDING_REGISTER_FAN_SPEED, 5))
 
     assert (_input(unit, 37), _input(unit, 4)) == (3, 65000)
 
@@ -526,15 +526,15 @@ def test_input_register_option(
     monkeypatch: pytest.MonkeyPatch, argv: list[str], expected: list[tuple[int, int]]
 ) -> None:
     """--input-register takes ADDRESS=VALUE and may be repeated."""
-    monkeypatch.setattr(mock_airfi.sys, "argv", ["mock-airfi.py", *argv])
-    assert mock_airfi.parse_args().input_register == expected
+    monkeypatch.setattr(airfi_simulator.sys, "argv", ["airfi-simulator.py", *argv])
+    assert airfi_simulator.parse_args().input_register == expected
 
 
 @pytest.mark.parametrize("text", ["39", "a=1", "19=1", "3=300", "0=1", "39=65536", "39=-1"])
 def test_invalid_input_register_is_refused(text: str) -> None:
     """A malformed pair, a version register, the derived fan fault or an out-of-range value is refused."""
     with pytest.raises(argparse.ArgumentTypeError):
-        mock_airfi.parse_input_register(text)
+        airfi_simulator.parse_input_register(text)
 
 
 def test_filter_reminder_accepts_only_a_reset() -> None:
@@ -579,12 +579,12 @@ async def test_filters_due_option(
 ) -> None:
     """--filters-due starts the unit with the reminder on; without it, the reminder is off as from the factory."""
     unit = _unit()
-    monkeypatch.setattr(mock_airfi.MockAirfiUnit, "for_versions", MagicMock(return_value=unit))
-    monkeypatch.setattr(mock_airfi.asyncio, "start_server", AsyncMock(side_effect=OSError))
-    monkeypatch.setattr("sys.argv", ["mock-airfi.py", "--serial=12345678", "--ip=127.0.0.2", *options])
+    monkeypatch.setattr(airfi_simulator.AirfiSimulator, "for_versions", MagicMock(return_value=unit))
+    monkeypatch.setattr(airfi_simulator.asyncio, "start_server", AsyncMock(side_effect=OSError))
+    monkeypatch.setattr("sys.argv", ["airfi-simulator.py", "--serial=12345678", "--ip=127.0.0.2", *options])
 
     with pytest.raises(SystemExit):
-        await mock_airfi.run_mock_unit(mock_airfi.parse_args())
+        await airfi_simulator.run_simulator(airfi_simulator.parse_args())
 
     assert _values(unit.handle(_request(3, 8, 1))) == [interval]
     assert _values(unit.handle(_request(3, 34, 1))) == [reminder]
