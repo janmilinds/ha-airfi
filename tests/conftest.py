@@ -30,6 +30,7 @@ from custom_components.airfi_home.utils.discovery import DATA_DISCOVERY_LISTENER
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_NAME
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
 # A unit on firmware 3.1.0 with Modbus register map 2.7.0, which supports every feature.
 LOOKUP_REGISTERS = [100, 310, 270]
@@ -158,8 +159,8 @@ async def _async_set_up(hass: HomeAssistant, config_entry: MockConfigEntry) -> M
     return config_entry
 
 
-def _set_input_registers(mock_api: SimpleNamespace, values: dict[int, int]) -> None:
-    registers = mock_api.get_data.return_value["input_registers"]
+def _set_registers(mock_api: SimpleNamespace, table: str, values: dict[int, int]) -> None:
+    registers = mock_api.get_data.return_value[table]
     for address, value in values.items():
         registers[address - 1] = value
 
@@ -177,15 +178,79 @@ def set_up_with_input_registers(
     """
 
     async def _set_up(values: dict[int, int]) -> None:
-        _set_input_registers(mock_api, values)
+        _set_registers(mock_api, "input_registers", values)
         assert (await _async_set_up(hass, config_entry)).state is ConfigEntryState.LOADED
 
     return _set_up
 
 
 @pytest.fixture
-def poll_input_registers(
+def set_up_with_holding_registers(
     hass: HomeAssistant, mock_api: SimpleNamespace, config_entry: MockConfigEntry
+) -> Callable[[dict[int, int]], Coroutine[None, None, None]]:
+    """
+    Set the integration up from a unit whose holding registers hold the given values.
+
+    Returns:
+        A coroutine function taking the values by register address.
+
+    """
+
+    async def _set_up(values: dict[int, int]) -> None:
+        _set_registers(mock_api, "holding_registers", values)
+        assert (await _async_set_up(hass, config_entry)).state is ConfigEntryState.LOADED
+
+    return _set_up
+
+
+@pytest.fixture
+def poll_unit(hass: HomeAssistant, config_entry: MockConfigEntry) -> Callable[[], Coroutine[None, None, None]]:
+    """
+    Poll the set-up unit now, for a test that changed what it answers.
+
+    Returns:
+        A coroutine function taking nothing.
+
+    """
+
+    async def _poll() -> None:
+        await config_entry.runtime_data.coordinator.async_refresh()
+        await hass.async_block_till_done()
+
+    return _poll
+
+
+@pytest.fixture
+def writes_reach_unit(mock_api: SimpleNamespace) -> None:
+    """Let the patched unit store each write, so that only a poll after the write reports the new value."""
+
+    async def _write(address: int, value: int) -> None:
+        _set_registers(mock_api, "holding_registers", {address: value})
+
+    mock_api.write_holding_register.side_effect = _write
+
+
+@pytest.fixture
+def entity_id_of(entity_registry: er.EntityRegistry, config_entry: MockConfigEntry) -> Callable[[str, str], str]:
+    """
+    Look up the entity ID of an entity the set-up integration created.
+
+    Returns:
+        A function taking the entity's platform and its description's key.
+
+    """
+
+    def _entity_id_of(platform: str, key: str) -> str:
+        entity_id = entity_registry.async_get_entity_id(platform, DOMAIN, f"{config_entry.unique_id}_{key}")
+        assert entity_id is not None
+        return entity_id
+
+    return _entity_id_of
+
+
+@pytest.fixture
+def poll_input_registers(
+    mock_api: SimpleNamespace, poll_unit: Callable[[], Coroutine[None, None, None]]
 ) -> Callable[[dict[int, int]], Coroutine[None, None, None]]:
     """
     Let the set-up unit report new input register values, and poll them.
@@ -196,9 +261,8 @@ def poll_input_registers(
     """
 
     async def _poll(values: dict[int, int]) -> None:
-        _set_input_registers(mock_api, values)
-        await config_entry.runtime_data.coordinator.async_refresh()
-        await hass.async_block_till_done()
+        _set_registers(mock_api, "input_registers", values)
+        await poll_unit()
 
     return _poll
 

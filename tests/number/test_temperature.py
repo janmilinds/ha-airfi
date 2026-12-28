@@ -1,202 +1,118 @@
 """Test the temperature settings of an Airfi unit."""
 
-from unittest.mock import AsyncMock, MagicMock
+from collections.abc import Callable, Coroutine
+from types import SimpleNamespace
 
 import pytest
 
-from custom_components.airfi_home.const import DOMAIN
-from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
-from custom_components.airfi_home.number.register import AirfiNumberEntityDescription, AirfiRegisterNumber
-from custom_components.airfi_home.number.temperature import ENTITY_DESCRIPTIONS
-from homeassistant.const import EntityCategory, UnitOfTemperature
+from homeassistant.components.number import (
+    ATTR_MAX,
+    ATTR_MIN,
+    ATTR_STEP,
+    ATTR_VALUE,
+    DOMAIN as NUMBER_DOMAIN,
+    SERVICE_SET_VALUE,
+)
+from homeassistant.const import (
+    ATTR_ENTITY_ID,
+    ATTR_UNIT_OF_MEASUREMENT,
+    STATE_UNKNOWN,
+    EntityCategory,
+    UnitOfTemperature,
+)
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+
+SUPPLY_AIR = "supply_air_temperature_setting"
+AWAY_MODE = "supply_air_away_temperature_setting"
+SUPPLY_AIR_MINIMUM = "supply_air_minimum_temperature_setting"
 
 
-def _writes(coordinator: MagicMock) -> list[tuple[int, int]]:
-    """Return each write as the address and the raw value the unit receives."""
-    return [
-        (call.args[0].address, call.args[0].to_raw(call.args[1])) for call in coordinator.async_write.call_args_list
-    ]
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("model_name", "key", "lowest", "highest"),
+    [
+        pytest.param("Model 60 L", SUPPLY_AIR, 5, 26, id="supply air"),
+        pytest.param("Model 250 L Water", SUPPLY_AIR, 13, 26, id="supply air, water coil"),
+        pytest.param("Model 60 L", AWAY_MODE, 5, 26, id="away mode"),
+        pytest.param("Model 250 L Water", AWAY_MODE, 5, 26, id="away mode, water coil"),
+        pytest.param("Model 60 L", SUPPLY_AIR_MINIMUM, 10, 25, id="minimum"),
+        pytest.param("Model 250 L Water", SUPPLY_AIR_MINIMUM, 10, 25, id="minimum, water coil"),
+    ],
+)
+@pytest.mark.usefixtures("init_integration")
+async def test_setting_offers_the_range_the_unit_accepts(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    entity_id_of: Callable[[str, str], str],
+    key: str,
+    lowest: float,
+    highest: float,
+) -> None:
+    """Each setting takes whole degrees; only the supply air's lowest value depends on the water coil."""
+    entity_id = entity_id_of(NUMBER_DOMAIN, key)
+
+    registry_entry = entity_registry.async_get(entity_id)
+    assert registry_entry is not None
+    assert registry_entry.entity_category is EntityCategory.CONFIG
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert (state.attributes[ATTR_MIN], state.attributes[ATTR_MAX], state.attributes[ATTR_STEP]) == (lowest, highest, 1)
+    assert state.attributes[ATTR_UNIT_OF_MEASUREMENT] == UnitOfTemperature.CELSIUS
 
 
-def _make_data(holding_registers: list[int]) -> AirfiDeviceData:
-    """Build an AirfiDeviceData with the given registers."""
-    return AirfiDeviceData(
-        holding_registers=holding_registers,
-        input_registers=[],
-        firmware_version="3.8.1",
-        modbus_register_version="3.0.0",
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("key", "address", "raw", "shown", "new_value", "written"),
+    [
+        pytest.param(SUPPLY_AIR, 5, 200, 20.0, 12, 120, id="supply air"),
+        pytest.param(SUPPLY_AIR, 5, 185, 18.5, 18, 180, id="supply air, tenths"),
+        pytest.param(AWAY_MODE, 52, 170, 17.0, 12, 120, id="away mode"),
+        pytest.param(SUPPLY_AIR_MINIMUM, 50, 14, 14.0, 16, 16, id="minimum, not scaled"),
+    ],
+)
+@pytest.mark.usefixtures("writes_reach_unit")
+async def test_setting_reads_and_writes_only_its_own_register(
+    hass: HomeAssistant,
+    mock_api: SimpleNamespace,
+    set_up_with_holding_registers: Callable[[dict[int, int]], Coroutine[None, None, None]],
+    entity_id_of: Callable[[str, str], str],
+    key: str,
+    address: int,
+    raw: int,
+    shown: float,
+    new_value: float,
+    written: int,
+) -> None:
+    """A setting shows its register, and a new value is written there alone and read back from the unit."""
+    await set_up_with_holding_registers({address: raw})
+    entity_id = entity_id_of(NUMBER_DOMAIN, key)
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert float(state.state) == shown
+
+    await hass.services.async_call(
+        NUMBER_DOMAIN, SERVICE_SET_VALUE, {ATTR_ENTITY_ID: entity_id, ATTR_VALUE: new_value}, blocking=True
     )
 
-
-def _build_coordinator(
-    holding_registers: list[int],
-    *,
-    model_name: str = "60 L",
-) -> MagicMock:
-    """Build a coordinator mock with holding register data."""
-    config_entry = MagicMock()
-    config_entry.entry_id = "entry-1"
-    config_entry.domain = DOMAIN
-    config_entry.data = {"host": "192.168.1.10", "name": "Airfi Unit", "model_name": model_name}
-
-    coordinator = MagicMock()
-    coordinator.config_entry = config_entry
-    coordinator.async_write = AsyncMock()
-    coordinator.async_request_refresh = AsyncMock()
-    coordinator.data = _make_data(holding_registers)
-    return coordinator
+    mock_api.write_holding_register.assert_awaited_once_with(address, written)
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert float(state.state) == new_value
 
 
-@pytest.mark.unit
-def test_native_unit() -> None:
-    """Number entity exposes the setpoint in Celsius."""
-    coordinator = _build_coordinator([0, 0, 0, 0, 200])
+@pytest.mark.integration
+@pytest.mark.usefixtures("init_integration")
+async def test_setting_is_unknown_when_the_unit_leaves_the_register_out(
+    hass: HomeAssistant,
+    mock_api: SimpleNamespace,
+    poll_unit: Callable[[], Coroutine[None, None, None]],
+    entity_id_of: Callable[[str, str], str],
+) -> None:
+    """A poll that ends before register 5 leaves the supply air temperature setting unknown, not unavailable."""
+    mock_api.get_data.return_value["holding_registers"] = [0] * 4
+    await poll_unit()
 
-    entity = AirfiRegisterNumber(coordinator, ENTITY_DESCRIPTIONS[0])
-
-    assert entity.native_unit_of_measurement == UnitOfTemperature.CELSIUS
-
-
-@pytest.mark.unit
-def test_native_value_reads_register_5() -> None:
-    """Test that native_value reads holding register 5 and divides by 10."""
-    coordinator = _build_coordinator([0, 0, 0, 0, 200])  # HR5 = 200 => 20.0
-    entity = AirfiRegisterNumber(coordinator, ENTITY_DESCRIPTIONS[0])
-
-    assert entity.native_value == 20.0
-
-
-@pytest.mark.unit
-def test_native_value_fractional() -> None:
-    """Test that native_value returns fractional values correctly."""
-    coordinator = _build_coordinator([0, 0, 0, 0, 185])  # HR5 = 185 => 18.5
-    entity = AirfiRegisterNumber(coordinator, ENTITY_DESCRIPTIONS[0])
-
-    assert entity.native_value == 18.5
-
-
-@pytest.mark.unit
-def test_native_value_returns_none_when_register_missing() -> None:
-    """Test that native_value returns None when register 5 is out of range."""
-    coordinator = _build_coordinator([0, 0, 0])  # Only 3 registers
-    entity = AirfiRegisterNumber(coordinator, ENTITY_DESCRIPTIONS[0])
-
-    assert entity.native_value is None
-
-
-@pytest.mark.unit
-async def test_set_value_writes_register_5() -> None:
-    """Test that setting the value writes °C x 10 to register 5."""
-    coordinator = _build_coordinator([0, 0, 0, 0, 200])
-    entity = AirfiRegisterNumber(coordinator, ENTITY_DESCRIPTIONS[0])
-
-    await entity.async_set_native_value(18.0)
-
-    assert (5, 180) in _writes(coordinator)
-
-
-@pytest.mark.unit
-async def test_set_value_leaves_the_minimum_alone() -> None:
-    """The supply air minimum is a setting of its own: changing the supply air temperature setting never writes it."""
-    coordinator = _build_coordinator([0, 0, 0, 0, 200])
-    entity = AirfiRegisterNumber(coordinator, ENTITY_DESCRIPTIONS[0])
-
-    await entity.async_set_native_value(12.0)
-
-    assert _writes(coordinator) == [(5, 120)]
-
-
-@pytest.mark.unit
-async def test_set_value_triggers_refresh() -> None:
-    """Test that async_request_refresh is called after writing."""
-    coordinator = _build_coordinator([0, 0, 0, 0, 200])
-    entity = AirfiRegisterNumber(coordinator, ENTITY_DESCRIPTIONS[0])
-
-    await entity.async_set_native_value(20.0)
-
-    coordinator.async_request_refresh.assert_awaited_once()
-
-
-@pytest.mark.unit
-def test_entity_description_constraints() -> None:
-    """The setting runs across the range the unit accepts, in whole degrees."""
-    desc = ENTITY_DESCRIPTIONS[0]
-    assert desc.key == "supply_air_temperature_setting"
-    assert desc.native_min_value == 5.0
-    assert desc.native_max_value == 26.0
-    assert desc.native_step == 1.0
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize(
-    ("model_name", "expected"),
-    [
-        pytest.param("60 L", 5.0, id="without-water-coil"),
-        pytest.param("250 L Water", 13.0, id="with-water-coil"),
-    ],
-)
-def test_lowest_setting_follows_the_model(model_name: str, expected: float) -> None:
-    """A unit with a water coil accepts no setting below 13 °C."""
-    coordinator = _build_coordinator([0, 0, 0, 0, 200], model_name=model_name)
-    entity = AirfiRegisterNumber(coordinator, ENTITY_DESCRIPTIONS[0])
-
-    assert entity.native_min_value == expected
-    assert entity.native_max_value == 26.0
-
-
-def _setting(key: str) -> AirfiNumberEntityDescription:
-    """Return the description of the temperature setting with this key."""
-    return next(description for description in ENTITY_DESCRIPTIONS if description.key == key)
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize(
-    ("key", "lowest", "highest"),
-    [
-        pytest.param("supply_air_away_temperature_setting", 5.0, 26.0, id="away-temperature"),
-        pytest.param("supply_air_minimum_temperature_setting", 10.0, 25.0, id="minimum-temperature"),
-    ],
-)
-@pytest.mark.parametrize("model_name", ["60 L", "250 L Water"])
-def test_setting_range_is_the_same_on_every_model(key: str, lowest: float, highest: float, model_name: str) -> None:
-    """The away mode temperature and the supply air minimum accept the same range with or without a water coil."""
-    coordinator = _build_coordinator([0] * 52, model_name=model_name)
-    entity = AirfiRegisterNumber(coordinator, _setting(key))
-
-    assert entity.native_min_value == lowest
-    assert entity.native_max_value == highest
-    assert entity.native_step == 1.0
-    assert entity.entity_category is EntityCategory.CONFIG
-    assert entity.native_unit_of_measurement == UnitOfTemperature.CELSIUS
-
-
-@pytest.mark.unit
-async def test_away_mode_temperature_reads_and_writes_register_52() -> None:
-    """The away mode temperature is °C x 10 in register 52, like the supply air temperature setting."""
-    holding_registers = [0] * 52
-    holding_registers[51] = 170
-    coordinator = _build_coordinator(holding_registers)
-    entity = AirfiRegisterNumber(coordinator, _setting("supply_air_away_temperature_setting"))
-
-    assert entity.native_value == 17.0
-
-    await entity.async_set_native_value(12.0)
-
-    assert _writes(coordinator) == [(52, 120)]
-    coordinator.async_request_refresh.assert_awaited_once()
-
-
-@pytest.mark.unit
-async def test_minimum_reads_and_writes_register_50() -> None:
-    """The supply air minimum is whole °C in register 50, not scaled."""
-    holding_registers = [0] * 52
-    holding_registers[49] = 14
-    coordinator = _build_coordinator(holding_registers)
-    entity = AirfiRegisterNumber(coordinator, _setting("supply_air_minimum_temperature_setting"))
-
-    assert entity.native_value == 14
-
-    await entity.async_set_native_value(16.0)
-
-    assert _writes(coordinator) == [(50, 16)]
-    coordinator.async_request_refresh.assert_awaited_once()
+    state = hass.states.get(entity_id_of(NUMBER_DOMAIN, SUPPLY_AIR))
+    assert state is not None
+    assert state.state == STATE_UNKNOWN

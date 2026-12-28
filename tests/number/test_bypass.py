@@ -1,147 +1,118 @@
 """Test the heat recovery bypass settings of an Airfi unit."""
 
-from unittest.mock import AsyncMock, MagicMock
+from collections.abc import Callable, Coroutine
+from types import SimpleNamespace
 
 import pytest
 
-from custom_components.airfi_home.const import DOMAIN
-from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
-from custom_components.airfi_home.number.bypass import ENTITY_DESCRIPTIONS
-from custom_components.airfi_home.number.register import AirfiNumberEntityDescription, AirfiRegisterNumber
-from homeassistant.const import EntityCategory, UnitOfTemperature, UnitOfTime
+from homeassistant.components.number import (
+    ATTR_MAX,
+    ATTR_MIN,
+    ATTR_STEP,
+    ATTR_VALUE,
+    DOMAIN as NUMBER_DOMAIN,
+    SERVICE_SET_VALUE,
+)
+from homeassistant.const import ATTR_ENTITY_ID, ATTR_UNIT_OF_MEASUREMENT, EntityCategory, UnitOfTemperature, UnitOfTime
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+
+EXTRACT_AIR_THRESHOLD = "bypass_extract_air_threshold"
+OUTDOOR_AIR_THRESHOLD = "bypass_outdoor_air_threshold"
+ADJUSTMENT_DELAY = "bypass_adjustment_delay"
+CELSIUS = UnitOfTemperature.CELSIUS
+MINUTES = UnitOfTime.MINUTES
 
 
-def _writes(coordinator: MagicMock) -> list[tuple[int, int]]:
-    """Return each write as the address and the raw value the unit receives."""
-    return [
-        (call.args[0].address, call.args[0].to_raw(call.args[1])) for call in coordinator.async_write.call_args_list
-    ]
-
-
-def _build_coordinator(holding_registers: list[int], *, model_name: str = "60 L") -> MagicMock:
-    """Build a coordinator mock with holding register data."""
-    config_entry = MagicMock()
-    config_entry.entry_id = "entry-1"
-    config_entry.domain = DOMAIN
-    config_entry.data = {"host": "192.168.1.10", "name": "Airfi Unit", "model_name": model_name}
-
-    coordinator = MagicMock()
-    coordinator.config_entry = config_entry
-    coordinator.async_write = AsyncMock()
-    coordinator.async_request_refresh = AsyncMock()
-    coordinator.data = AirfiDeviceData(
-        holding_registers=holding_registers,
-        input_registers=[],
-        firmware_version="4.3.3",
-        modbus_register_version="3.0.0",
-    )
-    return coordinator
-
-
-def _setting(key: str) -> AirfiNumberEntityDescription:
-    """Return the description of the bypass setting with this key."""
-    return next(description for description in ENTITY_DESCRIPTIONS if description.key == key)
-
-
-def _holding_registers(address: int, value: int) -> list[int]:
-    """Return holding registers 1 to 52 with one register set."""
-    holding_registers = [0] * 52
-    holding_registers[address - 1] = value
-    return holding_registers
-
-
-@pytest.mark.unit
+@pytest.mark.integration
 @pytest.mark.parametrize(
-    ("key", "lowest", "highest", "unit"),
+    ("model_name", "key", "lowest", "highest", "unit"),
     [
-        pytest.param("bypass_extract_air_threshold", 15.0, 30.0, UnitOfTemperature.CELSIUS, id="extract-air-threshold"),
-        pytest.param("bypass_adjustment_delay", 5.0, 30.0, UnitOfTime.MINUTES, id="adjustment-delay"),
+        pytest.param("Model 60 L", EXTRACT_AIR_THRESHOLD, 15, 30, CELSIUS, id="extract air"),
+        pytest.param("Model 250 L Water", EXTRACT_AIR_THRESHOLD, 15, 30, CELSIUS, id="extract air, water coil"),
+        pytest.param("Model 60 L", OUTDOOR_AIR_THRESHOLD, 1, 30, CELSIUS, id="outdoor air"),
+        pytest.param("Model 250 L Water", OUTDOOR_AIR_THRESHOLD, 9, 30, CELSIUS, id="outdoor air, water coil"),
+        pytest.param("Model 60 L", ADJUSTMENT_DELAY, 5, 30, MINUTES, id="delay"),
+        pytest.param("Model 250 L Water", ADJUSTMENT_DELAY, 5, 30, MINUTES, id="delay, water coil"),
     ],
 )
-@pytest.mark.parametrize("model_name", ["60 L", "250 L Water"])
-def test_setting_range_is_the_same_on_every_model(
-    key: str, lowest: float, highest: float, unit: str, model_name: str
+@pytest.mark.usefixtures("entity_registry_enabled_by_default", "init_integration")
+async def test_setting_offers_the_range_the_unit_accepts(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    entity_id_of: Callable[[str, str], str],
+    key: str,
+    lowest: float,
+    highest: float,
+    unit: str,
 ) -> None:
-    """The extract air threshold and the adjustment delay accept the same range with or without a water coil."""
-    entity = AirfiRegisterNumber(_build_coordinator([0] * 52, model_name=model_name), _setting(key))
+    """Each setting takes whole degrees or minutes; only the outdoor air's lowest value depends on the water coil."""
+    entity_id = entity_id_of(NUMBER_DOMAIN, key)
 
-    assert entity.native_min_value == lowest
-    assert entity.native_max_value == highest
-    assert entity.native_step == 1.0
-    assert entity.entity_category is EntityCategory.CONFIG
-    assert entity.native_unit_of_measurement == unit
+    registry_entry = entity_registry.async_get(entity_id)
+    assert registry_entry is not None
+    assert registry_entry.entity_category is EntityCategory.CONFIG
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert (state.attributes[ATTR_MIN], state.attributes[ATTR_MAX], state.attributes[ATTR_STEP]) == (lowest, highest, 1)
+    assert state.attributes[ATTR_UNIT_OF_MEASUREMENT] == unit
 
 
-@pytest.mark.unit
+@pytest.mark.integration
 @pytest.mark.parametrize(
-    ("model_name", "lowest"),
+    ("key", "disabled_by"),
     [
-        pytest.param("60 L", 1.0, id="without-water-coil"),
-        pytest.param("250 L Water", 9.0, id="with-water-coil"),
+        pytest.param(EXTRACT_AIR_THRESHOLD, None, id="extract air"),
+        pytest.param(OUTDOOR_AIR_THRESHOLD, None, id="outdoor air"),
+        pytest.param(ADJUSTMENT_DELAY, er.RegistryEntryDisabler.INTEGRATION, id="delay"),
     ],
 )
-def test_outdoor_air_threshold_lowest_value_follows_the_model(model_name: str, lowest: float) -> None:
-    """A unit with a water coil accepts no outdoor air threshold below 9 °C."""
-    entity = AirfiRegisterNumber(
-        _build_coordinator([0] * 52, model_name=model_name), _setting("bypass_outdoor_air_threshold")
+@pytest.mark.usefixtures("init_integration")
+async def test_only_the_adjustment_delay_is_disabled_by_default(
+    entity_registry: er.EntityRegistry,
+    entity_id_of: Callable[[str, str], str],
+    key: str,
+    disabled_by: er.RegistryEntryDisabler | None,
+) -> None:
+    """The adjustment delay is rarely changed, so it starts disabled; the thresholds start enabled."""
+    registry_entry = entity_registry.async_get(entity_id_of(NUMBER_DOMAIN, key))
+
+    assert registry_entry is not None
+    assert registry_entry.disabled_by is disabled_by
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("key", "address", "raw", "new_value"),
+    [
+        pytest.param(EXTRACT_AIR_THRESHOLD, 47, 22, 24, id="extract air"),
+        pytest.param(OUTDOOR_AIR_THRESHOLD, 48, 9, 5, id="outdoor air"),
+        pytest.param(ADJUSTMENT_DELAY, 49, 5, 10, id="delay"),
+    ],
+)
+@pytest.mark.usefixtures("entity_registry_enabled_by_default", "writes_reach_unit")
+async def test_setting_reads_and_writes_its_register_unscaled(
+    hass: HomeAssistant,
+    mock_api: SimpleNamespace,
+    set_up_with_holding_registers: Callable[[dict[int, int]], Coroutine[None, None, None]],
+    entity_id_of: Callable[[str, str], str],
+    key: str,
+    address: int,
+    raw: int,
+    new_value: int,
+) -> None:
+    """A setting shows its register as it is, and a new value is written there and read back from the unit."""
+    await set_up_with_holding_registers({address: raw})
+    entity_id = entity_id_of(NUMBER_DOMAIN, key)
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert float(state.state) == raw
+
+    await hass.services.async_call(
+        NUMBER_DOMAIN, SERVICE_SET_VALUE, {ATTR_ENTITY_ID: entity_id, ATTR_VALUE: new_value}, blocking=True
     )
 
-    assert entity.native_min_value == lowest
-    assert entity.native_max_value == 30.0
-    assert entity.native_step == 1.0
-    assert entity.entity_category is EntityCategory.CONFIG
-    assert entity.native_unit_of_measurement == UnitOfTemperature.CELSIUS
-
-
-@pytest.mark.unit
-def test_only_the_adjustment_delay_is_disabled_by_default() -> None:
-    """The adjustment delay is rarely changed, so it starts disabled; the thresholds start enabled."""
-    enabled = {description.key: description.entity_registry_enabled_default for description in ENTITY_DESCRIPTIONS}
-
-    assert enabled == {
-        "bypass_extract_air_threshold": True,
-        "bypass_adjustment_delay": False,
-        "bypass_outdoor_air_threshold": True,
-    }
-
-
-@pytest.mark.unit
-async def test_extract_air_threshold_reads_and_writes_register_47() -> None:
-    """The extract air threshold is whole °C in register 47, not scaled."""
-    coordinator = _build_coordinator(_holding_registers(47, 22))
-    entity = AirfiRegisterNumber(coordinator, _setting("bypass_extract_air_threshold"))
-
-    assert entity.native_value == 22
-
-    await entity.async_set_native_value(24.0)
-
-    assert _writes(coordinator) == [(47, 24)]
-    coordinator.async_request_refresh.assert_awaited_once()
-
-
-@pytest.mark.unit
-async def test_outdoor_air_threshold_reads_and_writes_register_48() -> None:
-    """The outdoor air threshold is whole °C in register 48, not scaled."""
-    coordinator = _build_coordinator(_holding_registers(48, 9))
-    entity = AirfiRegisterNumber(coordinator, _setting("bypass_outdoor_air_threshold"))
-
-    assert entity.native_value == 9
-
-    await entity.async_set_native_value(5.0)
-
-    assert _writes(coordinator) == [(48, 5)]
-    coordinator.async_request_refresh.assert_awaited_once()
-
-
-@pytest.mark.unit
-async def test_adjustment_delay_reads_and_writes_register_49() -> None:
-    """The adjustment delay is whole minutes in register 49."""
-    coordinator = _build_coordinator(_holding_registers(49, 5))
-    entity = AirfiRegisterNumber(coordinator, _setting("bypass_adjustment_delay"))
-
-    assert entity.native_value == 5
-
-    await entity.async_set_native_value(10.0)
-
-    assert _writes(coordinator) == [(49, 10)]
-    coordinator.async_request_refresh.assert_awaited_once()
+    mock_api.write_holding_register.assert_awaited_once_with(address, new_value)
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert float(state.state) == new_value
