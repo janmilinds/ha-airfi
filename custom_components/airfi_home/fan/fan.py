@@ -40,11 +40,12 @@ class AirfiFan(FanEntity, AirfiEntity):
     previous speed. Speed is independently controlled through FAN_SPEED (device values 1-5 map
     to HA percentages 20-100).
 
-    Speed 0, written by the stop button or another Modbus client, also shows as off; turning on then restarts the fans
-    at DEFAULT_SPEED. Turning off always means away mode and never stops the fans, and writes nothing while a command
-    keeps them stopped: away mode would start them at speed 1.
+    A stop also shows as off: speed 0, written by the stop button or another Modbus client, or the unit's emergency
+    stop. Turning on then restarts the fans at DEFAULT_SPEED, after an emergency stop once the unit releases it. Turning
+    off always means away mode and never stops the fans, and writes nothing while a stop holds: away mode would start
+    fans stopped by speed 0 at speed 1.
 
-    The operating_mode attribute shows whether away mode or a stop holds: speed 0 or the unit's forced emergency stop.
+    The operating_mode attribute shows whether away mode or a stop holds.
 
     A command shows its state at once, rounded to the unit's speed step, and writes only the registers whose value the
     unit does not have yet. PARALLEL_UPDATES = 1 runs the commands one at a time in the order they arrive, so a burst of
@@ -65,29 +66,29 @@ class AirfiFan(FanEntity, AirfiEntity):
 
     @property
     def is_on(self) -> bool | None:
-        """Return true if fan is in at-home mode (on) and not stopped by speed 0.
+        """Return true if fan is in at-home mode (on) and not stopped.
 
         AWAY_MODE off is at home (on), on is away (off).
         """
         if self._requested is not None:
             return not self._requested.away
-        if self.coordinator.data.stopped_by_speed:
+        if self.coordinator.data.stopped:
             return False
         away = self.coordinator.data.value(AWAY_MODE)
         return None if away is None else not away
 
     @property
     def icon(self) -> str | None:
-        """Return the stopped fan icon while speed 0 holds, as off also means away mode; otherwise icons.json's."""
-        if self._requested is None and self.coordinator.data.stopped_by_speed:
+        """Return the stopped fan icon while a stop holds, as off also means away mode; otherwise icons.json's."""
+        if self._requested is None and self.coordinator.data.stopped:
             return "mdi:fan-off"
         return None
 
     @property
     def _stopped(self) -> bool:
-        """Return whether a command keeps the fans stopped: speed 0, or the unit's forced emergency stop."""
+        """Return whether a stop holds, which a command under way ends only when speed 0 made it."""
         data = self.coordinator.data
-        return data.forced_stop or (self.is_on is False and data.stopped_by_speed)
+        return data.emergency_stop or (self.is_on is False and data.stopped_by_speed)
 
     @property
     def extra_state_attributes(self) -> dict[str, str | None]:
@@ -124,11 +125,11 @@ class AirfiFan(FanEntity, AirfiEntity):
         if percentage:
             await self.async_set_percentage(percentage)
             return
-        speed = DEFAULT_SPEED if self.coordinator.data.stopped_by_speed else None
+        speed = DEFAULT_SPEED if self.coordinator.data.stopped else None
         await self._async_request(_Request(away=False, speed=speed))
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        """Turn off (start away mode), unless a command keeps the fans stopped."""
+        """Turn off (start away mode), unless a stop holds."""
         if self._stopped:
             return
         await self._async_request(_Request(away=True, speed=None))

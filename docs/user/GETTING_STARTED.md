@@ -304,11 +304,11 @@ If the unit is unreachable for more than 10 minutes, a **repair issue** is creat
 
 ### Ventilation Stopped Repair
 
-If a command has kept the fans stopped for more than 30 minutes, a **repair issue** is created. Select **Fix**, choose a speed and select **Submit** to start the fans. See [Ventilation stopped](./CONFIGURATION.md#ventilation-stopped).
+If the speed has been set to 0 for more than 30 minutes, a **repair issue** is created. Select **Fix**, choose a speed and select **Submit** to start the fans. See [Ventilation stopped](./CONFIGURATION.md#ventilation-stopped).
 
 ### Ventilation Stopped Unexpectedly
 
-If a fan has stopped or run below its normal speed for more than 10 minutes and no command stopped it, a **repair issue** names the cause: the fire risk alarm, the freeze protection, the unit's emergency stop circuit, a fan fault, or a fan that runs below its normal speed although the unit reports no fault. Home Assistant cannot restart the fans in these cases; the issue tells you what to check, and closes by itself once both fans run again. See [Ventilation stopped unexpectedly](./CONFIGURATION.md#ventilation-stopped-unexpectedly).
+If the fans have stopped although the speed is not set to 0, a **repair issue** names the cause. For the fire risk alarm and the unit's emergency stop it comes within about 20 seconds; for the freeze protection, a fan fault, or a fan that runs below its normal speed although the unit reports no fault, after 10 minutes. The issue tells you what to check, and closes by itself once both fans run again. For the emergency stop, select **Fix** to release it once you know its cause; Home Assistant cannot restart the fans in the other cases. See [Ventilation stopped unexpectedly](./CONFIGURATION.md#ventilation-stopped-unexpectedly).
 
 ### The unit needs a software update
 

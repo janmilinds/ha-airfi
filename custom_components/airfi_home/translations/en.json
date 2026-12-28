@@ -184,6 +184,29 @@
       "title": "{name} needs a software update",
       "description": "This integration does not support the device's software: firmware {firmware_version}, register map {map_version}. It needs firmware 2.3.0 or newer, and firmware 3.2.0 does not work with it.\n\n1. Update the device's software as the support section of the [Airfi website]({airfi_url}) describes (**airfi.fi/en** > **Support** > **Software update**).\n2. Reload the integration: **Settings** > **Devices & services** > **Airfi** > ⋮ > **Reload**."
     },
+    "ventilation_fault_emergency_stop": {
+      "title": "The emergency stop has stopped the ventilation of {name}",
+      "fix_flow": {
+        "error": {
+          "alarm_active": "The stop was not released, because the fire risk alarm or the freeze protection now keeps the fans stopped. Close this window, and check the alarm on the device before you start the ventilation.",
+          "alarm_after_release": "The stop was released, but the fire risk alarm or the freeze protection now keeps the fans stopped. Close this window, and check the alarm on the device. The fans start at the speed you chose once the alarm no longer stops them.",
+          "start_failed": "The ventilation could not be started, because the device did not respond or did not accept the command. Check that it is powered on and connected to your network, then try again.",
+          "stop_held": "The emergency stop came on again, so something still holds it, most likely a device or system wired to the unit's emergency stop circuit. Find out what it is. The fans start at the speed you chose once it no longer holds the stop. If they do not, try again here, or switch the unit off and on again. Contact your installer if needed."
+        },
+        "step": {
+          "init": {
+            "title": "Release the emergency stop?",
+            "description": "The emergency stop of {name} is on, and it keeps the fans stopped. The unit does not show what turned it on. It can be:\n\n- a device or system wired to the unit's emergency stop circuit, such as a fire damper, a condensate pump alarm or building automation\n- a command from another system\n\nFind out the cause first, and start the ventilation only when it is safe. Then choose the speed to start the fans at. This also ends away mode.\n\nIf the ventilation is stopped on purpose, close this window. The issue closes by itself once the stop is released.",
+            "data": {
+              "speed": "Speed"
+            },
+            "data_description": {
+              "speed": "1 is the lowest speed and 5 the highest."
+            }
+          }
+        }
+      }
+    },
     "ventilation_fault_fan_fault": {
       "title": "A fan of {name} has stopped",
       "description": "{name} reports that its supply or extract fan has stopped (error E3 or E4). The fan has been stopped for more than 10 minutes.\n\n1. Check the error code on the unit's control panel: E3 is the supply fan, E4 the extract fan.\n2. Switch the unit off and on again.\n3. If the fan stops again, contact your installer: the fan, its wiring or its control may be faulty.\n\nThis issue closes by itself once both fans run again."
@@ -194,7 +217,7 @@
     },
     "ventilation_fault_fire_risk_alarm": {
       "title": "The fire risk alarm has stopped the ventilation of {name}",
-      "description": "{name} detected too high a temperature in its supply or extract air and stopped the fans because of the fire risk. The fans have been stopped for more than 10 minutes.\n\n1. Make sure there is no fire. If there is, leave the building and call the emergency number.\n2. The fans start again by themselves once the air has cooled. The alarm may still need a separate reset.\n3. If the fans do not start, switch the unit off and on again. Contact your installer if needed.\n\nThis issue closes by itself once both fans run again."
+      "description": "{name} detected too high a temperature in its supply or extract air and stopped the fans because of the fire risk.\n\n1. Make sure there is no fire. If there is, leave the building and call the emergency number.\n2. The fans start again by themselves once the air has cooled. The alarm may still need a separate reset.\n3. If the fans do not start, switch the unit off and on again. Contact your installer if needed.\n\nThis issue closes by itself once both fans run again."
     },
     "ventilation_fault_freezing_risk": {
       "title": "The freeze protection has stopped the ventilation of {name}",
@@ -203,10 +226,6 @@
     "ventilation_fault_freezing_risk_no_water_coil": {
       "title": "The freeze protection has stopped the ventilation of {name}",
       "description": "The freeze protection of {name} has stopped the fans. They have been stopped, or stopped again and again, for more than 10 minutes. On a unit without a water coil, the installer may have set up the protection for a device connected to the unit, such as a cooling coil. A faulty outdoor or supply air temperature sensor can also trigger it.\n\n1. Check the unit's control panel for an error code.\n2. The fans start again by themselves once the cause has cleared, for example once the supply air has warmed up. The alarm may still need a separate reset.\n3. If the fans do not start, or keep stopping, contact your installer.\n\nThis issue closes by itself once the fans have run for 10 minutes without a stop."
-    },
-    "ventilation_fault_stop_circuit": {
-      "title": "The emergency stop circuit has stopped the ventilation of {name}",
-      "description": "The emergency stop circuit of {name} has stopped the fans, and they have been stopped for more than 10 minutes. A fire damper, a condensate pump alarm or building automation, for example, can be wired to the circuit. Home Assistant cannot start the fans in this case.\n\n1. Find out which device or system wired to the circuit stopped the ventilation, and why. The unit's control panel may show an error code.\n2. The fans start again by themselves once the stop has cleared. The stop may still need a separate reset.\n3. If the fans do not start, switch the unit off and on again. Contact your installer if needed.\n\nThis issue closes by itself once both fans run again."
     },
     "ventilation_stopped": {
       "title": "The ventilation of {name} is stopped",

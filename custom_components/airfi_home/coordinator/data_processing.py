@@ -6,7 +6,14 @@ from datetime import datetime
 from typing import Any
 
 from custom_components.airfi_home.api.register_map import MapVersion
-from custom_components.airfi_home.api.registers import FAN_SPEED, FORCED_CONTROL, MAP_VERSION, Register, RegisterTable
+from custom_components.airfi_home.api.registers import (
+    EMERGENCY_STOP,
+    FAN_SPEED,
+    FORCED_CONTROL,
+    MAP_VERSION,
+    Register,
+    RegisterTable,
+)
 from custom_components.airfi_home.api.version import version_tuple
 from custom_components.airfi_home.utils.fan import FORCED_CONTROL_STOP
 from homeassistant.util import dt as dt_util
@@ -26,19 +33,25 @@ class AirfiDeviceData:
     """When the poll read the unit; a value written since then does not change it."""
 
     @property
-    def forced_stop(self) -> bool:
-        """Return whether the unit's forced emergency stop is on, which a speed alone does not release."""
-        return self.value(FORCED_CONTROL) == FORCED_CONTROL_STOP
+    def emergency_stop(self) -> bool:
+        """Return whether the unit's emergency stop is on, which a speed alone does not release.
+
+        No register shows whether a command, the emergency stop circuit or an alarm turned it on.
+        """
+        return self.value(FORCED_CONTROL) == FORCED_CONTROL_STOP or self.is_on(EMERGENCY_STOP)
 
     @property
     def stopped_by_speed(self) -> bool:
-        """Return whether the fans are stopped by speed 0, which any other speed releases."""
-        return self.value(FAN_SPEED) == 0
+        """Return whether the fans are stopped by speed 0, which any other speed releases.
+
+        The speed also reads 0 during an emergency stop, whatever was written to it.
+        """
+        return self.value(FAN_SPEED) == 0 and not self.emergency_stop
 
     @property
-    def stopped_by_command(self) -> bool:
-        """Return whether a Modbus write stopped the fans: speed 0 or the forced emergency stop."""
-        return self.forced_stop or self.stopped_by_speed
+    def stopped(self) -> bool:
+        """Return whether speed 0 or the unit's emergency stop keeps the fans stopped."""
+        return self.emergency_stop or self.stopped_by_speed
 
     @property
     def map_version(self) -> MapVersion:

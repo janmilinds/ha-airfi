@@ -54,8 +54,8 @@ startup, and browsers keep each URL for a month.
   `code`, and no option turns that off; a fault without a code never reaches the status line, and a stop keeps
   "Stopped".
 - While the fans are stopped, the card shows neither away mode nor a speed as active, whatever the fan entity says.
-  It reads a commanded stop from the fan's `operating_mode` attribute, never from its icon or state, and the stops no
-  command made from the emergency stop alarm and the running sensor. The away and boost keys are disabled during any
+  It reads speed 0 and the emergency stop from the fan's `operating_mode` attribute, never from its icon or state, and
+  every other stop from the emergency stop alarm and the running sensor. The away and boost keys are disabled during any
   stop. While the emergency stop alarm is on, the speed keys are disabled too: the unit keeps speed 0 then, whatever speed is written (seen on software 4.3.3).
 - A key that works out its value from the current one, as the speed, away and boost keys do, steps from a `PendingValue`
   (`src/pending.ts`), never straight from the entity's state: that still holds the old value while a write is on its

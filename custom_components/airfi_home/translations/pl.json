@@ -184,6 +184,29 @@
       "title": "{name} wymaga aktualizacji oprogramowania",
       "description": "Ta integracja nie obsługuje oprogramowania urządzenia: firmware {firmware_version}, mapa rejestrów {map_version}. Wymaga firmware w wersji 2.3.0 lub nowszej, a firmware 3.2.0 z nią nie działa.\n\n1. Zaktualizuj oprogramowanie urządzenia zgodnie z sekcją wsparcia na [stronie Airfi]({airfi_url}) (**airfi.fi/pl** > **Wsparcie** > **Aktualizacja oprogramowania**).\n2. Ponownie wczytaj integrację: **Ustawienia** > **Urządzenia oraz usługi** > **Airfi** > ⋮ > **Wczytaj ponownie**."
     },
+    "ventilation_fault_emergency_stop": {
+      "title": "Zatrzymanie awaryjne zatrzymało wentylację urządzenia {name}",
+      "fix_flow": {
+        "error": {
+          "alarm_active": "Zatrzymanie nie zostało zwolnione, ponieważ alarm zagrożenia pożarem lub funkcja przeciwzamrożeniowa nie pozwala teraz wentylatorom pracować. Zamknij to okno i sprawdź alarm na urządzeniu, zanim uruchomisz wentylację.",
+          "alarm_after_release": "Zatrzymanie zostało zwolnione, ale alarm zagrożenia pożarem lub funkcja przeciwzamrożeniowa nie pozwala teraz wentylatorom pracować. Zamknij to okno i sprawdź alarm na urządzeniu. Wentylatory ruszą z wybraną prędkością, gdy alarm nie będzie już ich zatrzymywać.",
+          "start_failed": "Nie udało się uruchomić wentylacji, ponieważ urządzenie nie odpowiedziało lub nie przyjęło polecenia. Sprawdź, czy jest włączone i podłączone do sieci, a następnie spróbuj ponownie.",
+          "stop_held": "Zatrzymanie awaryjne włączyło się ponownie, więc coś nadal je podtrzymuje, najpewniej urządzenie lub system podłączony do obwodu zatrzymania awaryjnego. Ustal, co to jest. Wentylatory ruszą z wybraną prędkością, gdy nic nie będzie już podtrzymywać zatrzymania. Jeśli nie ruszą, spróbuj ponownie tutaj albo wyłącz urządzenie i włącz je ponownie. W razie potrzeby skontaktuj się z instalatorem."
+        },
+        "step": {
+          "init": {
+            "title": "Zwolnić zatrzymanie awaryjne?",
+            "description": "Zatrzymanie awaryjne urządzenia {name} jest włączone i nie pozwala wentylatorom pracować. Urządzenie nie pokazuje, co je włączyło. Może to być:\n\n- urządzenie lub system podłączony do obwodu zatrzymania awaryjnego, na przykład klapa pożarowa, alarm pompy skroplin lub automatyka budynkowa\n- polecenie z innego systemu\n\nNajpierw ustal przyczynę i uruchom wentylację dopiero wtedy, gdy będzie to bezpieczne. Następnie wybierz prędkość, z jaką mają ruszyć wentylatory. Spowoduje to też wyłączenie trybu poza domem.\n\nJeśli wentylację zatrzymano celowo, zamknij to okno. Zgłoszenie zamknie się samo, gdy zatrzymanie awaryjne zostanie zwolnione.",
+            "data": {
+              "speed": "Prędkość"
+            },
+            "data_description": {
+              "speed": "1 to najniższa prędkość, a 5 najwyższa."
+            }
+          }
+        }
+      }
+    },
     "ventilation_fault_fan_fault": {
       "title": "Wentylator urządzenia {name} się zatrzymał",
       "description": "Urządzenie {name} zgłasza, że jego wentylator nawiewny lub wyciągowy się zatrzymał (błąd E3 lub E4). Wentylator stoi od ponad 10 minut.\n\n1. Sprawdź kod błędu na panelu sterowania urządzenia: E3 to wentylator nawiewny, E4 wyciągowy.\n2. Wyłącz urządzenie i włącz je ponownie.\n3. Jeśli wentylator znów się zatrzyma, skontaktuj się z instalatorem: wentylator, jego okablowanie lub sterowanie może być uszkodzone.\n\nTo zgłoszenie zamknie się samo, gdy oba wentylatory znów będą się obracać."
@@ -194,7 +217,7 @@
     },
     "ventilation_fault_fire_risk_alarm": {
       "title": "Alarm zagrożenia pożarem zatrzymał wentylację urządzenia {name}",
-      "description": "Urządzenie {name} wykryło zbyt wysoką temperaturę powietrza nawiewanego lub wywiewanego i zatrzymało wentylatory z powodu zagrożenia pożarem. Wentylatory stoją od ponad 10 minut.\n\n1. Upewnij się, że nie ma pożaru. Jeśli jest, opuść budynek i zadzwoń pod numer alarmowy.\n2. Wentylatory ruszą same, gdy powietrze ostygnie. Alarm może jednak wymagać osobnego zresetowania.\n3. Jeśli wentylatory nie ruszą, wyłącz urządzenie i włącz je ponownie. W razie potrzeby skontaktuj się z instalatorem.\n\nTo zgłoszenie zamknie się samo, gdy oba wentylatory znów będą się obracać."
+      "description": "Urządzenie {name} wykryło zbyt wysoką temperaturę powietrza nawiewanego lub wywiewanego i zatrzymało wentylatory z powodu zagrożenia pożarem.\n\n1. Upewnij się, że nie ma pożaru. Jeśli jest, opuść budynek i zadzwoń pod numer alarmowy.\n2. Wentylatory ruszą same, gdy powietrze ostygnie. Alarm może jednak wymagać osobnego zresetowania.\n3. Jeśli wentylatory nie ruszą, wyłącz urządzenie i włącz je ponownie. W razie potrzeby skontaktuj się z instalatorem.\n\nTo zgłoszenie zamknie się samo, gdy oba wentylatory znów będą się obracać."
     },
     "ventilation_fault_freezing_risk": {
       "title": "Funkcja przeciwzamrożeniowa zatrzymała wentylację urządzenia {name}",
@@ -203,10 +226,6 @@
     "ventilation_fault_freezing_risk_no_water_coil": {
       "title": "Funkcja przeciwzamrożeniowa zatrzymała wentylację urządzenia {name}",
       "description": "Funkcja przeciwzamrożeniowa urządzenia {name} zatrzymała wentylatory. Od ponad 10 minut stoją lub raz po raz się zatrzymują. W urządzeniu bez nagrzewnicy wodnej instalator mógł włączyć tę ochronę dla podłączonego do niego urządzenia, na przykład chłodnicy. Może ją też uruchomić uszkodzony czujnik temperatury powietrza zewnętrznego lub nawiewanego.\n\n1. Sprawdź, czy panel sterowania urządzenia pokazuje kod błędu.\n2. Wentylatory ruszą same, gdy przyczyna ustąpi, na przykład gdy powietrze nawiewane się ogrzeje. Alarm może jednak wymagać osobnego zresetowania.\n3. Jeśli wentylatory nie ruszą lub wciąż się zatrzymują, skontaktuj się z instalatorem.\n\nTo zgłoszenie zamknie się samo, gdy wentylatory przepracują 10 minut bez przerwy."
-    },
-    "ventilation_fault_stop_circuit": {
-      "title": "Obwód zatrzymania awaryjnego zatrzymał wentylację urządzenia {name}",
-      "description": "Obwód zatrzymania awaryjnego urządzenia {name} zatrzymał wentylatory, które stoją od ponad 10 minut. Do obwodu można podłączyć na przykład klapę pożarową, alarm pompy skroplin lub automatykę budynkową. Home Assistant nie może w tej sytuacji uruchomić wentylatorów.\n\n1. Ustal, które urządzenie lub system podłączony do obwodu zatrzymał wentylację, i dlaczego. Panel sterowania urządzenia może pokazywać kod błędu.\n2. Wentylatory ruszą same, gdy zatrzymanie ustąpi. Zatrzymanie może jednak wymagać osobnego zresetowania.\n3. Jeśli wentylatory nie ruszą, wyłącz urządzenie i włącz je ponownie. W razie potrzeby skontaktuj się z instalatorem.\n\nTo zgłoszenie zamknie się samo, gdy oba wentylatory znów będą się obracać."
     },
     "ventilation_stopped": {
       "title": "Wentylacja urządzenia {name} jest zatrzymana",

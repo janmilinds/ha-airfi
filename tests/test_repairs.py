@@ -16,6 +16,7 @@ from custom_components.airfi_home.const import (
     CONF_SPEED,
     DOMAIN,
     ISSUE_DEVICE_UNREACHABLE,
+    ISSUE_VENTILATION_FAULT,
     ISSUE_VENTILATION_STOPPED,
 )
 from custom_components.airfi_home.repairs import DeviceUnreachableRepairFlow, async_create_fix_flow
@@ -56,7 +57,9 @@ async def test_async_create_fix_flow_raises_for_unknown_issue_id(hass) -> None:
         await async_create_fix_flow(hass, "some_completely_unknown_issue", None)
 
 
-async def _raise_issue(hass: HomeAssistant, entry: MockConfigEntry, issue: str) -> str:
+async def _raise_issue(
+    hass: HomeAssistant, entry: MockConfigEntry, issue: str, translation_key: str | None = None
+) -> str:
     """Raise one of the entry's fixable issues and return its ID."""
     assert await async_setup_component(hass, "repairs", {})
     issue_id = f"{issue}_{entry.entry_id}"
@@ -66,7 +69,7 @@ async def _raise_issue(hass: HomeAssistant, entry: MockConfigEntry, issue: str) 
         issue_id,
         is_fixable=True,
         severity=ir.IssueSeverity.WARNING,
-        translation_key=issue,
+        translation_key=translation_key or issue,
         translation_placeholders={"name": entry.data[CONF_NAME]},
     )
     return issue_id
@@ -283,11 +286,10 @@ async def stopped_issue(hass: HomeAssistant, mock_api: SimpleNamespace, init_int
 
 @pytest.mark.integration
 @pytest.mark.parametrize(
-    ("forced_control", "release"),
+    "forced_control",
     [
-        pytest.param(0, [], id="speed 0"),
-        pytest.param(1, [call(2, 0)], id="forced emergency stop"),
-        pytest.param(2, [], id="away mode"),
+        pytest.param(0, id="speed 0"),
+        pytest.param(2, id="away mode"),
     ],
 )
 async def test_stopped_repair_starts_the_fans_at_the_chosen_speed(
@@ -298,9 +300,8 @@ async def test_stopped_repair_starts_the_fans_at_the_chosen_speed(
     init_integration: MockConfigEntry,
     stopped_issue: str,
     forced_control: int,
-    release: list[object],
 ) -> None:
-    """The repair offers speed 3, releases a forced stop only when there is one, and closes the issue."""
+    """The repair offers speed 3, writes no release of an emergency stop, and closes the issue."""
     mock_api.get_data.return_value["holding_registers"][2 - 1] = forced_control
     await init_integration.runtime_data.coordinator.async_refresh()
     polls_before = mock_api.get_data.await_count
@@ -315,7 +316,7 @@ async def test_stopped_repair_starts_the_fans_at_the_chosen_speed(
     await hass.async_block_till_done()
 
     assert result["type"] == FlowResultType.CREATE_ENTRY
-    assert mock_api.write_holding_register.await_args_list == [*release, call(12, 0), call(1, 2)]
+    assert mock_api.write_holding_register.await_args_list == [call(12, 0), call(1, 2)]
     assert mock_api.get_data.await_count > polls_before
     assert issue_registry.async_get_issue(DOMAIN, stopped_issue) is None
 
@@ -357,3 +358,213 @@ async def test_stopped_repair_writes_nothing_while_the_entry_is_not_loaded(
 
     assert result["errors"] == {"base": "start_failed"}
     mock_api.write_holding_register.assert_not_awaited()
+
+
+@pytest.fixture
+async def emergency_stop_issue(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    mock_api: SimpleNamespace,
+    init_integration: MockConfigEntry,
+) -> str:
+    """Raise the emergency stop issue for the loaded entry, whose unit reports the stop, and return its ID."""
+    monkeypatch.setattr("custom_components.airfi_home.repairs.RELEASE_CHECK_DELAY_SECONDS", 0)
+    _report_emergency_stop(mock_api, on=True)
+    await init_integration.runtime_data.coordinator.async_refresh()
+    return await _raise_issue(
+        hass, init_integration, ISSUE_VENTILATION_FAULT, f"{ISSUE_VENTILATION_FAULT}_emergency_stop"
+    )
+
+
+def _report_emergency_stop(mock_api: SimpleNamespace, *, on: bool) -> None:
+    data = mock_api.get_data.return_value
+    data["input_registers"][17 - 1] = data["holding_registers"][2 - 1] = int(on)
+    data["holding_registers"][1 - 1] = 0 if on else 2
+
+
+@pytest.mark.integration
+async def test_emergency_stop_repair_releases_the_stop_and_starts_the_fans(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    issue_registry: ir.IssueRegistry,
+    mock_api: SimpleNamespace,
+    emergency_stop_issue: str,
+) -> None:
+    """The release goes first, then the end of away mode and the speed."""
+
+    async def write(address: int, value: int) -> None:
+        if (address, value) == (2, 0):
+            _report_emergency_stop(mock_api, on=False)
+
+    mock_api.write_holding_register.side_effect = write
+    client = await hass_client()
+    flow = await start_repair_fix_flow(client, DOMAIN, emergency_stop_issue)
+    assert flow["step_id"] == "init"
+    assert flow["errors"] == {}
+
+    result = await process_repair_fix_flow(client, flow["flow_id"], {CONF_SPEED: 2})
+    await hass.async_block_till_done()
+
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert mock_api.write_holding_register.await_args_list == [call(2, 0), call(12, 0), call(1, 2)]
+    assert issue_registry.async_get_issue(DOMAIN, emergency_stop_issue) is None
+
+
+@pytest.mark.integration
+async def test_emergency_stop_repair_shows_that_the_stop_circuit_holds_the_stop(
+    hass_client: ClientSessionGenerator,
+    issue_registry: ir.IssueRegistry,
+    emergency_stop_issue: str,
+) -> None:
+    """The unit accepts the release and turns the stop on again, so an accepted write alone is no success."""
+    client = await hass_client()
+    flow = await start_repair_fix_flow(client, DOMAIN, emergency_stop_issue)
+
+    result = await process_repair_fix_flow(client, flow["flow_id"], {CONF_SPEED: 4})
+
+    assert result["type"] == FlowResultType.FORM
+    assert result["errors"] == {"base": "stop_held"}
+    assert result["data_schema"][0]["default"] == 4
+    assert issue_registry.async_get_issue(DOMAIN, emergency_stop_issue) is not None
+
+
+@pytest.mark.integration
+async def test_emergency_stop_repair_stays_open_when_the_unit_does_not_take_the_release(
+    hass_client: ClientSessionGenerator,
+    mock_api: SimpleNamespace,
+    emergency_stop_issue: str,
+) -> None:
+    """A release the unit did not receive is a failed start, and no speed is written after it."""
+    client = await hass_client()
+    flow = await start_repair_fix_flow(client, DOMAIN, emergency_stop_issue)
+    mock_api.write_holding_register.side_effect = AirfiApiClientConnectionError("timeout")
+
+    result = await process_repair_fix_flow(client, flow["flow_id"], {CONF_SPEED: 3})
+
+    assert result["errors"] == {"base": "start_failed"}
+    assert mock_api.write_holding_register.await_args_list == [call(2, 0)]
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("alarm", [pytest.param(39, id="fire risk alarm"), pytest.param(18, id="freeze protection")])
+async def test_emergency_stop_repair_does_not_release_a_stop_an_alarm_has_taken_over(
+    hass_client: ClientSessionGenerator,
+    mock_api: SimpleNamespace,
+    init_integration: MockConfigEntry,
+    emergency_stop_issue: str,
+    alarm: int,
+) -> None:
+    """An alarm that comes on while the form is open keeps its stop, also once only the unit's stop flag is left."""
+    client = await hass_client()
+    flow = await start_repair_fix_flow(client, DOMAIN, emergency_stop_issue)
+    mock_api.get_data.return_value["holding_registers"][27 - 1] = 1
+    inputs = mock_api.get_data.return_value["input_registers"]
+    for on in (1, 0):
+        inputs[alarm - 1] = on
+        await init_integration.runtime_data.coordinator.async_refresh()
+
+    result = await process_repair_fix_flow(client, flow["flow_id"], {CONF_SPEED: 3})
+
+    assert result["type"] == FlowResultType.FORM
+    assert result["errors"] == {"base": "alarm_active"}
+    mock_api.write_holding_register.assert_not_awaited()
+
+
+@pytest.mark.integration
+async def test_emergency_stop_repair_looks_for_an_alarm_before_the_release(
+    hass_client: ClientSessionGenerator,
+    mock_api: SimpleNamespace,
+    emergency_stop_issue: str,
+) -> None:
+    """An alarm that came on after the last poll is found before anything is written."""
+    client = await hass_client()
+    flow = await start_repair_fix_flow(client, DOMAIN, emergency_stop_issue)
+    mock_api.get_data.return_value["input_registers"][39 - 1] = 1
+
+    result = await process_repair_fix_flow(client, flow["flow_id"], {CONF_SPEED: 3})
+
+    assert result["errors"] == {"base": "alarm_active"}
+    mock_api.write_holding_register.assert_not_awaited()
+
+
+@pytest.mark.integration
+async def test_emergency_stop_repair_names_an_alarm_that_comes_on_during_the_release(
+    hass_client: ClientSessionGenerator,
+    mock_api: SimpleNamespace,
+    emergency_stop_issue: str,
+) -> None:
+    """The freeze protection can stop the fans without the emergency stop, which is no successful start either."""
+
+    async def write(address: int, value: int) -> None:
+        if (address, value) == (2, 0):
+            _report_emergency_stop(mock_api, on=False)
+            mock_api.get_data.return_value["input_registers"][18 - 1] = 1
+
+    mock_api.write_holding_register.side_effect = write
+    client = await hass_client()
+    flow = await start_repair_fix_flow(client, DOMAIN, emergency_stop_issue)
+
+    result = await process_repair_fix_flow(client, flow["flow_id"], {CONF_SPEED: 3})
+
+    assert result["type"] == FlowResultType.FORM
+    assert result["errors"] == {"base": "alarm_after_release"}
+
+
+@pytest.mark.integration
+async def test_emergency_stop_repair_writes_nothing_without_a_poll_that_rules_an_alarm_out(
+    hass_client: ClientSessionGenerator,
+    mock_api: SimpleNamespace,
+    emergency_stop_issue: str,
+) -> None:
+    """A unit that does not respond to the poll before the release gets no command."""
+    client = await hass_client()
+    flow = await start_repair_fix_flow(client, DOMAIN, emergency_stop_issue)
+    mock_api.get_data.side_effect = AirfiApiClientConnectionError("lost")
+
+    result = await process_repair_fix_flow(client, flow["flow_id"], {CONF_SPEED: 3})
+
+    assert result["errors"] == {"base": "start_failed"}
+    mock_api.write_holding_register.assert_not_awaited()
+
+
+@pytest.mark.integration
+async def test_emergency_stop_repair_writes_nothing_while_the_entry_is_not_loaded(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    mock_api: SimpleNamespace,
+    init_integration: MockConfigEntry,
+    emergency_stop_issue: str,
+) -> None:
+    """An entry that waits for the unit to respond has nothing to release the stop through."""
+    client = await hass_client()
+    flow = await start_repair_fix_flow(client, DOMAIN, emergency_stop_issue)
+    await hass.config_entries.async_unload(init_integration.entry_id)
+
+    result = await process_repair_fix_flow(client, flow["flow_id"], {CONF_SPEED: 3})
+
+    assert result["errors"] == {"base": "start_failed"}
+    mock_api.write_holding_register.assert_not_awaited()
+
+
+@pytest.mark.integration
+async def test_emergency_stop_repair_does_not_succeed_without_a_poll_that_shows_the_release(
+    hass_client: ClientSessionGenerator,
+    issue_registry: ir.IssueRegistry,
+    mock_api: SimpleNamespace,
+    emergency_stop_issue: str,
+) -> None:
+    """The unit takes every write, but the poll that would show whether the stop came back fails."""
+
+    async def write(address: int, _value: int) -> None:
+        if address == 1:
+            mock_api.get_data.side_effect = AirfiApiClientConnectionError("lost")
+
+    mock_api.write_holding_register.side_effect = write
+    client = await hass_client()
+    flow = await start_repair_fix_flow(client, DOMAIN, emergency_stop_issue)
+
+    result = await process_repair_fix_flow(client, flow["flow_id"], {CONF_SPEED: 3})
+
+    assert result["type"] == FlowResultType.FORM
+    assert result["errors"] == {"base": "start_failed"}
+    assert issue_registry.async_get_issue(DOMAIN, emergency_stop_issue) is not None

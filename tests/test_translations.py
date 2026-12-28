@@ -230,6 +230,11 @@ FORMS: dict[tuple[str, str], tuple[str, Callable[..., probatio.Schema], tuple[An
     ),
 }
 
+# A flow that shows the form of its base class under its own issue, by the class it inherits the form from.
+INHERITED_FORMS = {
+    "issues.ventilation_fault_emergency_stop.fix_flow.step.init": ("VentilationStoppedRepairFlow", "init"),
+}
+
 # The keys of a step that name or explain a field or a section; a section's description is optional.
 FIELD_KEY = re.compile(r"(sections\.\w+\.)?(data|data_description)\.\w+|sections\.\w+\.name")
 
@@ -278,7 +283,13 @@ def test_every_shown_form_is_checked() -> None:
 
 @pytest.mark.parametrize(
     ("path", "schema"),
-    [pytest.param(path, factory(*args), id=path) for path, factory, args in FORMS.values()],
+    [
+        pytest.param(path, factory(*args), id=path)
+        for path, factory, args in [
+            *FORMS.values(),
+            *((path, *FORMS[form][1:]) for path, form in INHERITED_FORMS.items()),
+        ]
+    ],
 )
 def test_every_form_field_has_a_label_and_a_description(path: str, schema: probatio.Schema) -> None:
     """Every field of a setup, reconfigure or repair form has a label and a help line, and en.json names no other."""

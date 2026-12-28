@@ -31,5 +31,9 @@ paths:
   it, and create or limit the entity to match: the unit refuses speed 0 on most models up to software 3.4.0, and low
   temperatures on models with a water coil. Exception: an entity the user already enabled stays and fails with an
   error, because an automation that uses a deleted one fails silently.
+- ❌ 4x02 = 1 or 4x01 = 0 alone never means that a command stopped the fans: during every emergency stop, also one by the
+  fire risk alarm or the stop circuit, the unit reads 4x02 = 1, 4x01 = 0, 3x17 = 1 and 3x25 = 1. Use `emergency_stop` and
+  `stopped_by_speed` of `AirfiDeviceData`.
+- ✅ A test that simulates a state of the unit sets every register the state shows in, as the simulator does.
 - ✅ A register the unit answers on older maps but fills only from a later one gets `filled_from` on its definition:
   no entity shows a value the unit does not mean, and code that decides on it gets `None` instead of a misleading 0.

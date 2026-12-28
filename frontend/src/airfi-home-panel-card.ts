@@ -283,8 +283,8 @@ class AirfiPanelCard extends LitElement {
   /**
    * Whether the fans stand, which the fan entity's state does not show.
    *
-   * The fan's operating mode shows a stop by speed 0 or by the unit's forced stop. The emergency stop alarm and the
-   * running sensor show the stops no command made; the running sensor is also off while the unit reports a fault in
+   * The fan's operating mode shows speed 0 and the unit's emergency stop. The emergency stop alarm and the running
+   * sensor show the other stops, also when the fan entity is disabled; the running sensor is also off while the unit reports a fault in
    * one fan and runs the other at the set speed.
    */
   private get _stopped(): boolean {
