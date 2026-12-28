@@ -52,7 +52,8 @@ Behaviour
   open: while the newer client is connected, the unit carries out the older one's requests but sends the responses to
   the newer, and closes the newer connection when the older one ends. After the newer client has left, it ignores the
   older one's requests.
-- A read of more than 30 registers returns the first 30, and is refused from firmware 4.3.3.
+- A read of more than 30 registers returns the first 30, all of them on firmware 2.6.2, and is refused from firmware
+  4.3.3.
 - Requests for a Modbus ID other than the unit's own (--unit-id) or 0 get no answer, and every
   other such request also closes the connection 3 s later, as on the unit.
 - Firmware 3.2.0 hides input register 10: any read covering it fails.
@@ -284,8 +285,13 @@ class FirmwareProfile:
 
     @property
     def refuses_long_reads(self) -> bool:
-        """Return whether a read of no or over 30 registers gets exception 3; older firmware cuts it to 30."""
+        """Return whether a read of no or over 30 registers gets exception 3."""
         return self.firmware >= (4, 3, 3)
+
+    @property
+    def cuts_long_reads(self) -> bool:
+        """Return whether a read of over 30 registers returns the first 30; firmware 2.6.2 returns them all."""
+        return (2, 7, 0) <= self.firmware < (4, 3, 3)
 
     @property
     def closes_replaced_client(self) -> bool:
@@ -349,9 +355,11 @@ FIRMWARE_PROFILES = (
     FirmwareProfile((2, 9, 2), (2, 2, 0), 40, 55),
     FirmwareProfile((2, 9, 1), (2, 1, 0), 40, 55),
     FirmwareProfile((2, 8, 0), (2, 1, 0), 40, 52),
+    FirmwareProfile((2, 7, 1), (2, 1, 0), 40, 52),
+    FirmwareProfile((2, 7, 0), (2, 1, 0), 40, 52),
     FirmwareProfile((2, 6, 2), (2, 1, 0), 40, 51),
 )
-"""Newest first. The holding counts of 2.6.2 and 3.0.0 are not known; theirs are the nearest lower known ones."""
+"""Newest first. The holding count of 3.0.0 is not known; it is the nearest lower one's."""
 
 ACCEPTED_VALUES: dict[int, Container[int]] = {
     HOLDING_REGISTER_FAN_SPEED: range(6),
@@ -394,7 +402,7 @@ ACCEPTED_VALUES: dict[int, Container[int]] = {
     66: range(101),
     67: range(10001),
 }
-"""What the unit's own firmware accepts, from 2.8.0 to 4.3.3; a register not listed takes any value.
+"""What the unit's own firmware accepts, from 2.6.2 to 4.3.3; a register not listed takes any value.
 
 Stated apart from the ranges in api/registers.py on purpose, so that a wrong range in the integration shows here.
 """
@@ -604,7 +612,8 @@ class AirfiSimulator:
             address, count = struct.unpack_from(">HH", data)
             if self.profile.refuses_long_reads and not 1 <= count <= READ_LIMIT:
                 return _exception(transaction, unit_id, function, ILLEGAL_DATA_VALUE)
-            count = min(count, READ_LIMIT)
+            if self.profile.cuts_long_reads:
+                count = min(count, READ_LIMIT)
             values = self._read(function, address, count)
             if values is None:
                 return _exception(transaction, unit_id, function, ILLEGAL_DATA_ADDRESS)

@@ -63,7 +63,9 @@ What has not been seen on a unit comes from the software itself.
 
 | Software | Reports map | Input | Holding | Seen on a unit      |
 | -------- | ----------- | ----- | ------- | ------------------- |
-| 2.6.2    | 2.1         | 1–40  |         | map, input          |
+| 2.6.2    | 2.1         | 1–40  | 1–51    | map, input          |
+| 2.7.0    | 2.1         | 1–40  | 1–52    |                     |
+| 2.7.1    | 2.1         | 1–40  | 1–52    |                     |
 | 2.8.0    | 2.1         | 1–40  | 1–52    |                     |
 | 2.9.1    | 2.1         | 1–40  | 1–55    |                     |
 | 2.9.2    | 2.2         | 1–40  | 1–55    |                     |
@@ -142,7 +144,7 @@ fails when that one is among them.
 ## Holding registers (`4x`, read and write)
 
 The unit refuses a value outside the range with Modbus exception 3 and changes nothing. The software differs from the
-published ranges below; where no version is named, in every version from 2.8.0 to 4.3.3:
+published ranges below; where no version is named, in every version from 2.6.2 to 4.3.3:
 
 | Registers                                  | What the software does                                                                         |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------- |
@@ -285,7 +287,7 @@ version 160.
 
 [^no-sensor]: About −60 to −63 °C (64906–64936) when no sensor is fitted; `3x00009` and other temperatures can read 0 just after the unit has started. Seen on a unit, software 2.6.2–4.3.3. Below −55 °C the unit treats a temperature input as missing or broken (E6), and the integration shows that temperature as unknown. Software 4.3.3.
 
-[^fan-percent]: The control percentage the unit commands, equal to the fan's speed setting (`4x00035`–`44`), raised by a running boost; 0 at speed 0. Reads 0 on software 2.6.2. Seen on a unit, software 2.6.2–4.3.3. Filled from software 2.8.0 on, although 2.8.0–2.9.2 report maps 2.1 and 2.2; the integration goes by the reported map and uses it from map 2.4. Software 2.8.0–2.9.2.
+[^fan-percent]: The control percentage the unit commands, equal to the fan's speed setting (`4x00035`–`44`), raised by a running boost; 0 at speed 0. Reads 0 on software 2.6.2. Seen on a unit, software 2.6.2–4.3.3. Reads 0 up to software 2.7.1 and is filled from 2.8.0 on, although 2.8.0–2.9.2 report maps 2.1 and 2.2; the integration goes by the reported map and uses it from map 2.4. Software 2.7.0–2.9.2.
 
 [^fan-speed]: The speed step the unit runs at: 1 in away mode, when `4x00001` also reads 1 and `4x00002` and `3x00025` read 2; a running boost leaves it at the selected step. Away mode started during a stop by speed 0 starts the fans at 1. Seen on a unit, software 4.3.3.
 
@@ -293,7 +295,7 @@ version 160.
 
 [^emergency-stop]: On after `4x00002` = 1, and while the fire risk alarm or the hardwired stop input is; shown as E1. Speed 0 in `4x00001` does not set it. While it is on, `4x00001` and `3x00024` read 0, and a speed written meanwhile is kept and used once it ends. `4x00002` = 0 ends a stop started with `4x00002` = 1. `4x00002` = 2 ends it too and starts away mode, unless `4x00027` is 1; `4x00012` = 1 does not end it. While `4x00027` is 1, the stop also stays on after its cause has gone, until `4x00002` = 0 or `4x00027` = 0. Software 4.3.3. A power cut ended it on a unit wired to start at a fixed speed, which then ran at that speed. Seen on a unit, software 4.3.3.
 
-[^unit-fault]: On while error E3 or E4 is, that is while a fan does not turn; the unit derives it on every read. Software 2.8.0–4.3.3.
+[^unit-fault]: On while error E3 or E4 is, that is while a fan does not turn; the unit derives it on every read. Software 2.6.2–4.3.3.
 
 [^defrost]: The defrost that starts when the frost protection pressure transmitter (E7) reads a pressure above the unit's defrost limit. Software 4.3.3. Also a forced defrost started from the Airfi app, after which `3x00049` can stay 1 for about a minute. Seen on a unit, software 4.3.3. In another defrost phase, with the bypass set to summer and the post-heater at full power, `3x00044` reads 0; it ends once the outdoor air is above −4 °C, or after 30 minutes. When the pressure-triggered defrost starts, the unit raises a fan running below a stored minimum to that minimum, which no register shows. Software 4.3.3.
 
@@ -311,19 +313,19 @@ version 160.
 
 [^filter-count]: The unit counts the time it has been powered on since the last reset and sets `4x00034` once that passes one year divided by `4x00008`; it checks every 8 hours. A written 0 restarts the count also while the filters are not due. Changing the interval does not restart the count. The filter guard (`4x00024`–`26`, `3x00037`) neither uses nor changes these registers. Software 4.3.3.
 
-[^read-limit]: Seen on a unit, software 2.6.2–4.3.3. Software 4.3.3 refuses a longer read with exception 3; software 2.8.0–4.1.0 returns only the first 30 registers.
+[^read-limit]: Reads of 30 registers work. Seen on a unit, software 2.6.2–4.3.3. Software 4.3.3 refuses a longer read with exception 3; software 2.7.0–4.1.0 returns only the first 30 registers, and software 2.6.2 returns them all.
 
-[^one-client]: Software 4.3.3 closes the older connection when a new client connects. Seen on a unit, software 4.3.3. Software 2.8.0–4.1.0 leaves the older connection open. While the newer client is connected, the unit carries out the older client's requests but sends the responses to the newer one, and closes the newer connection when the older one closes. After the newer client has left, the unit ignores the older client's requests until that client reconnects.
+[^one-client]: Software 4.3.3 closes the older connection when a new client connects. Seen on a unit, software 4.3.3. Software 2.6.2–4.1.0 leaves the older connection open. While the newer client is connected, the unit carries out the older client's requests but sends the responses to the newer one, and closes the newer connection when the older one closes. After the newer client has left, the unit ignores the older client's requests until that client reconnects.
 
 [^announcement]: Address, port, serial number and model code: seen on a unit, software 4.3.3. Byte 10 and the numbering of the other models: software 4.3.3.
 
 [^unpublished]: Airfi has not published map 2.2. Its map 2.3 names software 2.9.1, which reports map 2.1. Software 2.9.1 and 2.9.2.
 
-[^aux-setpoint]: A write to `4x00006` accepts 0–2 and changes `4x00009`. A write to `4x00007` accepts 0–100 and does not change what `4x00007` reads. Software 2.8.0–3.8.1.
+[^aux-setpoint]: A write to `4x00006` accepts 0–2 and changes `4x00009`. A write to `4x00007` accepts 0–100 and does not change what `4x00007` reads. Software 2.6.2–3.8.1.
 
-[^start-speed]: The start at the set speed: Airfi's instructions, from software 3.4.0. A speed set in the app is used even when the SPEED inputs are wired to another one: seen on a unit, software 4.3.3. `4x00001` itself is not kept, and writing a new speed to it also clears the stored start speed: software 3.4.0–4.3.3. Older software stores no speed at all: software 2.8.0–3.2.0. A unit stopped by `4x00001` = 0 started at its wired speed: seen on a unit, software 4.3.3.
+[^start-speed]: The start at the set speed: Airfi's instructions, from software 3.4.0. A speed set in the app is used even when the SPEED inputs are wired to another one: seen on a unit, software 4.3.3. `4x00001` itself is not kept, and writing a new speed to it also clears the stored start speed: software 3.4.0–4.3.3. Older software stores no speed at all: software 2.6.2–3.2.0. A unit stopped by `4x00001` = 0 started at its wired speed: seen on a unit, software 4.3.3.
 
-[^speed-zero]: Seen on a unit, software 4.3.3. Software 2.8.0–3.4.0 refuses 0 with exception 3 on every model but 250 and 350; it refuses it on their ENT models too. Software 3.8.1–4.3.3 accepts it on every model. The refusal: seen on a unit, software 3.4.0. Not known for 3.7.0 and 3.8.0; the changelog lists only bug fixes for 3.8.1, so the integration offers the stop on every model from 3.8.0.
+[^speed-zero]: Seen on a unit, software 4.3.3. Software 2.6.2–3.4.0 refuses 0 with exception 3 on every model but 250 and 350; it refuses it on their ENT models too. Software 3.8.1–4.3.3 accepts it on every model. The refusal: seen on a unit, software 3.4.0. Not known for 3.7.0 and 3.8.0; the changelog lists only bug fixes for 3.8.1, so the integration offers the stop on every model from 3.8.0.
 
 [^whole-degrees]: Decimals are dropped. Software 4.3.3.
 
@@ -335,7 +337,7 @@ version 160.
 
 [^boosted-cooling]: Runs only while the supply air is warmer than `4x00050`, the extract air is warmer than the outdoor air and `4x00047`, the outdoor air is at least `4x00048`, the bypass is fully open, and neither the humidity boost nor sauna mode is on. Software 4.3.3.
 
-[^preheating]: Software 2.9.3 returns the value with its sign: 65532 for −4 °C. Later software returns 4. Seen on a unit, software 2.9.3–4.3.3.
+[^preheating]: Software 2.9.3 returns the value with its sign: 65532 for −4 °C. Later software returns 4. Seen on a unit, software 2.9.3–4.3.3. Software 2.9.1 and 2.9.2 return the sign too.
 
 [^sauna]: Ends when the unit's own sauna time has passed, 30 minutes by default, or in away mode. Writing 1 again starts the time over. It blocks the humidity boost and boosted cooling, but not the CO2 boost. Software 4.3.3. Away mode ends it: seen on a unit, software 4.3.3.
 
@@ -345,7 +347,7 @@ version 160.
 
 [^modbus-sensors]: A written value stays until the next write or power cut; it does not expire. 65535 is refused in `4x00066` and `4x00067`. No function of the unit uses `4x00068`. Software 4.0.0–4.3.3.
 
-[^e10]: Software 4.3.3. Software 2.8.0–4.1.0 never sets it.
+[^e10]: Software 4.3.3. Software 2.6.2–4.1.0 never sets it.
 
 [^aux-mode]: Also reads 4: a second humidity transmitter for the humidity boost. Software 4.3.3.
 
@@ -353,7 +355,7 @@ version 160.
 
 [^humidity]: Reads 25 for anything lower and 90 for anything higher. Software 4.3.3.
 
-[^forced-control]: The range is the published one; software 2.8.0–4.3.3 never returns 3. 2 in away mode: seen on a unit, software 4.3.3.
+[^forced-control]: The range is the published one; software 2.6.2–4.3.3 never returns 3. 2 in away mode: seen on a unit, software 4.3.3.
 
 [^wired-control]: Also shows a control voltage wired to the unit, which then sets both fans: `3x00026` and `4x00003` read 1, and `3x00027` and `4x00004` the percentage. Software 4.3.3.
 

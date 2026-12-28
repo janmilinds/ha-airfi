@@ -193,6 +193,8 @@ def test_register_counts_follow_the_highest_known_map(
         pytest.param((2, 9, 2), 220, (40, 55), id="2.9.2"),
         pytest.param((2, 9, 1), 210, (40, 55), id="2.9.1"),
         pytest.param((2, 8, 0), 210, (40, 52), id="2.8.0"),
+        pytest.param((2, 7, 1), 210, (40, 52), id="2.7.1"),
+        pytest.param((2, 7, 0), 210, (40, 52), id="2.7.0"),
         pytest.param((2, 6, 2), 210, (40, 51), id="2.6.2"),
     ],
 )
@@ -242,10 +244,12 @@ def test_modbus_option_reports_another_map() -> None:
         pytest.param((4, 3, 3), 0, None, id="4.3.3 nothing"),
         pytest.param((4, 1, 0), 31, 30, id="4.1.0 over the limit"),
         pytest.param((4, 1, 0), 0, 0, id="4.1.0 nothing"),
+        pytest.param((2, 7, 0), 40, 30, id="2.7.0 over the limit"),
+        pytest.param((2, 6, 2), 40, 40, id="2.6.2 no limit"),
     ],
 )
 def test_long_reads(firmware: Version, count: int, expected: int | None) -> None:
-    """Firmware 4.3.3 refuses a read of no or over 30 registers with exception 3; older firmware cuts it to 30."""
+    """Firmware 4.3.3 refuses a read of no or over 30 registers with exception 3; older firmware cuts it to 30, but 2.6.2."""
     response = _unit(firmware=firmware).handle(_request(3, 1, count))
 
     if expected is None:
@@ -767,7 +771,7 @@ def test_fan_control_follows_the_unit_settings() -> None:
 @pytest.mark.parametrize(
     ("firmware", "has_control", "has_rpm"),
     [
-        pytest.param((2, 6, 2), False, False, id="2.6.2"),
+        pytest.param((2, 7, 1), False, False, id="2.7.1"),
         pytest.param((2, 8, 0), True, False, id="2.8.0"),
         pytest.param((3, 4, 0), True, False, id="3.4.0"),
         pytest.param((3, 8, 1), True, True, id="3.8.1"),
