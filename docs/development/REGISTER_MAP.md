@@ -313,7 +313,7 @@ version 160.
 
 [^read-limit]: Seen on a unit, software 2.6.2–4.3.3. Software 4.3.3 refuses a longer read with exception 3; software 2.8.0–4.1.0 returns only the first 30 registers.
 
-[^one-client]: Software 4.3.3 closes the older connection when a new client connects. Seen on a unit, software 4.3.3. Software 2.8.0–4.1.0 leaves the older connection open: the unit still carries out its requests but sends the responses to the newer client, and when the older client closes its connection, the unit closes the newer one.
+[^one-client]: Software 4.3.3 closes the older connection when a new client connects. Seen on a unit, software 4.3.3. Software 2.8.0–4.1.0 leaves the older connection open. While the newer client is connected, the unit carries out the older client's requests but sends the responses to the newer one, and closes the newer connection when the older one closes. After the newer client has left, the unit ignores the older client's requests until that client reconnects.
 
 [^announcement]: Address, port, serial number and model code: seen on a unit, software 4.3.3. Byte 10 and the numbering of the other models: software 4.3.3.
 

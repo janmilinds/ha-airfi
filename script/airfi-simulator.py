@@ -46,10 +46,12 @@ Behaviour
 - --firmware decides the reported register map, the register counts, which writes the unit refuses, which fan
   readings it fills, and how it treats long reads and a second client. A version without known facts behaves as the
   nearest lower one, with a warning. What each version does: docs/development/REGISTER_MAP.md.
-- --modbus reports another register map, with that map's register counts, also one the firmware never had.
+- --modbus reports another register map, also one the firmware never had, with the registers that map lists. A firmware
+  can have a few more than its own map does, so naming that map can leave some out.
 - The unit serves the client that connected last. Firmware 4.3.3 closes the older connection. Older firmware leaves it
-  open, carries out its requests but sends the responses to the newer client, and closes the newer client's
-  connection when the older one ends.
+  open: while the newer client is connected, the unit carries out the older one's requests but sends the responses to
+  the newer, and closes the newer connection when the older one ends. After the newer client has left, it ignores the
+  older one's requests.
 - A read of more than 30 registers returns the first 30, and is refused from firmware 4.3.3.
 - Requests for a Modbus ID other than the unit's own (--unit-id) or 0 get no answer, and every
   other such request also closes the connection 3 s later, as on the unit.
@@ -72,6 +74,8 @@ Behaviour
 - --input-register fixes any other input register at a value; fixed bits of 3x32 add to the derived ones.
 - The filter reminder (4x34) accepts only 0, which resets it, and a filter change interval (4x08) over 6 is stored as 6.
   The unit's count to the next reminder is not simulated.
+- The filter guard (4x24) reads 1 whatever is written, as on a unit without the guard. 4x55 reads 2 while neither 4x53 nor
+  4x54 is 99.
 - The CO2 reading (3x50) exists from firmware 4.0.0 and reads 0, as on a unit without the sensor; give it a reading
   with --input-register=50=650. The CO2 boost, sauna and fireplace functions only store their settings.
 - Announcements keep retrying after a send error (no route, VPN).
@@ -100,7 +104,7 @@ sys.path.insert(0, str(Path(__file__).parent / ".."))
 
 from custom_components.airfi_home.api import registers
 from custom_components.airfi_home.api.client import DEFAULT_MODBUS_ID
-from custom_components.airfi_home.api.register_map import REGISTER_LENGTHS_BY_MAP_VERSION, MapVersion
+from custom_components.airfi_home.api.register_map import MapVersion
 from custom_components.airfi_home.const import (
     AIRFI_MODELS,
     DEFAULT_MODBUS_PORT,
@@ -158,11 +162,23 @@ HOLDING_REGISTER_BOOST_SPEED = registers.BOOST_SPEED.address
 HOLDING_REGISTER_AUX3_SETPOINT = 6
 HOLDING_REGISTER_AUX4_SETPOINT = 7
 HOLDING_REGISTER_CONSTANT_PRESSURE_MODE = 9
+HOLDING_REGISTER_FILTER_GUARD = 24
+HOLDING_REGISTER_COOLING_LIMIT = 53
+HOLDING_REGISTER_PREHEATING_LIMIT = 54
+HOLDING_REGISTER_AUX2_CONTROL = 55
+AUX2_LIMIT_OFF = 99
+AUX2_NOT_CONTROLLED = 2
 HOLDING_REGISTERS_SUPPLY_FAN_SPEEDS = range(35, 40)
 HOLDING_REGISTERS_EXTRACT_FAN_SPEEDS = range(40, 45)
 HOLDING_REGISTERS_DIRECT_CONTROL = frozenset({4, 10, 11})
 LOW_BYTE_REGISTERS = frozenset(
-    {HOLDING_REGISTER_FORCED_CONTROL, HOLDING_REGISTER_FILTER_INTERVAL, HOLDING_REGISTER_FAN_ACTIVE, 24, 27}
+    {
+        HOLDING_REGISTER_FORCED_CONTROL,
+        HOLDING_REGISTER_FILTER_INTERVAL,
+        HOLDING_REGISTER_FAN_ACTIVE,
+        HOLDING_REGISTER_FILTER_GUARD,
+        27,
+    }
 )
 WHOLE_DEGREE_REGISTERS = frozenset({HOLDING_REGISTER_TARGET_TEMPERATURE, HOLDING_REGISTER_AWAY_TEMPERATURE})
 FILTER_INTERVAL_MAX = 6
@@ -291,6 +307,11 @@ class FirmwareProfile:
             return self.firmware >= (3, 4, 0) and model in MODELS_WITH_WATER_COIL & (MODELS_250 | MODELS_350)
         return model in MODELS_WITH_WATER_COIL
 
+    @property
+    def shows_preheating_limit_signed(self) -> bool:
+        """Return whether 4x54 starts as -4; newer firmware shows the same limit as 4."""
+        return self.firmware < (3, 0, 0)
+
     def accepted_values(self, register: int, model: int) -> Container[int]:
         """Return the values a write to a holding register may carry; others get exception 3."""
         if (
@@ -341,7 +362,7 @@ ACCEPTED_VALUES: dict[int, Container[int]] = {
     HOLDING_REGISTER_AUX4_SETPOINT: range(3001),
     HOLDING_REGISTER_CONSTANT_PRESSURE_MODE: range(3),
     HOLDING_REGISTER_FAN_ACTIVE: range(2),
-    24: range(3),
+    HOLDING_REGISTER_FILTER_GUARD: range(3),
     27: range(2),
     28: range(101),
     29: range(1, 6),
@@ -357,9 +378,9 @@ ACCEPTED_VALUES: dict[int, Container[int]] = {
     HOLDING_REGISTER_MINIMUM_TEMPERATURE: range(10, 26),
     HOLDING_REGISTER_BOOSTED_COOLING: range(2),
     HOLDING_REGISTER_AWAY_TEMPERATURE: range(50, 261),
-    53: (*range(10, 26), 99),
-    54: (*range(2, 7), 99),
-    55: range(2),
+    HOLDING_REGISTER_COOLING_LIMIT: (*range(10, 26), AUX2_LIMIT_OFF),
+    HOLDING_REGISTER_PREHEATING_LIMIT: (*range(2, 7), AUX2_LIMIT_OFF),
+    HOLDING_REGISTER_AUX2_CONTROL: range(2),
     56: range(3),
     HOLDING_REGISTER_SAUNA_FUNCTION: range(2),
     HOLDING_REGISTER_FIREPLACE_FUNCTION: range(2),
@@ -382,7 +403,7 @@ HOLDING_START_VALUES: dict[int, int] = {
     HOLDING_REGISTER_TARGET_TEMPERATURE: 200,
     **dict.fromkeys(range(13, 23), 41),
     23: 10,
-    24: 1,
+    HOLDING_REGISTER_FILTER_GUARD: 1,
     28: 50,
     29: 5,
     30: 50,
@@ -396,9 +417,8 @@ HOLDING_START_VALUES: dict[int, int] = {
     HOLDING_REGISTER_BYPASS_ADJUSTMENT_DELAY: 5,
     HOLDING_REGISTER_MINIMUM_TEMPERATURE: 15,
     HOLDING_REGISTER_AWAY_TEMPERATURE: 170,
-    53: 17,
-    54: 4,
-    55: 2,
+    HOLDING_REGISTER_COOLING_LIMIT: 17,
+    HOLDING_REGISTER_PREHEATING_LIMIT: 4,
     HOLDING_REGISTER_CARBON_DIOXIDE_BOOST_LIMIT: 900,
     HOLDING_REGISTER_BOOST_SPEED: 30,
     66: 0xFFFF,
@@ -408,9 +428,19 @@ HOLDING_START_VALUES: dict[int, int] = {
 """Speed 3, at home, supply air setpoint 20 °C, minimum 15 °C, away 17 °C; the rest as read from a unit."""
 
 REGISTER_PROFILES: tuple[tuple[MapVersion, tuple[int, int]], ...] = (
-    *REGISTER_LENGTHS_BY_MAP_VERSION,
+    ((3, 6, 0), (52, 68)),
+    ((3, 4, 0), (50, 68)),
+    ((2, 9, 0), (47, 65)),
+    ((2, 8, 0), (44, 63)),
+    ((2, 7, 0), (42, 59)),
+    ((2, 6, 0), (41, 58)),
+    ((2, 5, 0), (40, 58)),
+    ((2, 3, 0), (40, 55)),
+    ((2, 1, 0), (40, 51)),
+    ((2, 0, 0), (40, 34)),
     ((1, 5, 0), (31, 12)),
 )
+"""The input and holding registers each register map lists; a firmware can have more than the map it reports."""
 DEFAULT_FIRMWARE = FIRMWARE_PROFILES[0].firmware
 DEFAULT_MODEL = 3
 
@@ -541,6 +571,9 @@ class AirfiSimulator:
         self.holding_registers = [0] * self.profile.holding_count
         for register, value in HOLDING_START_VALUES.items():
             _set(self.holding_registers, register, self._stored_value(register, value))
+        if self.profile.shows_preheating_limit_signed:
+            _set(self.holding_registers, HOLDING_REGISTER_PREHEATING_LIMIT, 0xFFFC)
+        self._aux2_control = 0
         self.fixed_input_registers = dict(fixed_input_registers or {})
         self._home_speed = self._holding(HOLDING_REGISTER_FAN_SPEED)
         self._stopped_over_modbus = False
@@ -625,7 +658,9 @@ class AirfiSimulator:
             self._write_forced_control(value)
         elif address == HOLDING_REGISTER_FAN_ACTIVE:
             self._switch_away(away=value == 1)
-        else:
+        elif address == HOLDING_REGISTER_AUX2_CONTROL:
+            self._aux2_control = value
+        elif address != HOLDING_REGISTER_FILTER_GUARD:
             if address == HOLDING_REGISTER_BOOST_TIME and value > 0:
                 # The unit counts a new boost down by one minute at once, then once a minute.
                 value -= 1
@@ -684,6 +719,9 @@ class AirfiSimulator:
         _set(self.holding_registers, HOLDING_REGISTER_FORCED_CONTROL, forced_control)
         _set(self.input_registers, INPUT_REGISTER_FORCED_CONTROL, forced_control)
         _set(self.input_registers, INPUT_REGISTER_HOME_AWAY, away)
+        limits = self._holding(HOLDING_REGISTER_COOLING_LIMIT), self._holding(HOLDING_REGISTER_PREHEATING_LIMIT)
+        aux2_control = self._aux2_control if AUX2_LIMIT_OFF in limits else AUX2_NOT_CONTROLLED
+        _set(self.holding_registers, HOLDING_REGISTER_AUX2_CONTROL, aux2_control)
         for register, source in SETTING_COPIES.items():
             _set(self.input_registers, register, self._holding(source))
 
@@ -792,7 +830,9 @@ class ModbusServer:
                 response = self._unit.handle(frame)
                 if response is Silence.CLOSE_LATER:
                     LOGGER.debug("Closing %s soon: request for another Modbus ID", peer)
-                    await asyncio.sleep(WRONG_UNIT_ID_CLOSE_SECONDS)
+                    with contextlib.suppress(TimeoutError):
+                        async with asyncio.timeout(WRONG_UNIT_ID_CLOSE_SECONDS):
+                            await reader.read()
                     return
                 if isinstance(response, bytes):
                     client.write(response)

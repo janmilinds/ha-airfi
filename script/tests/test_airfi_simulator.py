@@ -155,12 +155,15 @@ def test_firmware_320_hides_input_register_10(address: int, count: int, *, fails
 @pytest.mark.parametrize(
     ("map_version", "counts"),
     [
+        pytest.param((3, 6, 0), (52, 68), id="3.6"),
         pytest.param((3, 4, 0), (50, 68), id="3.4"),
         pytest.param((3, 0, 0), (47, 65), id="3.0 reads 2.9"),
         pytest.param((2, 9, 0), (47, 65), id="2.9"),
         pytest.param((2, 8, 0), (44, 63), id="2.8"),
         pytest.param((2, 7, 0), (42, 59), id="2.7"),
-        pytest.param((2, 6, 0), (40, 58), id="2.6 reads 2.5"),
+        pytest.param((2, 6, 0), (41, 58), id="2.6"),
+        pytest.param((2, 5, 0), (40, 58), id="2.5"),
+        pytest.param((2, 4, 5), (40, 55), id="2.4.5 reads 2.3"),
         pytest.param((2, 0, 0), (40, 34), id="2.0"),
         pytest.param((1, 5, 0), (31, 12), id="1.5"),
         pytest.param((1, 0, 0), (31, 12), id="below every map"),
@@ -375,6 +378,40 @@ def test_value_the_unit_keeps(options: dict[str, Any], address: int, written: in
     assert _values(unit.handle(_request(3, address, 1))) == [stored]
 
 
+def _holding_value(unit: Any, address: int) -> int:
+    return _values(unit.handle(_request(3, address, 1)))[0]
+
+
+def test_filter_guard_reads_1_whatever_is_written() -> None:
+    """Without the guard and a calibration, 4x24 accepts a write and still reads 1."""
+    unit = _unit()
+
+    for value in (0, 2):
+        assert not _refused(unit, 24, value)
+        assert _holding_value(unit, 24) == 1
+
+
+@pytest.mark.parametrize(("address", "limit"), [(53, 17), (54, 4)])
+def test_aux2_control_needs_a_limit_turned_off(address: int, limit: int) -> None:
+    """4x55 reads 2 while neither 4x53 nor 4x54 is 99, and what is written to it otherwise."""
+    unit = _unit()
+    unit.handle(_request(6, 55, 1))
+    assert _holding_value(unit, 55) == 2
+
+    unit.handle(_request(6, address, 99))
+    unit.handle(_request(6, 55, 1))
+    assert _holding_value(unit, 55) == 1
+
+    unit.handle(_request(6, address, limit))
+    assert _holding_value(unit, 55) == 2
+
+
+@pytest.mark.parametrize(("firmware", "limit"), [((2, 9, 3), 65532), ((3, 0, 2), 4)])
+def test_preheating_limit_is_signed_on_old_firmware(firmware: Version, limit: int) -> None:
+    """4x54 starts as -4 on firmware 2.9.3 and as 4 on newer."""
+    assert _holding_value(_unit(firmware=firmware), 54) == limit
+
+
 def test_aux3_setpoint_sets_the_constant_pressure_mode_on_old_firmware() -> None:
     """Firmware 3.8.1 and older puts a write to 4x06 into 4x09."""
     unit = _unit(firmware=(3, 8, 1))
@@ -565,6 +602,45 @@ async def test_client_that_reconnects_does_not_replace_itself() -> None:
     newer.feed_eof()
     await serving_newer
     newer_writer.write.assert_called_once()
+
+
+async def test_older_client_is_ignored_once_the_newer_one_has_left() -> None:
+    """Older firmware carries out nothing the older client sends after the newer one left."""
+    unit = _unit(firmware=(4, 1, 0))
+    server = airfi_simulator.ModbusServer(unit)
+    older, newer = asyncio.StreamReader(), asyncio.StreamReader()
+    older_writer, newer_writer = _writer(), _writer()
+    older.feed_data(_request(4, 1, 1))
+    serving_older = asyncio.create_task(server.serve_client(older, older_writer))
+    while not older_writer.write.called:
+        await asyncio.sleep(0)
+
+    newer.feed_eof()
+    await server.serve_client(newer, newer_writer)
+    older.feed_data(_request(6, 1, 5))
+    older.feed_eof()
+    await serving_older
+
+    assert unit.holding_registers[0] == 3
+    older_writer.write.assert_called_once()
+    newer_writer.write.assert_not_called()
+
+
+async def test_client_that_leaves_after_a_wrong_id_does_not_close_the_next_one() -> None:
+    """The wait before closing for a wrong Modbus ID ends when that client leaves, before the next one connects."""
+    server = airfi_simulator.ModbusServer(_unit(firmware=(4, 1, 0)))
+    leaving = asyncio.StreamReader()
+    leaving.feed_data(_request(4, 1, 1, unit_id=5) * 2)
+    leaving.feed_eof()
+
+    async with asyncio.timeout(airfi_simulator.WRONG_UNIT_ID_CLOSE_SECONDS / 2):
+        await server.serve_client(leaving, _writer())
+
+    following, writer = asyncio.StreamReader(), _writer()
+    following.feed_data(_request(4, 1, 1))
+    following.feed_eof()
+    await server.serve_client(following, writer)
+    writer.write.assert_called_once()
 
 
 def test_boost_counts_down_once_a_minute_and_zero_stops_it() -> None:
