@@ -57,6 +57,21 @@ describe("moveToDevice", () => {
   });
 });
 
+describe("moveToDevice with a carbon dioxide sensor", () => {
+  it("moves it by its device class, as Home Assistant names it and it has no translation key", () => {
+    const co2 = { state: "640", attributes: { device_class: "carbon_dioxide" } };
+    const [here, there] = [id("sensor.co2"), id("sensor.co2", OTHER_DEVICE)];
+    const other = id("sensor.unnamed", OTHER_DEVICE);
+    const hass = makeHass({
+      states: { [other]: { state: "1", attributes: {} }, "sensor.co2": co2, [there]: co2 },
+      extraKeys: ["sensor.unnamed", "sensor.co2"],
+    });
+    for (const entityId of [here, there, other]) delete hass.entities[entityId]?.translation_key;
+    const config: AirfiPanelCardConfig = { type: TYPE, device: DEVICE, top: here, top_name: "CO2" };
+    expect(moveToDevice(hass, config, OTHER_DEVICE)).toEqual({ ...config, device: OTHER_DEVICE, top: there });
+  });
+});
+
 describe("loadHaForm", () => {
   it("loads Home Assistant's form through the editor of one of its own cards", async () => {
     const getConfigElement = vi.fn(async () => {
@@ -126,6 +141,12 @@ describe("the editor", () => {
     expect(form?.computeLabel({ name: "unknown_field" })).toBe("unknown_field");
     expect(form?.computeHelper({ name: "name" })).toBe("Jätä tyhjäksi, niin kortti näyttää laitteen nimen.");
     expect(form?.computeHelper({ name: "labels" })).toBeUndefined();
+  });
+
+  it("shows readings written as bare entity IDs like any other", async () => {
+    const readouts = [id("sensor.boost_end")] as unknown as AirfiPanelCardConfig["readouts"];
+    const { form } = await editor({ type: TYPE, device: DEVICE, readouts });
+    expect(form?.data.readouts).toEqual([{ entity: id("sensor.boost_end") }]);
   });
 
   it("reports a change, moving the slots along when the device changes", async () => {

@@ -19,6 +19,7 @@ interface Strings {
   boostMinutes: (minutes: number) => string;
   noBoost: string;
   noDevice: string;
+  noFan: string;
   updateAvailable: string;
   ventilationStopped: string;
   more: string;
@@ -59,8 +60,9 @@ const en: Strings = {
   speed: (n) => `Speed ${n}`,
   boostLeft: (m) => `Boost ${m} min`,
   boostMinutes: (m) => `Boost for ${m} minutes`,
-  noBoost: "This device does not support boost",
+  noBoost: "Boost is not available on this device",
   noDevice: "Choose an Airfi device in the card settings",
+  noFan: "The device's Ventilation entity is missing or disabled",
   updateAvailable: "Update available",
   ventilationStopped: "Ventilation stopped",
   more: "More",
@@ -104,8 +106,9 @@ const fi: Strings = {
   speed: (n) => `Nopeus ${n}`,
   boostLeft: (m) => `Tehostus ${m} min`,
   boostMinutes: (m) => `Tehostus ${m} minuutiksi`,
-  noBoost: "Tämä laite ei tue tehostusta",
+  noBoost: "Tehostus ei ole käytettävissä tällä laitteella",
   noDevice: "Valitse Airfi-laite kortin asetuksista",
+  noFan: "Laitteen Ilmanvaihto-entiteetti puuttuu tai on poissa käytöstä",
   updateAvailable: "Päivitys saatavilla",
   ventilationStopped: "Ilmanvaihto pysäytetty",
   more: "Lisää",
@@ -147,8 +150,9 @@ const sv: Strings = {
   speed: (n) => `Hastighet ${n}`,
   boostLeft: (m) => `Forcering ${m} min`,
   boostMinutes: (m) => `Forcering i ${m} minuter`,
-  noBoost: "Den här enheten stöder inte forcering",
+  noBoost: "Forcering är inte tillgänglig på den här enheten",
   noDevice: "Välj en Airfi-enhet i kortets inställningar",
+  noFan: "Enhetens entitet Ventilation saknas eller är inaktiverad",
   updateAvailable: "Uppdatering tillgänglig",
   ventilationStopped: "Ventilationen är stoppad",
   more: "Mer",
@@ -190,8 +194,9 @@ const pl: Strings = {
   speed: (n) => `Prędkość ${n}`,
   boostLeft: (m) => `Wzmocnienie ${m} min`,
   boostMinutes: (m) => `Wzmocnienie przez ${m} minut`,
-  noBoost: "To urządzenie nie obsługuje wzmocnienia",
+  noBoost: "Wzmocnienie nie jest dostępne na tym urządzeniu",
   noDevice: "Wybierz urządzenie Airfi w ustawieniach karty",
+  noFan: "Brakuje encji Wentylacja tego urządzenia lub jest ona wyłączona",
   updateAvailable: "Dostępna aktualizacja",
   ventilationStopped: "Wentylacja zatrzymana",
   more: "Więcej",

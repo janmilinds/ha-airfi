@@ -99,9 +99,14 @@ describe("without a device", () => {
     expect(text(card, ".note")).toBe("Choose an Airfi device in the card settings");
   });
 
-  it("asks for one when the chosen device has no fan", async () => {
+  it("says that the chosen device's fan is missing or disabled", async () => {
     const card = await mount(running(3), { device: "not-airfi" });
-    expect(text(card, ".note")).toBe("Choose an Airfi device in the card settings");
+    expect(text(card, ".note")).toBe("The device's Ventilation entity is missing or disabled");
+  });
+
+  it("refuses a slot that is not an entity ID, so that Home Assistant shows the error", async () => {
+    const top = { entity: id("switch.sauna_function") } as unknown as string;
+    await expect(mount(running(3), { top })).rejects.toThrow("top must be an entity ID");
   });
 });
 
@@ -651,6 +656,17 @@ describe("status line", () => {
     }
   });
 
+  it("does not count down on a card that has left the page", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
+    const end = new Date(Date.now() + 30 * 60_000).toISOString();
+    const hass = running(3, { "select.boost_timer": boost("30"), "sensor.boost_end": end });
+    const card = await mount(hass);
+    await press(card, "Speed up");
+    card.remove();
+    await pass(card, SEND_DELAY_MS + REPORT_TIMEOUT_MS);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("shows an unknown fan's state below the keys when the status line is off", async () => {
     const card = await mount(makeHass({ states: { "fan.fan": "unknown" } }), { show_status: false });
     expect(status(card)).toBeUndefined();
@@ -696,9 +712,21 @@ describe("boost", () => {
 
   it("says so and disables the keys on a unit without boost", async () => {
     const card = await mount(makeHass({ states: { "fan.fan": fan(3) } }));
-    expect(text(card, ".panel > .note")).toBe("This device does not support boost");
+    expect(text(card, ".panel > .note")).toBe("Boost is not available on this device");
     expect(button(card, "Boost").disabled).toBe(true);
     expect(button(card, "Boost for 120 minutes").disabled).toBe(true);
+  });
+});
+
+describe("the speed and boost columns", () => {
+  const dimmed = (card: Card) =>
+    [...card.shadowRoot.querySelectorAll(".vseg")].map((column) => getComputedStyle(column).opacity !== "1");
+
+  it("are dimmed while their keys are disabled", async () => {
+    expect(dimmed(await mount(running(3)))).toEqual([false, false]);
+    expect(dimmed(await mount(running(3, { "binary_sensor.ventilation_running": "off" })))).toEqual([false, true]);
+    expect(dimmed(await mount(running(3, { "binary_sensor.emergency_stop": "on" })))).toEqual([true, true]);
+    expect(dimmed(await mount(running(3, { "select.boost_timer": "unavailable" })))).toEqual([false, true]);
   });
 });
 
@@ -775,6 +803,14 @@ describe("the notices", () => {
     button(card, "More").click();
     await card.updateComplete;
     expect(text(card, ".sheet .empty")).toBe("Nothing needs attention");
+  });
+
+  it("shows that the unit is unavailable rather than that nothing needs attention", async () => {
+    const card = await mount(running(3, { "fan.fan": "unavailable" }));
+    await press(card, "More");
+    expect(text(card, ".sheet .empty")).toBe("unavailable");
+    const badges = [...card.shadowRoot.querySelectorAll(".unavailable ha-icon")];
+    expect(badges.map((icon) => getComputedStyle(icon).getPropertyValue("--mdc-icon-size"))).toEqual(["12px", "12px"]);
   });
 
   it("closes with the key or with Escape, returning the focus to the key", async () => {
@@ -1163,6 +1199,13 @@ describe("the card picker", () => {
       device: DEVICE,
       top: id("switch.fireplace_function"),
     });
+  });
+
+  it("describes the card in the language Home Assistant has set by the time the picker opens", () => {
+    const entry = window.customCards?.find(({ type }) => type === CARD_TYPE);
+    document.documentElement.lang = "fi";
+    expect(entry?.description).toBe("Ohjaa ilmanvaihtoa kuten laitteen omalla ohjauspaneelilla");
+    document.documentElement.lang = "";
   });
 
   it("offers the card for the device of one of its entities", () => {

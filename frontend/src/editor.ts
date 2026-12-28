@@ -83,21 +83,24 @@ function editorSchema(hass: HomeAssistant, device: string | undefined, t: String
 }
 
 /**
- * The entity on the device that does what the given one does on its own: the same platform and translation key.
+ * The entity on the device that does what the given one does on its own: the same platform and translation key, or the
+ * same device class for one that Home Assistant names by it and has no translation key.
  *
  * Undefined when the device has no such entity, or the given one is not this integration's.
  */
 function counterpart(hass: HomeAssistant, entityId: string, device: string): string | undefined {
   const entry = hass.entities[entityId];
-  if (entry?.platform !== DOMAIN || !entry.translation_key) return undefined;
+  if (entry?.platform !== DOMAIN) return undefined;
   if (entry.device_id === device) return entityId;
   const domain = entityDomain(entityId);
+  const deviceClass = (id: string) => hass.states[id]?.attributes.device_class;
   return Object.values(hass.entities).find(
     (other) =>
       other?.device_id === device &&
       other.platform === DOMAIN &&
       other.translation_key === entry.translation_key &&
-      entityDomain(other.entity_id) === domain
+      entityDomain(other.entity_id) === domain &&
+      (entry.translation_key !== undefined || deviceClass(other.entity_id) === deviceClass(entityId))
   )?.entity_id;
 }
 
@@ -156,13 +159,14 @@ export class AirfiPanelCardEditor extends LitElement {
   protected render(): TemplateResult | typeof nothing {
     if (!this.hass || !this._config) return nothing;
     const t = strings(this.hass.language);
+    const { style = "panel", readouts } = this._config;
     const helpers: Record<string, string> = {
       top: t.editor.slotHelper,
       name: t.editor.nameHelper,
     };
     return html`<ha-form
       .hass=${this.hass}
-      .data=${{ ...this._config, style: this._config.style ?? "panel" }}
+      .data=${{ ...this._config, style, ...(readouts === undefined ? {} : { readouts: readoutConfigs(readouts) }) }}
       .schema=${editorSchema(this.hass, this._config.device, t)}
       .computeLabel=${(schema: { name: string }) => {
         const label = (t.editor as Record<string, unknown>)[schema.name];

@@ -4,6 +4,7 @@ import {
   CARD_TYPE,
   DEFAULT_ENTITY_NAME,
   DOMAIN,
+  SLOTS,
   readoutConfigs,
   type AirfiPanelCardConfig,
   type ReadoutConfig,
@@ -155,6 +156,11 @@ class AirfiPanelCard extends LitElement {
   }
 
   setConfig(config: AirfiPanelCardConfig): void {
+    for (const slot of SLOTS) {
+      if (config[slot] && typeof config[slot] !== "string") {
+        throw new Error(`${slot} must be an entity ID, such as switch.fireplace_function`);
+      }
+    }
     if (config.device !== this._config?.device) {
       this._menuOpen = false;
       this._fanTarget.drop();
@@ -233,9 +239,13 @@ class AirfiPanelCard extends LitElement {
     this._syncTicker();
   }
 
-  /** Count a running boost down on screen between the unit's whole-minute updates; idle otherwise. */
+  /**
+   * Count a running boost down on screen between the unit's whole-minute updates; idle otherwise.
+   *
+   * A card that has left the page still updates when a chosen value gives way, and must not start counting again.
+   */
   private _syncTicker(): void {
-    const running = this._boostEndsAt() !== null;
+    const running = this.isConnected && this._boostEndsAt() !== null;
     if (running && this._ticker === undefined) {
       this._ticker = window.setInterval(() => this.requestUpdate(), 30_000);
     } else if (!running && this._ticker !== undefined) {
@@ -284,8 +294,8 @@ class AirfiPanelCard extends LitElement {
    * Whether the fans stand, which the fan entity's state does not show.
    *
    * The fan's operating mode shows speed 0 and the unit's emergency stop. The emergency stop alarm and the running
-   * sensor show the other stops, also when the fan entity is disabled; the running sensor is also off while the unit reports a fault in
-   * one fan and runs the other at the set speed.
+   * sensor show the other stops; the running sensor is also off while the unit reports a fault in one fan and runs the
+   * other at the set speed.
    */
   private get _stopped(): boolean {
     const oneFanFault = this._isOn("supplyFanFault") !== this._isOn("extractFanFault");
@@ -505,7 +515,7 @@ class AirfiPanelCard extends LitElement {
     pick: (value: T) => void,
     disabled: boolean
   ): TemplateResult {
-    return html`<div class="vseg" role="group" aria-label=${groupLabel}>
+    return html`<div class="vseg ${disabled ? "dim" : ""}" role="group" aria-label=${groupLabel}>
       ${values.map(
         (value) =>
           html`<button
@@ -584,6 +594,7 @@ class AirfiPanelCard extends LitElement {
   private _sheet(notices: Notice[]): TemplateResult | typeof nothing {
     if (!this._menuOpen) return nothing;
     const t = this._t;
+    const fanWithoutState = this._fanWithoutState;
     return html`<section id="sheet" class="sheet" aria-labelledby="sheet-title">
       <h2 id="sheet-title">${t.noticesTitle}</h2>
       ${
@@ -591,7 +602,13 @@ class AirfiPanelCard extends LitElement {
           ? html`<ul class="list">
               ${notices.map((notice) => this._noticeRow(notice))}
             </ul>`
-          : html`<p class="empty"><ha-icon .icon=${"mdi:check-circle-outline"}></ha-icon>${t.noNotices}</p>`
+          : html`<p class="empty">
+              ${
+                fanWithoutState
+                  ? this._noState(fanWithoutState)
+                  : html`<ha-icon .icon=${"mdi:check-circle-outline"}></ha-icon>${t.noNotices}`
+              }
+            </p>`
       }
     </section>`;
   }
@@ -693,7 +710,8 @@ class AirfiPanelCard extends LitElement {
   protected render(): TemplateResult {
     const t = this._t;
     if (!this.hass || !this._config?.device || !roleId(this._ids, "fan")) {
-      return html`<ha-card><div class="card note">${t.noDevice}</div></ha-card>`;
+      const text = this.hass && this._config?.device ? t.noFan : t.noDevice;
+      return html`<ha-card><div class="card note">${text}</div></ha-card>`;
     }
     const fan = this._state("fan");
     const speed = this._speed;
@@ -743,7 +761,7 @@ class AirfiPanelCard extends LitElement {
             ${this._segment(speeds, speed, t.speedGroup, t.speed, String, (n) => this._fanTarget.choose(n), !fan || this._held)}
           </div>
           ${middle ? this._center(this.hass, this._faultCode(notices)) : nothing}
-          <div class="column end ${boostSupported ? "" : "dim"}">
+          <div class="column end">
             ${this._segment(
               boostTimes,
               boostOption,
@@ -762,7 +780,7 @@ class AirfiPanelCard extends LitElement {
             })}
           </div>
           ${middle ? html`<div class="cell">${this._slotKey("bottom")}</div>` : nothing}
-          <div class="cell end ${boostSupported ? "" : "dim"}">
+          <div class="cell end">
             ${this._key(() => this._cycleBoost(), "mdi:fan-plus", t.boost, {
               on: Number(boostOption) > 0,
               disabled: !boostSupported || this._stopped,
@@ -794,7 +812,10 @@ window.customCards = window.customCards ?? [];
 window.customCards.push({
   type: CARD_TYPE,
   name: "Airfi",
-  description: strings(document.documentElement.lang).cardDescription,
+  /** Read when the card picker opens: Home Assistant sets the page's language only after this module has loaded. */
+  get description() {
+    return strings(document.documentElement.lang).cardDescription;
+  },
   preview: true,
   getEntitySuggestion: entitySuggestion,
 });
