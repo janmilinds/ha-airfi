@@ -12,34 +12,74 @@ register 4 (read only), `4x00012` holding register 12 (read and write).
 | ------------------ | -------------------------------------- |
 | Modbus TCP         | port 502, unit ID 1 (factory defaults) |
 | Modbus RTU         | 38400 baud, 8N1, ID 1                  |
-| Registers per read | at most 30                             |
+| Registers per read | at most 30[^read-limit]                |
 | Register size      | 16-bit integer                         |
 | Addressing         | register _n_ at protocol address _n_   |
 
 A read that reaches past the map's last register fails as a whole with Modbus exception 2, so the integration reads a
 map version it does not know with the register counts of the nearest lower one.
 
+The unit serves one Modbus TCP client at a time, the one that connected last.[^one-client]
+
+### Announcement
+
+The unit announces itself on the local network with a 15-byte UDP packet to port 3000 of the multicast group
+239.255.100.200. Its numbers are little-endian.[^announcement]
+
+| Bytes | Content                                                                                     |
+| ----- | ------------------------------------------------------------------------------------------- |
+| 0–3   | the unit's own IP address                                                                   |
+| 4–5   | the port of the unit's own UDP service, 4000                                                |
+| 6–9   | serial number                                                                               |
+| 10    | 1, meaning unknown                                                                          |
+| 11–14 | model code: twice the model's index in `AIRFI_MODELS` (`const.py`), plus 1 for L or 2 for R |
+
 ## Map versions
 
 Airfi adds registers for new features without changing those already published.[^academy]
 The unit reports its software and map version as three digits, one per version part: map 245 is 2.4.5.
 
-| Map | From software    | Input | Holding | Added                                                            |
-| --- | ---------------- | ----- | ------- | ---------------------------------------------------------------- |
-| 2.0 |                  | 1–40  | 1–34    | identity registers, AUX, alarms, constant pressure, filter guard |
-| 2.1 | 2.3.0            | 1–40  | 1–51    | fan speed tuning, bypass, supply air minimum, enhanced cooling   |
-| 2.3 |                  | 1–40  | 1–55    | away setpoint, cooling and preheating limits, AUX2               |
-| 2.4 | 2.9.3            | 1–40  | 1–55    |                                                                  |
-| 2.5 | 3.0.0[^reported] | 1–40  | 1–58    | humidity transmitter mode, sauna mode, fireplace                 |
-| 2.6 | 3.0.2[^reported] | 1–41  | 1–58    | S1 read value                                                    |
-| 2.7 | 3.2.0[^reported] | 1–42  | 1–59    | room sensor, menu lock                                           |
-| 2.8 | 3.4.0            | 1–44  | 1–63    | post-heating valve, defrost, CO2 and boost settings              |
-| 2.9 | 3.7.0            | 1–47  | 1–65    | airflow, AUX1 status, boost blocking                             |
-| 3.0 | 3.8.0            | 1–47  | 1–65    | fan rpm                                                          |
-| 3.4 | 4.0.0            | 1–50  | 1–68    | status output valve, bypass state, CO2 reading, Modbus sensors   |
-| 3.6 | 4.1.0            | 1–52  | 1–68    | `3x00051`–`52`                                                   |
+| Map | From software       | Input | Holding | Added                                                            |
+| --- | ------------------- | ----- | ------- | ---------------------------------------------------------------- |
+| 2.0 |                     | 1–40  | 1–34    | identity registers, AUX, alarms, constant pressure, filter guard |
+| 2.1 | 2.3.0               | 1–40  | 1–51    | fan speed tuning, bypass, supply air minimum, enhanced cooling   |
+| 2.2 | 2.9.2[^unpublished] | 1–40  |         |                                                                  |
+| 2.3 | [^unpublished]      | 1–40  | 1–55    | away setpoint, cooling and preheating limits, AUX2               |
+| 2.4 | 2.9.3               | 1–40  | 1–55    |                                                                  |
+| 2.5 | 3.0.0[^reported]    | 1–40  | 1–58    | humidity transmitter mode, sauna mode, fireplace                 |
+| 2.6 | 3.0.2[^reported]    | 1–41  | 1–58    | S1 read value                                                    |
+| 2.7 | 3.2.0[^reported]    | 1–42  | 1–59    | room sensor, menu lock                                           |
+| 2.8 | 3.4.0               | 1–44  | 1–63    | post-heating valve, defrost, CO2 and boost settings              |
+| 2.9 | 3.7.0               | 1–47  | 1–65    | airflow, AUX1 status, boost blocking                             |
+| 3.0 | 3.8.0               | 1–47  | 1–65    | fan rpm                                                          |
+| 3.4 | 4.0.0               | 1–50  | 1–68    | status output valve, bypass state, CO2 reading, Modbus sensors   |
+| 3.6 | 4.1.0               | 1–52  | 1–68    | `3x00051`–`52`                                                   |
 
-The integration does not support software 3.2.0.
+### What each software version provides
+
+The unit can have more registers than the map it reports lists. The integration goes by the reported map.
+What has not been seen on a unit comes from the software itself.
+
+| Software | Reports map | Input | Holding | Seen on a unit      |
+| -------- | ----------- | ----- | ------- | ------------------- |
+| 2.6.2    | 2.1         | 1–40  |         | map, input          |
+| 2.8.0    | 2.1         | 1–40  | 1–52    |                     |
+| 2.9.1    | 2.1         | 1–40  | 1–55    |                     |
+| 2.9.2    | 2.2         | 1–40  | 1–55    |                     |
+| 2.9.3    | 2.4         | 1–40  | 1–56    | map, input          |
+| 3.0.0    | 2.4.5       | 1–40  |         | map, input          |
+| 3.0.2    | 2.5         | 1–41  | 1–58    | map, input          |
+| 3.1.1    | 2.6         | 1–41  | 1–59    |                     |
+| 3.2.0    | 2.6         | 1–42  | 1–59    | map, input          |
+| 3.4.0    | 2.8         | 1–44  | 1–63    | map, input, holding |
+| 3.8.1    | 3.0         | 1–47  | 1–65    | map, input, holding |
+| 4.0.0    | 3.4         | 1–50  | 1–68    | map, input, holding |
+| 4.0.1    | 3.4         | 1–50  | 1–68    |                     |
+| 4.1.0    | 3.6         | 1–52  | 1–68    |                     |
+| 4.3.3    | 3.6         | 1–52  | 1–68    | map, input, holding |
+
+The integration does not support software 3.2.0, which refuses `3x00010` with exception 2: a read of several registers
+fails when that one is among them.
 
 ## Input registers (`3x`, read only)
 
@@ -183,7 +223,7 @@ and readings from a unit.
 
 [^academy]: [Airfi Academy: Modbus RTU or Modbus TCP in air handling units](https://airfi.fi/en/airfi-academy/modbus-rtu-or-modbus-tcp-in-air-handling-units-key-differences-and-connection-methods/).
 
-[^reported]: Software 3.0.0, 3.0.2 and 3.2.0 report the previous map version, 2.4.5, 2.5 and 2.6. Software 3.0.2 and 3.2.0 still have the registers of the map in this row.
+[^reported]: Software 3.0.0, 3.0.2 and 3.2.0 report the previous map version, 2.4.5, 2.5 and 2.6. Software 3.0.2 and 3.2.0 still have the input registers of the map in this row. Seen on a unit, software 3.0.0, 3.0.2 and 3.2.0.
 
 [^no-sensor]: About −60 to −63 °C (64906–64936) when no sensor is fitted; `3x00009` reads 0 instead on some software. Below −55 °C the unit treats a temperature input as missing or broken (E6), and the integration shows that temperature as unknown.
 
@@ -212,3 +252,11 @@ and readings from a unit.
 [^boost-speed]: Relative to each fan's control percentage: 50 runs it at 1.5 times. If either fan would exceed 100 %, the unit skips the boost.
 
 [^filter-count]: The unit counts the time it has been powered on since the last reset and sets `4x00034` once that passes one year divided by `4x00008`; it checks every 8 hours. `4x00034` accepts only 0 (any other value: exception 3), and a written 0 restarts the count also while the filters are not due. An interval over 6 is stored as 6, and changing the interval does not restart the count. The filter guard (`4x00024`–`26`, `3x00037`) neither uses nor changes these registers. Software 4.3.3.
+
+[^read-limit]: Seen on a unit, software 2.6.2–4.3.3. Software 4.3.3 refuses a longer read with exception 3; software 2.8.0–4.1.0 returns only the first 30 registers.
+
+[^one-client]: Software 4.3.3 closes the older connection when a new client connects. Seen on a unit, software 4.3.3. Software 3.8.1 and 4.0.0 leave the older connection open without responding on it, and when that client closes it, the newer client's connection can end too.
+
+[^announcement]: Address, port, serial number and model code: seen on a unit, software 4.3.3. Byte 10 and the numbering of the other models: software 4.3.3.
+
+[^unpublished]: Airfi has not published map 2.2. Its map 2.3 names software 2.9.1, which reports map 2.1. Software 2.9.1 and 2.9.2.
