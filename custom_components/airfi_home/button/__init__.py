@@ -4,13 +4,12 @@ from typing import TYPE_CHECKING
 
 from custom_components.airfi_home.const import DOMAIN
 from custom_components.airfi_home.entity_utils.enabling import async_add_entities_enabled_when_ready
-from custom_components.airfi_home.entity_utils.filter_reminder import async_add_filter_reminder_entities
 from homeassistant.const import Platform
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 
 from .emergency_stop import ENTITY_DESCRIPTIONS as EMERGENCY_STOP_DESCRIPTIONS, AirfiActivateEmergencyStopButton
-from .filter import ENTITY_DESCRIPTIONS as FILTER_DESCRIPTIONS, AirfiResetFilterReminderButton
+from .filter import ENTITY_DESCRIPTIONS as FILTER_DESCRIPTIONS, AirfiResetFilterReminderButton, reminds
 from .release import ENTITY_DESCRIPTIONS as RELEASE_DESCRIPTIONS, AirfiReleaseEmergencyStopButton
 from .stop import ENTITY_DESCRIPTIONS as STOP_DESCRIPTIONS, AirfiStopVentilationButton, accepts_stop
 
@@ -52,12 +51,12 @@ async def async_setup_entry(
         [(description, _stop_enabled) for description in RELEASE_DESCRIPTIONS],
         also_when_new_entities_are_off=True,
     )
-    async_add_filter_reminder_entities(
+    async_add_entities_enabled_when_ready(
         coordinator,
         async_add_entities,
         Platform.BUTTON,
         AirfiResetFilterReminderButton,
-        FILTER_DESCRIPTIONS,
+        [(description, reminds) for description in FILTER_DESCRIPTIONS],
     )
 
 

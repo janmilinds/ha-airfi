@@ -1,9 +1,21 @@
 """Button that resets the unit's filter change reminder."""
 
-from custom_components.airfi_home.api.registers import FILTER_CHANGE_REMINDER
+from typing import TYPE_CHECKING
+
+from custom_components.airfi_home.api.registers import FILTER_CHANGE_INTERVAL, FILTER_CHANGE_REMINDER
 from custom_components.airfi_home.entity import AirfiEntity
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
 from homeassistant.const import EntityCategory
+
+if TYPE_CHECKING:
+    from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
+
+
+def reminds(data: AirfiDeviceData) -> bool:
+    """Return whether the unit reminds about its filters; without a filter change interval it does not."""
+    interval = data.value(FILTER_CHANGE_INTERVAL)
+    return bool(interval)
+
 
 ENTITY_DESCRIPTIONS: tuple[ButtonEntityDescription, ...] = (
     ButtonEntityDescription(
@@ -19,5 +31,4 @@ class AirfiResetFilterReminderButton(ButtonEntity, AirfiEntity):
 
     async def async_press(self) -> None:
         """Write 0 to the reminder, the only value the unit accepts."""
-        await self.coordinator.async_write(FILTER_CHANGE_REMINDER, False)
-        await self.coordinator.async_request_refresh()
+        await self._async_write(FILTER_CHANGE_REMINDER, False)

@@ -1,10 +1,11 @@
 """The boost timer: choosing a time starts, extends or stops a boost, and the state is the remaining time."""
 
 from custom_components.airfi_home.api.registers import BOOST_TIME
-from custom_components.airfi_home.utils.boost import BOOST_DURATIONS_MINUTES
 
 from .register import AirfiSelectEntityDescription
 
+BOOST_DURATIONS_MINUTES = (30, 60, 90, 120)
+"""The boost durations Airfi offers."""
 BOOST_OFF = "0"
 OPTIONS: list[str] = [BOOST_OFF, *(str(minutes) for minutes in BOOST_DURATIONS_MINUTES)]
 

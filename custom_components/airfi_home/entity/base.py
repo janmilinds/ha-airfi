@@ -11,6 +11,7 @@ https://developers.home-assistant.io/docs/core/entity/index/#common-properties
 
 from typing import TYPE_CHECKING
 
+from custom_components.airfi_home.api.registers import Register
 from custom_components.airfi_home.const import ATTRIBUTION, CONF_MODEL_NAME
 from custom_components.airfi_home.coordinator import AirfiDataUpdateCoordinator
 from homeassistant.const import CONF_NAME
@@ -64,6 +65,11 @@ class AirfiEntity(CoordinatorEntity[AirfiDataUpdateCoordinator]):
             manufacturer="Airfi",
             model=coordinator.config_entry.data.get(CONF_MODEL_NAME),
             serial_number=serial,
-            hw_version=coordinator.hw_version or None,
+            hw_version=coordinator.feature_manager.hw_version or None,
             sw_version=coordinator.data.firmware_version,
         )
+
+    async def _async_write[ValueT](self, register: Register[ValueT], value: ValueT) -> None:
+        """Write a value to the unit, then request the poll that confirms it."""
+        await self.coordinator.async_write(register, value)
+        await self.coordinator.async_request_refresh()

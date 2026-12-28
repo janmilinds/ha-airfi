@@ -1,13 +1,14 @@
 """Number entities whose value is one holding register, written back as it is."""
 
 from dataclasses import dataclass
+from typing import Any
 
-from custom_components.airfi_home.api.registers import CARBON_DIOXIDE, CARBON_DIOXIDE_BOOST_LIMIT
+from custom_components.airfi_home.api.registers import CARBON_DIOXIDE, CARBON_DIOXIDE_BOOST_LIMIT, Register
 from custom_components.airfi_home.entity import AirfiEntity
 from custom_components.airfi_home.entity_utils.registers import AirfiRegisterDescription
 from custom_components.airfi_home.utils import has_water_coil
 from homeassistant.components.number import NumberDeviceClass, NumberEntity, NumberEntityDescription, NumberMode
-from homeassistant.const import EntityCategory, UnitOfRatio
+from homeassistant.const import EntityCategory, UnitOfRatio, UnitOfTemperature
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -16,6 +17,25 @@ class AirfiNumberEntityDescription(NumberEntityDescription, AirfiRegisterDescrip
 
     water_coil_min_value: float | None = None
     """The lowest value a unit with a water coil accepts, where it refuses some of `native_min_value`."""
+
+
+def temperature_setting(
+    key: str, register: Register[Any], *, water_coil_accepts: range | None = None
+) -> AirfiNumberEntityDescription:
+    """Describe a temperature setting in whole °C, named by its key, that takes what its register accepts."""
+    return AirfiNumberEntityDescription(
+        key=key,
+        translation_key=key,
+        register=register,
+        entity_category=EntityCategory.CONFIG,
+        device_class=NumberDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        native_min_value=float(register.decode(register.accepts[0])),
+        native_max_value=float(register.decode(register.accepts[-1])),
+        water_coil_min_value=float(register.decode(water_coil_accepts[0])) if water_coil_accepts else None,
+        native_step=1.0,
+        mode=NumberMode.BOX,
+    )
 
 
 ENTITY_DESCRIPTIONS: tuple[AirfiNumberEntityDescription, ...] = (
@@ -55,5 +75,4 @@ class AirfiRegisterNumber(NumberEntity, AirfiEntity):
 
     async def async_set_native_value(self, value: float) -> None:
         """Write the value as a whole number."""
-        await self.coordinator.async_write(self.entity_description.register, round(value))
-        await self.coordinator.async_request_refresh()
+        await self._async_write(self.entity_description.register, round(value))

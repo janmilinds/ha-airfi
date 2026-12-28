@@ -42,7 +42,6 @@ async def test_validate_connection_raises_on_failure(hass) -> None:
     [
         pytest.param([100, 381, 150], UnsupportedFirmwareError, id="register-map-1.5"),
         pytest.param([100, 320, 300], UnsupportedFirmwareError, id="blocklisted-firmware"),
-        pytest.param([100, 381], InvalidDeviceDataError, id="incomplete-version-registers"),
         pytest.param([0, 0, 0], InvalidDeviceDataError, id="no-version-at-all"),
         pytest.param([0, 38, 15], UnsupportedFirmwareError, id="two-digit-map-1.5"),
     ],

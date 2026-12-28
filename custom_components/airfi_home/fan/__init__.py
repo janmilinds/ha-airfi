@@ -2,9 +2,7 @@
 
 from typing import TYPE_CHECKING
 
-from homeassistant.components.fan import FanEntityDescription
-
-from .fan import ENTITY_DESCRIPTIONS as FAN_DESCRIPTIONS, AirfiFan
+from .fan import ENTITY_DESCRIPTIONS, AirfiFan
 
 if TYPE_CHECKING:
     from custom_components.airfi_home.data import AirfiConfigEntry
@@ -12,8 +10,6 @@ if TYPE_CHECKING:
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 PARALLEL_UPDATES = 1
-
-ENTITY_DESCRIPTIONS: tuple[FanEntityDescription, ...] = (*FAN_DESCRIPTIONS,)
 
 
 async def async_setup_entry(
@@ -27,5 +23,5 @@ async def async_setup_entry(
             coordinator=entry.runtime_data.coordinator,
             entity_description=entity_description,
         )
-        for entity_description in FAN_DESCRIPTIONS
+        for entity_description in ENTITY_DESCRIPTIONS
     )

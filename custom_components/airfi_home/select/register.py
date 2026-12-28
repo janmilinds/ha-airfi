@@ -24,5 +24,4 @@ class AirfiRegisterSelect(SelectEntity, AirfiEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Write the chosen option."""
-        await self.coordinator.async_write(self.entity_description.register, int(option))
-        await self.coordinator.async_request_refresh()
+        await self._async_write(self.entity_description.register, int(option))

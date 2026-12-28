@@ -409,7 +409,7 @@ async def test_older_register_map_from_the_lookup_reloads_the_entry(
     coordinator = init_integration.runtime_data.coordinator
     assert init_integration.state is ConfigEntryState.LOADED
     assert coordinator.last_update_success
-    assert (coordinator.input_registers, coordinator.holding_registers) == (40, 58)
+    assert coordinator.feature_manager.get_register_lengths() == (40, 58)
 
 
 @pytest.mark.unit
@@ -689,7 +689,6 @@ async def test_connection_lost_raises_issue_after_issue_threshold(hass, config_e
 
     coordinator._async_on_connection_lost()  # noqa: SLF001
 
-    assert coordinator._issue_raised is True  # noqa: SLF001
     issue_reg = ir.async_get(hass)
     expected_id = f"{ISSUE_DEVICE_UNREACHABLE}_{config_entry.entry_id}"
     issue = issue_reg.async_get_issue(DOMAIN, expected_id)
@@ -718,7 +717,6 @@ async def test_connection_restored_deletes_issue(hass, config_entry, mock_integr
     config_entry.add_to_hass(hass)
     coordinator, _ = _make_coordinator(hass, config_entry, mock_integration)
     coordinator._connection_lost_at = asyncio.get_running_loop().time() - 100  # noqa: SLF001
-    coordinator._issue_raised = True  # noqa: SLF001
 
     issue_id = f"{ISSUE_DEVICE_UNREACHABLE}_{config_entry.entry_id}"
     ir.async_create_issue(
@@ -732,7 +730,6 @@ async def test_connection_restored_deletes_issue(hass, config_entry, mock_integr
 
     coordinator._async_on_connection_restored()  # noqa: SLF001
 
-    assert coordinator._issue_raised is False  # noqa: SLF001
     issue_reg = ir.async_get(hass)
     assert issue_reg.async_get_issue(DOMAIN, issue_id) is None
 
@@ -745,18 +742,6 @@ async def test_async_check_firmware_via_lookup_ignores_lookup_failure(hass, conf
 
     # Should not raise and should not create an issue
     await coordinator._async_check_firmware_via_lookup()  # noqa: SLF001
-
-    issue_reg = ir.async_get(hass)
-    expected_id = f"{ISSUE_UNSUPPORTED_FIRMWARE}_{config_entry.entry_id}"
-    assert issue_reg.async_get_issue(DOMAIN, expected_id) is None
-
-
-@pytest.mark.unit
-async def test_check_runtime_firmware_no_fw_noop(hass, config_entry, mock_integration) -> None:
-    """Test that _check_runtime_firmware returns early when firmware is empty."""
-    coordinator, _ = _make_coordinator(hass, config_entry, mock_integration)
-
-    coordinator._check_runtime_firmware({})  # noqa: SLF001
 
     issue_reg = ir.async_get(hass)
     expected_id = f"{ISSUE_UNSUPPORTED_FIRMWARE}_{config_entry.entry_id}"

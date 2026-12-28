@@ -82,9 +82,8 @@ The unit's filter change interval (4x08) is 0 from the factory, and a unit witho
 3x50; the filter reminder and its reset, and the CO2 entities, are of no use then. The same goes for an accessory: a
 unit without a cooker hood reads 0 in 3x40, as one with the hood's damper closed does.
 
-- ✅ Such entities are added through `async_add_entities_enabled_when_ready()` — the filter reminder's through
-  `async_add_filter_reminder_entities()`, a register entity's through `needs_reading_of`: registered as disabled while
-  the check fails, and enabled once it passes. This departs on purpose from `haci.entities`' "not via `disabled_by`":
+- ✅ Such entities are added through `async_add_entities_enabled_when_ready()` — a register entity through its
+  description's `needs_reading_of`, the filter reminder's reset directly: registered as disabled while the check fails, and enabled once it passes. This departs on purpose from `haci.entities`' "not via `disabled_by`":
   the interval, the sensor and the accessory can change at any time, also on the unit's control panel, and a user can
   still enable the entities by hand.
 - ✅ Where a missing accessory reads the same as a fitted one, `missing_reads` names that decoded value next to

@@ -175,6 +175,8 @@ FORCED_CONTROL = _number(2, range(3))
 Reads 1 during every emergency stop, also one by the fire risk alarm or the emergency stop circuit, so a 1 does not
 mean that a command wrote it. `FAN_SPEED` reads 0 meanwhile.
 """
+FORCED_CONTROL_OFF = 0
+FORCED_CONTROL_STOP = 1
 SUPPLY_AIR_TEMPERATURE_SETPOINT = _holding(5, signed_tenths, encode=tenths, accepts=range(50, 261))
 """Whole °C only: the unit drops the tenths, so 215 sets 21 °C."""
 WATER_COIL_SETPOINTS = range(130, 261)
@@ -208,8 +210,6 @@ SAUNA_FUNCTION = _switch(57)
 FIREPLACE_FUNCTION = _switch(58)
 CARBON_DIOXIDE_BOOST_LIMIT = _number(60, range(200, 3001))
 """The reading in ppm above which the CO2 boost raises both fans."""
-CARBON_DIOXIDE_BOOST_LIMIT_DEFAULT = 900
-"""The CO2 boost limit a new unit comes with."""
 CARBON_DIOXIDE_BOOST = _switch(61)
 BOOST_TIME = _number(62, range(121))
 """Minutes of boost left; writing N starts a boost that counts down once a minute, writing 0 stops it."""

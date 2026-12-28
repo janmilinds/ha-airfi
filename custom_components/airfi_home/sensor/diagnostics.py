@@ -1,13 +1,8 @@
 """Diagnostic sensor entities for Airfi."""
 
-from typing import TYPE_CHECKING
-
 from custom_components.airfi_home.entity import AirfiEntity
 from homeassistant.components.sensor import SensorEntity, SensorEntityDescription
 from homeassistant.const import EntityCategory
-
-if TYPE_CHECKING:
-    from custom_components.airfi_home.coordinator import AirfiDataUpdateCoordinator
 
 ENTITY_DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
     SensorEntityDescription(
@@ -27,14 +22,6 @@ ENTITY_DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
 
 class AirfiDiagnosticSensor(SensorEntity, AirfiEntity):
     """Diagnostic sensor that reads a string value from coordinator data."""
-
-    def __init__(
-        self,
-        coordinator: AirfiDataUpdateCoordinator,
-        entity_description: SensorEntityDescription,
-    ) -> None:
-        """Initialize the sensor."""
-        super().__init__(coordinator, entity_description)
 
     @property
     def native_value(self) -> str | None:

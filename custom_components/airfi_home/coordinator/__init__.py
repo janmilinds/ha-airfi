@@ -6,9 +6,9 @@ data updates and distributing them to all entities in the integration.
 
 Package structure:
 - base.py: Main coordinator class (AirfiDataUpdateCoordinator)
-- data_processing.py: Data validation, transformation, and caching utilities
-- error_handling.py: Logging of connection and Modbus failures
+- data_processing.py: What a poll read from the unit (AirfiDeviceData)
 - firmware.py: Daily check of the newest firmware version (AirfiFirmwareCoordinator)
+- issues.py: The repair issues about a unit
 - ventilation.py: Whether both fans turn, and why and how long they have been stopped
 
 For more information on coordinators:

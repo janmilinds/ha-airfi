@@ -60,11 +60,7 @@ class AirfiApiClientModbusError(AirfiApiClientError):
 def _lock_for(locks: weakref.WeakValueDictionary[tuple[str, int], asyncio.Lock], host: str, port: int) -> asyncio.Lock:
     """Return the lock from the table shared by every client of the unit at this address."""
     key = (host.strip().lower().rstrip("."), port)
-    lock = locks.get(key)
-    if lock is None:
-        lock = asyncio.Lock()
-        locks[key] = lock
-    return lock
+    return locks.setdefault(key, asyncio.Lock())
 
 
 class AirfiApiClient:

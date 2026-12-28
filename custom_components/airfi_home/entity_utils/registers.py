@@ -31,7 +31,7 @@ class AirfiRegisterDescription[ValueT](EntityDescription):
     value_fn: Callable[[Any], ValueT] = _as_decoded
     """Turn the register's value into the entity's, where the entity shows something else, such as one bit of it."""
     needs_reading_of: Register[Any] | None = None
-    """Input register of a sensor or accessory the unit may not have, which the entity is no use without.
+    """Register of a sensor, accessory or setting the unit may not have, which the entity is no use without.
 
     The entity is created only where the unit reports that register, starts disabled while its decoded value is None,
     as a missing sensor's is, and is enabled once it has one. A description disabled by default stays so.
