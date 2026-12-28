@@ -457,6 +457,7 @@ async def test_emergency_stop_repair_does_not_release_a_stop_an_alarm_has_taken_
     """An alarm that comes on while the form is open keeps its stop, also once only the unit's stop flag is left."""
     client = await hass_client()
     flow = await start_repair_fix_flow(client, DOMAIN, emergency_stop_issue)
+    mock_api.get_data.return_value["holding_registers"][27 - 1] = 1
     inputs = mock_api.get_data.return_value["input_registers"]
     for on in (1, 0):
         inputs[alarm - 1] = on
@@ -470,6 +471,82 @@ async def test_emergency_stop_repair_does_not_release_a_stop_an_alarm_has_taken_
 
 
 @pytest.mark.integration
+async def test_emergency_stop_repair_looks_for_an_alarm_before_the_release(
+    hass_client: ClientSessionGenerator,
+    mock_api: SimpleNamespace,
+    emergency_stop_issue: str,
+) -> None:
+    """An alarm that came on after the last poll is found before anything is written."""
+    client = await hass_client()
+    flow = await start_repair_fix_flow(client, DOMAIN, emergency_stop_issue)
+    mock_api.get_data.return_value["input_registers"][39 - 1] = 1
+
+    result = await process_repair_fix_flow(client, flow["flow_id"], {CONF_SPEED: 3})
+
+    assert result["errors"] == {"base": "alarm_active"}
+    mock_api.write_holding_register.assert_not_awaited()
+
+
+@pytest.mark.integration
+async def test_emergency_stop_repair_names_an_alarm_that_comes_on_during_the_release(
+    hass_client: ClientSessionGenerator,
+    mock_api: SimpleNamespace,
+    emergency_stop_issue: str,
+) -> None:
+    """The freeze protection can stop the fans without the emergency stop, which is no successful start either."""
+
+    async def write(address: int, value: int) -> None:
+        if (address, value) == (2, 0):
+            _report_emergency_stop(mock_api, on=False)
+            mock_api.get_data.return_value["input_registers"][18 - 1] = 1
+
+    mock_api.write_holding_register.side_effect = write
+    client = await hass_client()
+    flow = await start_repair_fix_flow(client, DOMAIN, emergency_stop_issue)
+
+    result = await process_repair_fix_flow(client, flow["flow_id"], {CONF_SPEED: 3})
+
+    assert result["type"] == FlowResultType.FORM
+    assert result["errors"] == {"base": "alarm_active"}
+
+
+@pytest.mark.integration
+async def test_emergency_stop_repair_writes_nothing_without_a_poll_that_rules_an_alarm_out(
+    hass_client: ClientSessionGenerator,
+    mock_api: SimpleNamespace,
+    emergency_stop_issue: str,
+) -> None:
+    """A unit that does not respond to the poll before the release gets no command."""
+    client = await hass_client()
+    flow = await start_repair_fix_flow(client, DOMAIN, emergency_stop_issue)
+    mock_api.get_data.side_effect = AirfiApiClientConnectionError("lost")
+
+    result = await process_repair_fix_flow(client, flow["flow_id"], {CONF_SPEED: 3})
+
+    assert result["errors"] == {"base": "start_failed"}
+    mock_api.write_holding_register.assert_not_awaited()
+
+
+@pytest.mark.integration
+async def test_emergency_stop_repair_writes_nothing_while_the_entry_is_not_loaded(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    mock_api: SimpleNamespace,
+    init_integration: MockConfigEntry,
+    emergency_stop_issue: str,
+) -> None:
+    """An entry that waits for the unit to respond has nothing to release the stop through."""
+    client = await hass_client()
+    flow = await start_repair_fix_flow(client, DOMAIN, emergency_stop_issue)
+    await hass.config_entries.async_unload(init_integration.entry_id)
+
+    result = await process_repair_fix_flow(client, flow["flow_id"], {CONF_SPEED: 3})
+
+    assert result["errors"] == {"base": "start_failed"}
+    mock_api.write_holding_register.assert_not_awaited()
+
+
+@pytest.mark.integration
 async def test_emergency_stop_repair_does_not_succeed_without_a_poll_that_shows_the_release(
     hass_client: ClientSessionGenerator,
     issue_registry: ir.IssueRegistry,
@@ -477,9 +554,14 @@ async def test_emergency_stop_repair_does_not_succeed_without_a_poll_that_shows_
     emergency_stop_issue: str,
 ) -> None:
     """The unit takes every write, but the poll that would show whether the stop came back fails."""
+
+    async def write(address: int, _value: int) -> None:
+        if address == 1:
+            mock_api.get_data.side_effect = AirfiApiClientConnectionError("lost")
+
+    mock_api.write_holding_register.side_effect = write
     client = await hass_client()
     flow = await start_repair_fix_flow(client, DOMAIN, emergency_stop_issue)
-    mock_api.get_data.side_effect = AirfiApiClientConnectionError("lost")
 
     result = await process_repair_fix_flow(client, flow["flow_id"], {CONF_SPEED: 3})
 

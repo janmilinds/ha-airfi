@@ -160,9 +160,9 @@ rules:
   repair-issues:
     status: done
     comment: >
-      An unreachable unit raises a fixable issue whose flow asks for the new address; fans a command has kept stopped
-      raise one whose flow starts them; fans that stand with no command to explain it raise one that names the cause
-      and says what to check; unsupported software raises one that says what to update. All are linked to the entry and
+      An unreachable unit raises a fixable issue whose flow asks for the new address; fans that speed 0
+      has kept stopped raise one whose flow starts them; fans that stand although the speed is not 0 raise one that
+      names the cause and says what to check, fixable when it is an emergency stop no alarm explains; unsupported software raises one that says what to update. All are linked to the entry and
       deleted once the unit responds, the stop is released, the fans turn or the software is supported, a reload
       included.
   stale-devices:

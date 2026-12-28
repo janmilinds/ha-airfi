@@ -181,19 +181,27 @@ class EmergencyStopRepairFlow(VentilationStoppedRepairFlow):
     async def _async_start(self, speed: int) -> str | None:
         """Release the stop and set the speed; return an error also when no poll shows that the stop has ended.
 
-        An alarm can take over the stop while the form is open, and its stop is not released.
+        An alarm can take over the stop while the form is open, and its stop is not released, so a poll before the
+        release and one after it look for an alarm.
         """
-        if (
-            self._entry.state is ConfigEntryState.LOADED
-            and self._entry.runtime_data.coordinator.stop_cause in ALARM_CAUSES
-        ):
-            return "alarm_active"
+        if self._entry.state is not ConfigEntryState.LOADED:
+            return "start_failed"
+        coordinator = self._entry.runtime_data.coordinator
+        await coordinator.async_refresh()
+        if (error := self._poll_error(coordinator)) is not None:
+            return error
         if (error := await super()._async_start(speed)) is not None:
             return error
-        coordinator = self._entry.runtime_data.coordinator
+        if (error := self._poll_error(coordinator)) is not None:
+            return error
+        return "stop_held" if coordinator.data.emergency_stop else None
+
+    @staticmethod
+    def _poll_error(coordinator: AirfiDataUpdateCoordinator) -> str | None:
+        """Return the error to show when the last poll failed or shows an alarm behind the stop, or None."""
         if not coordinator.last_update_success:
             return "start_failed"
-        return "stop_held" if coordinator.data.emergency_stop else None
+        return "alarm_active" if coordinator.stop_cause in ALARM_CAUSES else None
 
     async def _async_write(self, coordinator: AirfiDataUpdateCoordinator, speed: int) -> None:
         """Release the stop first, and leave the unit the time to turn it on again."""

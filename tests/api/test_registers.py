@@ -57,6 +57,7 @@ DOCUMENTED_NAMES = {
     "SUPPLY_AIR_TEMPERATURE_SETPOINT": "Temperature setpoint",
     "FILTER_CHANGE_INTERVAL": "Filter change interval",
     "AWAY_MODE": "Home / away",
+    "ALARM_ACKNOWLEDGEMENT": "Critical alarm acknowledgement",
     "FILTER_CHANGE_REMINDER": "Filter change reminder",
     "BYPASS_EXTRACT_AIR_THRESHOLD": "Bypass setpoint",
     "BYPASS_OUTDOOR_AIR_THRESHOLD": "Bypass outdoor air lower limit",

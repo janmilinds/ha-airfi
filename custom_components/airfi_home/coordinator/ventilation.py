@@ -4,6 +4,7 @@ from collections import deque
 from enum import StrEnum
 
 from custom_components.airfi_home.api.registers import (
+    ALARM_ACKNOWLEDGEMENT,
     EXTRACT_FAN_OUTPUT,
     EXTRACT_FAN_ROTATION_SPEED,
     FAN_FAULT,
@@ -111,7 +112,8 @@ class VentilationMonitor:
         """Why a fan stands although the speed is not 0, or None while nothing but speed 0 stops them."""
         self.unexplained_since: float | None = None
         """When the fans were first seen standing for the reasons in unexplained_stop, or None."""
-        self._alarms: set[StopCause] = set()
+        self._alarms: frozenset[StopCause] = frozenset()
+        self._last_active_alarms: frozenset[StopCause] = frozenset()
         self._freezing_since: float | None = None
         self._freezing_last: float | None = None
         self._running = {register: FanReadings() for register in FAN_ROTATION_SPEEDS}
@@ -148,13 +150,7 @@ class VentilationMonitor:
             if fan.stands(None if register == excused else self._driven_rotation_speed(data, register), now)
         ]
         freezing = self._freezing_stops(data, now)
-        # With alarm acknowledgement on, the unit keeps its stop flag after the alarm itself has ended.
-        if not data.emergency_stop:
-            self._alarms.clear()
-        if data.emergency_stop and data.is_on(FIRE_RISK_ALARM):
-            self._alarms.add(StopCause.FIRE_RISK_ALARM)
-        if data.is_on(FREEZING_RISK_ALARM):
-            self._alarms.add(StopCause.FREEZING_RISK)
+        self._follow_alarms(data)
         if data.emergency_stop and StopCause.FIRE_RISK_ALARM in self._alarms:
             cause = StopCause.FIRE_RISK_ALARM
         elif freezing or (data.emergency_stop and StopCause.FREEZING_RISK in self._alarms):
@@ -176,6 +172,29 @@ class VentilationMonitor:
             starts.append(self.unexplained_since)
         self.unexplained_since = min(starts)
 
+    def _follow_alarms(self, data: AirfiDeviceData) -> None:
+        """Find the alarms that explain an emergency stop.
+
+        With alarm acknowledgement on, the unit keeps the stop after the alarm has ended, so the alarm stays its cause.
+        With it off, the stop ends up to a second after the alarm, so the alarm counts for one more poll; a stop that
+        lasts longer has another cause.
+        """
+        active = frozenset(
+            cause
+            for cause, on in (
+                (StopCause.FIRE_RISK_ALARM, data.emergency_stop and data.is_on(FIRE_RISK_ALARM)),
+                (StopCause.FREEZING_RISK, data.is_on(FREEZING_RISK_ALARM)),
+            )
+            if on
+        )
+        if not data.emergency_stop:
+            self._alarms = active
+        elif data.is_on(ALARM_ACKNOWLEDGEMENT):
+            self._alarms |= active
+        else:
+            self._alarms = active | self._last_active_alarms
+        self._last_active_alarms = active
+
     def _freezing_stops(self, data: AirfiDeviceData, now: float) -> bool:
         """Return whether the unit's freeze protection stops the fans.
 
@@ -196,13 +215,13 @@ class VentilationMonitor:
     def restore_alarm(self, cause: str) -> None:
         """Take over an alarm a stop was named after before a restart: the unit may still hold it until it is reset."""
         if cause in ALARM_CAUSES:
-            self._alarms.add(StopCause(cause))
+            self._alarms |= {StopCause(cause)}
 
     def _clear_unexplained(self) -> None:
         """Forget the unexplained stop, which has ended or turned into one by speed 0."""
         self.unexplained_stop = None
         self.unexplained_since = None
-        self._alarms.clear()
+        self._alarms = self._last_active_alarms = frozenset()
 
     @staticmethod
     def _driven_rotation_speed(data: AirfiDeviceData, register: Register[int]) -> int | None:

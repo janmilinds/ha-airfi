@@ -183,6 +183,8 @@ FILTER_CHANGE_INTERVAL = _number(8, range(7))
 """Reminders a year, 0 for none; the unit stores a higher number as 6."""
 AWAY_MODE = _switch(12)
 """On in away mode, which runs the fans at speed 1; off at home, which restores the speed before it."""
+ALARM_ACKNOWLEDGEMENT = _switch(27)
+"""On when an emergency stop by an alarm stays on after the alarm has ended, until `FORCED_CONTROL` is written 0."""
 FILTER_CHANGE_REMINDER = _holding(34, is_on, encode=int, accepts=range(1))
 """On when the filters are due.
 

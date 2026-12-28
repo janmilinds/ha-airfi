@@ -25,6 +25,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
 SPEED = registers.FAN_SPEED.address
+ALARM_ACKNOWLEDGEMENT = 27
 FORCED_CONTROL = registers.FORCED_CONTROL.address
 EMERGENCY_STOP = registers.EMERGENCY_STOP.address
 FAN_FAULT = registers.FAN_FAULT.address
@@ -287,11 +288,13 @@ async def test_alarm_the_unit_holds_keeps_its_name_over_a_reload(
     freezer: FrozenDateTimeFactory,
     issue_registry: ir.IssueRegistry,
     mock_api: SimpleNamespace,
+    holding_registers: list[int],
     emergency_stop: EmergencyStop,
     init_integration: MockConfigEntry,
 ) -> None:
     """After a reload, a stop the unit holds after a fire risk alarm still names the alarm, not a stop of unknown origin."""
     inputs = mock_api.get_data.return_value["input_registers"]
+    holding_registers[ALARM_ACKNOWLEDGEMENT - 1] = 1
     emergency_stop(on=True)
     inputs[FIRE_RISK_ALARM - 1] = 1
     await _poll(hass, freezer)
@@ -354,12 +357,14 @@ async def test_freeze_protection_issue_follows_the_model_over_a_reload(
     freezer: FrozenDateTimeFactory,
     issue_registry: ir.IssueRegistry,
     mock_api: SimpleNamespace,
+    holding_registers: list[int],
     emergency_stop: EmergencyStop,
     init_integration: MockConfigEntry,
     translation_key: str,
 ) -> None:
     """Without a water coil the freeze protection's issue has its own text, and a stop the unit holds keeps it."""
     inputs = mock_api.get_data.return_value["input_registers"]
+    holding_registers[ALARM_ACKNOWLEDGEMENT - 1] = 1
     emergency_stop(on=True)
     inputs[FREEZING_RISK - 1] = 1
     await _poll(hass, freezer)
