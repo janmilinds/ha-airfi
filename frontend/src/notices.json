@@ -12,7 +12,7 @@
   {
     "entity": ["binary_sensor", "emergency_stop"],
     "level": "fault",
-    "causes": ["fire_risk_alarm", "freezing_risk_alarm"]
+    "causes": ["fire_risk_alarm", "freezing_risk"]
   },
   { "entity": ["binary_sensor", "error_e3"], "code": "E3", "level": "fault" },
   { "entity": ["binary_sensor", "error_e4"], "code": "E4", "level": "fault" },
@@ -26,6 +26,7 @@
     "causes": [
       "fire_risk_alarm",
       "freezing_risk_alarm",
+      "freezing_risk",
       "emergency_stop",
       "error_e1",
       "error_e3",
@@ -34,7 +35,12 @@
       "fan_fault"
     ]
   },
-  { "entity": ["binary_sensor", "error_e5"], "code": "E5", "level": "fault", "causes": ["freezing_risk_alarm"] },
+  {
+    "entity": ["binary_sensor", "error_e5"],
+    "code": "E5",
+    "level": "fault",
+    "causes": ["freezing_risk_alarm", "freezing_risk"]
+  },
   { "entity": ["binary_sensor", "error_e2"], "code": "E2", "level": "fault" },
   { "entity": ["binary_sensor", "error_e6"], "code": "E6", "level": "fault" },
   { "entity": ["binary_sensor", "error_e7"], "code": "E7", "level": "fault" },
@@ -44,7 +50,7 @@
     "entity": ["binary_sensor", "error_e1"],
     "code": "E1",
     "level": "fault",
-    "causes": ["fire_risk_alarm", "freezing_risk_alarm", "emergency_stop"]
+    "causes": ["fire_risk_alarm", "freezing_risk", "emergency_stop"]
   },
   { "entity": ["binary_sensor", "error_e0"], "code": "E0", "level": "fault", "causes": ["fire_risk_alarm"] },
   { "entity": ["binary_sensor", "filter_change_due"], "level": "maintenance" },

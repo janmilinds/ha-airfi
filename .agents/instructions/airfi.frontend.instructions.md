@@ -43,7 +43,7 @@ startup, and browsers keep each URL for a month.
   too much alike without a name beside them. An icon the user chose always goes before them and is never
   turned.
 - The card's notices — faults, a stopped ventilation, a due filter change, a new firmware — are listed in `frontend/src/notices.json`, most
-  serious first. `causes` names the entities whose notice makes this one redundant, as one cause turns several of the
+  serious first. `causes` names the entities, or the stop causes, whose notice makes this one redundant, as one cause turns several of the
   unit's flags on; `state` is the state that needs attention when it is not `on`, `text` the key in `strings.ts` of
   a text shown instead of the entity's name, and `code` the unit's error code of an `error_eN` sensor ("E3"), which
   `tests/test_frontend.py` ties to the key. A new diagnostic binary sensor needs an entry there; `tests/test_frontend.py` fails without one. The exception is
@@ -53,6 +53,7 @@ startup, and browsers keep each URL for a month.
   issue; the card never works out a cause that the entities' current states do not show. `stopCauses` in `notices.json`
   gives the causes a notice also stands for while its own entity is off or disabled, each with its text in
   `strings.ts`: the unit can hold the stop of an alarm that has ended. That notice opens the running sensor.
+  A freezing risk alarm that is on does not hide the emergency stop, which can be a stop of its own.
 - The notices open from the key in the card's top corner, which is always there; a dot on it takes the most serious
   notice's color. A fault while the fans run replaces the usual status with "Fault E3", from the notice's
   `code`, and no option turns that off; a fault without a code never reaches the status line, and a stop keeps

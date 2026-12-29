@@ -134,9 +134,10 @@ async def test_every_problem_entity_has_a_notice_on_the_card(
 
 
 def test_a_notice_is_hidden_only_by_one_that_exists() -> None:
-    """The entities named as a notice's cause have notices themselves, which is what the card shows instead."""
+    """What a notice names as its cause, an entity or a stop cause, has a notice that the card shows instead."""
     notices = json.loads(CARD_NOTICES.read_text(encoding="utf-8"))
     keys = {notice["entity"][1] for notice in notices}
+    keys |= {cause for notice in notices for cause in notice.get("stopCauses", {})}
 
     causes = {cause for notice in notices for cause in notice.get("causes", [])}
 

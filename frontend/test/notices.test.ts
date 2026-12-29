@@ -93,13 +93,24 @@ describe("activeNotices", () => {
   it("shows an alarm by its own sensor while that is on", () => {
     const listed = notices({
       "binary_sensor.freezing_risk_alarm": "on",
-      "binary_sensor.emergency_stop": "on",
-      "binary_sensor.error_e1": "on",
       "binary_sensor.error_e5": "on",
       "binary_sensor.ventilation_running": stopped("freezing_risk"),
     });
     expect(listed.map(({ entityId }) => entityId)).toEqual([id("binary_sensor.freezing_risk_alarm")]);
     expect(listed[0].text).toBeUndefined();
+  });
+
+  it("lists an emergency stop beside a freezing risk alarm, as it can be a stop of its own", () => {
+    const listed = notices({
+      "binary_sensor.freezing_risk_alarm": "on",
+      "binary_sensor.emergency_stop": "on",
+      "binary_sensor.error_e1": "on",
+      "binary_sensor.ventilation_running": stopped("freezing_risk"),
+    });
+    expect(listed.map(({ entityId }) => entityId)).toEqual([
+      id("binary_sensor.freezing_risk_alarm"),
+      id("binary_sensor.emergency_stop"),
+    ]);
   });
 
   it("names the freeze protection where its own sensor is disabled", () => {
@@ -122,8 +133,8 @@ describe("activeNotices", () => {
     expect(notices({ "binary_sensor.ventilation_running": running })).toEqual([]);
   });
 
-  it("names only causes that are entities in the list", () => {
-    const keys = new Set(NOTICES.map(({ entity: [, key] }) => key));
+  it("names only causes that are entities or stop causes in the list", () => {
+    const keys = new Set(NOTICES.flatMap(({ entity: [, key], stopCauses = {} }) => [key, ...Object.keys(stopCauses)]));
     for (const { causes = [] } of NOTICES) {
       for (const cause of causes) expect(keys).toContain(cause);
     }

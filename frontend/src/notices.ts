@@ -19,6 +19,7 @@ interface NoticeRule {
   text?: NoticeText;
   /** The unit's error code, such as "E3", for the notices of its error sensors. */
   code?: string;
+  /** The entities, or the stop causes, whose notice makes this one redundant. */
   causes?: string[];
   /** The card's text for each stop cause this notice also stands for. */
   stopCauses?: Record<string, NoticeText>;
@@ -55,12 +56,15 @@ export function activeNotices(
   };
   const stopped = find(RUNNING_KEY, "off");
   const stopCause = String(stopped?.stateObj.attributes.stop_cause);
-  const active = RULES.flatMap((notice): Notice[] => {
+  const active = new Map<string, Notice>();
+  for (const notice of RULES) {
     const own = find(notice.entity.join("."), notice.state ?? "on");
     const text = notice.stopCauses?.[stopCause];
-    if (stopped && text && (!own || own.entityId === stopped.entityId)) return [{ ...notice, ...stopped, text }];
-    return own ? [{ ...notice, ...own }] : [];
-  });
-  const keys = new Set(active.map(({ entity: [, key] }) => key));
-  return active.filter(({ causes }) => !causes?.some((cause) => keys.has(cause)));
+    if (stopped && text && (!own || own.entityId === stopped.entityId)) {
+      active.set(stopCause, { ...notice, ...stopped, text });
+    } else if (own) {
+      active.set(notice.entity[1], { ...notice, ...own });
+    }
+  }
+  return [...active.values()].filter(({ causes }) => !causes?.some((cause) => active.has(cause)));
 }
