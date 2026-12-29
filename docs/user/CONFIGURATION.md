@@ -490,6 +490,22 @@ actions:
 
 The trigger has no `from`, so that it also works when an update fails just before the stop is seen. If the connection to the unit is lost and restored while the ventilation is stopped, you get the notification again.
 
+To name the cause in the notification, use this message instead. It gives the cause in the language of Home Assistant, such as **Fire risk alarm**, and leaves it out when the attribute is empty:
+
+```yaml
+message: >-
+  The ventilation has stopped.
+  {% if trigger.to_state.attributes.stop_cause %}
+  Cause: {{ state_attr_translated(trigger.entity_id, 'stop_cause') }}.
+  {% endif %}
+```
+
+To act on one cause only, compare the value, such as `fire_risk_alarm`, in a template condition:
+
+```yaml
+conditions: "{{ trigger.to_state.attributes.stop_cause == 'fire_risk_alarm' }}"
+```
+
 **HomeKit:** Apple Home has no sensor type for this, so HomeKit Bridge shows it as an occupancy sensor: occupancy is detected while the fans turn. In the Home app, you can turn on its notifications or use it in an automation to be alerted when the ventilation stops. If you do not want it in Apple Home, exclude the entity in the options of HomeKit Bridge.
 
 #### Ventilation stopped
