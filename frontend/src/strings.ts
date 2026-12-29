@@ -204,7 +204,7 @@ const pl: Strings = {
   speedGroup: "Prędkość",
   cardDescription: "Steruj wentylacją jak z panelu urządzenia",
   speed: (n) => `Prędkość ${n}`,
-  boostLeft: (m) => `Wzmocnienie ${m} min`,
+  boostLeft: (m) => `Wzmocn. ${m} min`,
   boostMinutes: (m) => `Wzmocnienie przez ${m} minut`,
   noBoost: "Wzmocnienie nie jest dostępne na tym urządzeniu",
   noDevice: "Wybierz urządzenie Airfi w ustawieniach karty",
