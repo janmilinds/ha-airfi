@@ -24,7 +24,7 @@ class AirfiReleaseEmergencyStopButton(ButtonEntity, AirfiEntity):
     """Return the unit to the speed, and to the away mode, it had before the emergency stop."""
 
     async def async_press(self) -> None:
-        """Release the stop, and raise an error when the unit does not show that it has ended.
+        """Release the stop, and raise an error when the unit does not show that the fans can start.
 
         Without a stop nothing is written, because the release would end away mode. A stop by the unit's own alarm is
         left to the unit.
@@ -39,7 +39,7 @@ class AirfiReleaseEmergencyStopButton(ButtonEntity, AirfiEntity):
             )
         if not coordinator.data.emergency_stop:
             return
-        if coordinator.held_by_alarm:
+        if coordinator.data.ventilation.held_by_alarm:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="emergency_stop_alarm")
 
         away = coordinator.data.is_on(AWAY_MODE)
@@ -52,5 +52,7 @@ class AirfiReleaseEmergencyStopButton(ButtonEntity, AirfiEntity):
             await coordinator.async_refresh()
         if not coordinator.last_update_success:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="emergency_stop_unconfirmed")
+        if coordinator.data.ventilation.held_by_alarm:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="emergency_stop_alarm_after_release")
         if coordinator.data.emergency_stop:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="emergency_stop_held")

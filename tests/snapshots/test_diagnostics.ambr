@@ -7,7 +7,7 @@
         'modbus_register_version',
         'holding_registers',
         'input_registers',
-        'ventilation_running',
+        'ventilation',
         'polled_at',
       ]),
       'last_update_success': True,
@@ -121,7 +121,11 @@
         '3x00042': 0,
       }),
       'modbus_register_version': '2.7.0',
-      'ventilation_running': False,
+      'ventilation': dict({
+        'held_by_alarm': False,
+        'running': False,
+        'stop_cause': 'speed_0',
+      }),
     }),
     'devices': list([
       dict({

@@ -160,7 +160,7 @@ rename it there. Renaming the unit in the list changes only the list.
 | **Water coil temperature**                               | `sensor`           | The water coil's freeze protection sensor (°C; diagnostic, disabled by default without a water coil)     |
 | **Relative humidity**                                    | `sensor`           | Indoor relative humidity (%)                                                                             |
 | **Carbon dioxide**                                       | `sensor`           | Carbon dioxide reading (ppm); firmware 4.0.0 or newer, enabled with the sensor                           |
-| **Ventilation running**                                  | `binary_sensor`    | On while both fans turn                                                                                  |
+| **Ventilation running**                                  | `binary_sensor`    | On while both fans turn; the **Stop cause** attribute shows why it is off                                |
 | **Heat recovery bypass**, **Defrost**                    | `binary_sensor`    | The unit leads the air past the heat recovery cell, or defrosts it (diagnostic)                          |
 | **Cooker hood damper**                                   | `binary_sensor`    | Whether the unit reports a connected cooker hood's damper as open (diagnostic, enabled once it opens)    |
 | **Fan fault**, **Emergency stop**, **Fire risk alarm**   | `binary_sensor`    | The unit's fault and alarm flags (diagnostic)                                                            |

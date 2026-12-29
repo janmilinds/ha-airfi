@@ -144,6 +144,9 @@
     "emergency_stop_alarm": {
       "message": "The emergency stop was not released, because the fire risk alarm or the freeze protection keeps the fans stopped. Check the alarm on the device. If the fans stay stopped after the alarm is over, switch the device off and on again."
     },
+    "emergency_stop_alarm_after_release": {
+      "message": "The emergency stop was released, but the fire risk alarm or the freeze protection now keeps the fans stopped. Check the alarm on the device. The fans start once the alarm no longer stops them."
+    },
     "emergency_stop_held": {
       "message": "The emergency stop came on again, so something still holds it: an alarm of the device, or a device or system wired to its emergency stop circuit. Find out what it is before you start the ventilation."
     },
@@ -342,7 +345,21 @@
         "name": "Heat recovery bypass"
       },
       "ventilation_running": {
-        "name": "Ventilation running"
+        "name": "Ventilation running",
+        "state_attributes": {
+          "stop_cause": {
+            "name": "Stop cause",
+            "state": {
+              "emergency_stop": "Emergency stop",
+              "fan_fault": "Fan fault",
+              "fan_problem": "Fan problem",
+              "fire_risk_alarm": "Fire risk alarm",
+              "freezing_risk": "Freeze protection",
+              "own_emergency_stop": "Emergency stop from Home Assistant",
+              "speed_0": "Speed 0"
+            }
+          }
+        }
       }
     },
     "button": {

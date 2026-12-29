@@ -511,6 +511,7 @@ async def test_emergency_stop_repair_names_an_alarm_that_comes_on_during_the_rel
 
 @pytest.mark.integration
 async def test_emergency_stop_repair_succeeds_after_a_freeze_that_has_ended(
+    hass: HomeAssistant,
     hass_client: ClientSessionGenerator,
     freezer: FrozenDateTimeFactory,
     mock_api: SimpleNamespace,
@@ -537,8 +538,12 @@ async def test_emergency_stop_repair_succeeds_after_a_freeze_that_has_ended(
 
     result = await process_repair_fix_flow(client, flow["flow_id"], {CONF_SPEED: 3})
 
-    assert coordinator.stop_cause is StopCause.FREEZING_RISK
     assert result["type"] == FlowResultType.CREATE_ENTRY
+    await coordinator.async_refresh()
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, emergency_stop_issue)
+    assert issue is not None
+    assert issue.data is not None
+    assert issue.data["cause"] == StopCause.FREEZING_RISK
 
 
 @pytest.mark.integration

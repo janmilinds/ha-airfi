@@ -144,6 +144,9 @@
     "emergency_stop_alarm": {
       "message": "Zatrzymanie awaryjne nie zostało zwolnione, ponieważ alarm zagrożenia pożarem lub funkcja przeciwzamrożeniowa nie pozwala wentylatorom pracować. Sprawdź alarm na urządzeniu. Jeśli po ustaniu alarmu wentylatory nie ruszą, wyłącz urządzenie i włącz je ponownie."
     },
+    "emergency_stop_alarm_after_release": {
+      "message": "Zatrzymanie awaryjne zostało zwolnione, ale alarm zagrożenia pożarem lub funkcja przeciwzamrożeniowa nie pozwala teraz wentylatorom pracować. Sprawdź alarm na urządzeniu. Wentylatory ruszą, gdy alarm nie będzie już ich zatrzymywać."
+    },
     "emergency_stop_held": {
       "message": "Zatrzymanie awaryjne włączyło się ponownie, więc coś nadal je podtrzymuje: alarm urządzenia albo urządzenie lub system podłączony do obwodu zatrzymania awaryjnego. Ustal, co to jest, zanim uruchomisz wentylację."
     },
@@ -342,7 +345,21 @@
         "name": "Bypass odzysku ciepła"
       },
       "ventilation_running": {
-        "name": "Wentylacja działa"
+        "name": "Wentylacja działa",
+        "state_attributes": {
+          "stop_cause": {
+            "name": "Przyczyna zatrzymania",
+            "state": {
+              "emergency_stop": "Zatrzymanie awaryjne",
+              "fan_fault": "Awaria wentylatora",
+              "fan_problem": "Problem z wentylatorem",
+              "fire_risk_alarm": "Alarm zagrożenia pożarem",
+              "freezing_risk": "Funkcja przeciwzamrożeniowa",
+              "own_emergency_stop": "Zatrzymanie awaryjne z Home Assistant",
+              "speed_0": "Prędkość 0"
+            }
+          }
+        }
       }
     },
     "button": {

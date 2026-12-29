@@ -192,7 +192,7 @@ The **Emergency stop** button turns on the unit's own emergency stop, which stop
 
 **Release emergency stop** starts the fans again at the speed the unit had, or at one that was set during the stop, and in away mode if that was on. The fans take up to half a minute to reach their full speed. Pressing it without a stop changes nothing. It shows an error, and the fans stay stopped, when:
 
-- the fire risk alarm or the freeze protection has stopped the fans: check the alarm on the unit first
+- the fire risk alarm or the freeze protection has stopped the fans, or stops them right after the release: check the alarm on the unit first
 - something else holds the stop, such as a device wired to the unit's emergency stop circuit
 
 > [!IMPORTANT]
@@ -454,12 +454,26 @@ If a temperature sensor in the unit is missing or broken, the unit reports a val
 | ----------------------- | ------------ | ------- | ----------------------- |
 | **Ventilation running** | running      | yes     | On while both fans turn |
 
-The sensor is off when either fan has stopped or runs below its normal speed:
+The sensor is off when either fan has stopped or runs below its normal speed, also while the other one runs: the unit needs both to ventilate as it should.
 
 - **At once**, when the speed is 0, or when the unit reports an emergency stop, a freezing risk alarm or a fan fault.
 - **After two minutes**, when a fan turns slower than 100 rpm, even if the unit reports no fault and whatever stopped it, such as another system that sets the fan's output to 0 %. The sensor counts the readings of the last four minutes and turns off when more than half are below 100 rpm and the fan first read low at least two minutes ago, so a single reading in either direction does not decide it. When the fan turns again, the sensor turns back on once most of the readings are above the limit again, which takes up to about two minutes. This needs the fan rotation speeds, which a unit reports from firmware 3.8.0.
 
 Away mode runs the fans at the lowest speed, so the sensor stays on. So does the fireplace function, even when its settings stop the extract fan: the unit raises the pressure indoors on purpose then, and the sensor counts the fan again once the function ends. A supply fan that stops during the function still turns the sensor off.
+
+The **Stop cause** attribute shows why the sensor is off. It names the same cause as the [repair issue](#ventilation-stopped-unexpectedly):
+
+| Stop cause                             | Value                | Meaning                                                                                                         |
+| -------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **Speed 0**                            | `speed_0`            | The speed is set to 0, such as with **Stop ventilation**                                                        |
+| **Fire risk alarm**                    | `fire_risk_alarm`    | The fire risk alarm has stopped the fans, also when the alarm is over but the unit waits for a separate reset   |
+| **Freeze protection**                  | `freezing_risk`      | The freeze protection has stopped the fans, also when its alarm is over but the unit waits for a separate reset |
+| **Emergency stop from Home Assistant** | `own_emergency_stop` | The **Emergency stop** button has stopped the fans                                                              |
+| **Emergency stop**                     | `emergency_stop`     | The emergency stop is on for another reason                                                                     |
+| **Fan fault**                          | `fan_fault`          | The unit reports that a fan has stopped                                                                         |
+| **Fan problem**                        | `fan_problem`        | A fan runs below its normal speed, and the unit reports no fault                                                |
+
+The attribute is empty while both fans run, and when a fan has stopped only because another system has set its output to 0 %.
 
 To get a notification when the ventilation stops:
 
@@ -475,6 +489,22 @@ actions:
 ```
 
 The trigger has no `from`, so that it also works when an update fails just before the stop is seen. If the connection to the unit is lost and restored while the ventilation is stopped, you get the notification again.
+
+To name the cause in the notification, use this message instead. It gives the cause in the language of Home Assistant, such as **Fire risk alarm**, and leaves it out when the attribute is empty:
+
+```yaml
+message: >-
+  The ventilation has stopped.
+  {% if trigger.to_state.attributes.stop_cause %}
+  Cause: {{ state_attr_translated(trigger.entity_id, 'stop_cause') }}.
+  {% endif %}
+```
+
+To act on one cause only, compare the value, such as `fire_risk_alarm`, in a template condition:
+
+```yaml
+conditions: "{{ trigger.to_state.attributes.stop_cause == 'fire_risk_alarm' }}"
+```
 
 **HomeKit:** Apple Home has no sensor type for this, so HomeKit Bridge shows it as an occupancy sensor: occupancy is detected while the fans turn. In the Home app, you can turn on its notifications or use it in an automation to be alerted when the ventilation stops. If you do not want it in Apple Home, exclude the entity in the options of HomeKit Bridge.
 
@@ -770,11 +800,11 @@ The three dots in the card's top right corner open the notices. When something n
 | Yellow | **Filter change due**                                                                                                                |
 | Blue   | **Update available**: Airfi has released a newer firmware                                                                            |
 
-The view lists every notice, the most serious first, or reads **Nothing needs attention**; while the unit cannot be reached, it reads **Unavailable**. Selecting a notice opens the details of that sensor or, for **Update available**, the steps for installing the firmware. The cross in the corner, or the Escape key, closes the view. When one cause turns on several sensors, the list shows only the cause: during a fire risk alarm the unit also reports an emergency stop and the errors E0 and E1, and the list reads **Fire risk alarm**. **Ventilation stopped** appears only when no alarm or fault explains the stop.
+The view lists every notice, the most serious first, or reads **Nothing needs attention**; while the unit cannot be reached, it reads **Unavailable**. Selecting a notice opens the details of that sensor or, for **Update available**, the steps for installing the firmware. The cross in the corner, or the Escape key, closes the view. When one cause turns on several sensors, the list shows only the cause: during a fire risk alarm the unit also reports an emergency stop and the errors E0 and E1, and the list reads **Fire risk alarm**. If the alarm is over but the unit keeps the fans stopped until it is reset, the list reads **Stopped by the fire risk alarm**, or **Stopped by the freeze protection**, as the repair issue does. **A fan has a problem** means that a fan has stopped or runs below its normal speed, and the unit reports no fault. **Ventilation stopped** appears only when no alarm or fault explains the stop.
 
-While the fans keep running despite a fault, such as one fan that has stopped or a sensor error, the status in the middle names the fault by its error code in red, such as **Fault E3**. A stop shows **Stopped**. With **Show the status** turned off, a fault shows only as the dot.
+While the fans keep running despite a fault, such as one fan that has stopped or a sensor error, the status in the middle names the fault by its error code in red, such as **Fault E3**. A stop shows **Stopped**, also when only one fan stands and the unit gives no error code for it; the notices then show the cause. With **Show the status** turned off, a fault shows only as the dot.
 
-A notice disappears when its cause is over: for the filters, when you press **Reset filter reminder**, and for a firmware version you do not want to install, when you skip it. A disabled sensor gives no notice.
+A notice disappears when its cause is over: for the filters, when you press **Reset filter reminder**, and for a firmware version you do not want to install, when you skip it. A disabled sensor gives no notice, but an alarm that has stopped the ventilation is still named as the cause.
 
 ### Card settings
 

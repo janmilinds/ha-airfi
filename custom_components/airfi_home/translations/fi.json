@@ -144,6 +144,9 @@
     "emergency_stop_alarm": {
       "message": "Hätäpysäytystä ei vapautettu, koska palovaarahälytys tai jäätymissuoja pitää puhaltimet pysäytettyinä. Tarkista hälytys laitteesta. Jos puhaltimet eivät käynnisty hälytyksen päätyttyä, sammuta laite ja käynnistä se uudelleen."
     },
+    "emergency_stop_alarm_after_release": {
+      "message": "Hätäpysäytys vapautettiin, mutta palovaarahälytys tai jäätymissuoja pitää nyt puhaltimet pysäytettyinä. Tarkista hälytys laitteesta. Puhaltimet käynnistyvät, kun hälytys ei enää pysäytä niitä."
+    },
     "emergency_stop_held": {
       "message": "Hätäpysäytys meni uudelleen päälle, joten jokin pitää sitä edelleen päällä: laitteen hälytys tai laitteen hätäpysäytyspiiriin kytketty laite tai järjestelmä. Selvitä, mikä se on, ennen kuin käynnistät ilmanvaihdon."
     },
@@ -342,7 +345,21 @@
         "name": "Lämmöntalteenoton ohitus"
       },
       "ventilation_running": {
-        "name": "Ilmanvaihto käynnissä"
+        "name": "Ilmanvaihto käynnissä",
+        "state_attributes": {
+          "stop_cause": {
+            "name": "Pysähtymisen syy",
+            "state": {
+              "emergency_stop": "Hätäpysäytys",
+              "fan_fault": "Puhallinvika",
+              "fan_problem": "Puhallinongelma",
+              "fire_risk_alarm": "Palovaarahälytys",
+              "freezing_risk": "Jäätymissuoja",
+              "own_emergency_stop": "Hätäpysäytys Home Assistantista",
+              "speed_0": "Nopeus 0"
+            }
+          }
+        }
       }
     },
     "button": {

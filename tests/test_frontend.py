@@ -13,6 +13,7 @@ from pytest_homeassistant.typing import ClientSessionGenerator
 from custom_components.airfi_home.binary_sensor.alarms import ERROR_CODES
 from custom_components.airfi_home.binary_sensor.status import ENTITY_DESCRIPTIONS as STATUS_DESCRIPTIONS
 from custom_components.airfi_home.const import DOMAIN
+from custom_components.airfi_home.coordinator.ventilation import ALARM_CAUSES, StopCause
 from custom_components.airfi_home.utils.frontend import CARD_PATH, CARD_URL
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
@@ -133,15 +134,25 @@ async def test_every_problem_entity_has_a_notice_on_the_card(
 
 
 def test_a_notice_is_hidden_only_by_one_that_exists() -> None:
-    """The entities named as a notice's cause have notices themselves, which is what the card shows instead."""
+    """What a notice names as its cause, an entity or a stop cause, has a notice that the card shows instead."""
     notices = json.loads(CARD_NOTICES.read_text(encoding="utf-8"))
     keys = {notice["entity"][1] for notice in notices}
+    keys |= {cause for notice in notices for cause in notice.get("stopCauses", {})}
 
     causes = {cause for notice in notices for cause in notice.get("causes", [])}
 
     assert causes
     assert causes <= keys
     assert {notice["level"] for notice in notices} == {"fault", "maintenance", "update"}
+
+
+def test_the_stop_causes_of_the_notices_are_the_running_sensors() -> None:
+    """The card compares them with the sensor's attribute, so a renamed cause would show as another stop."""
+    notices = json.loads(CARD_NOTICES.read_text(encoding="utf-8"))
+    causes = [cause for notice in notices for cause in notice.get("stopCauses", {})]
+
+    assert ALARM_CAUSES < set(causes) <= set(StopCause)
+    assert len(causes) == len(set(causes))
 
 
 def test_each_error_sensor_notice_carries_its_code() -> None:
@@ -157,6 +168,7 @@ def test_a_notice_with_its_own_text_has_that_text() -> None:
     """The card's own texts for notices exist, as the card would otherwise show nothing in the row."""
     notices = json.loads(CARD_NOTICES.read_text(encoding="utf-8"))
     texts = {notice["text"] for notice in notices if "text" in notice}
+    texts |= {text for notice in notices for text in notice.get("stopCauses", {}).values()}
 
     assert texts
     source = (CARD_SOURCES / "strings.ts").read_text(encoding="utf-8")

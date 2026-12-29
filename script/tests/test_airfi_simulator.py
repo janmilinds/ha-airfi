@@ -888,11 +888,11 @@ def test_fixed_stop_or_fire_risk_alarm_stops_the_fans(fixed: dict[int, int], exp
         pytest.param({17: 1}, None, "emergency_stop", id="hardwired stop"),
         pytest.param({39: 1}, None, "fire_risk_alarm", id="fire risk alarm"),
         pytest.param({}, (2, 1), "emergency_stop", id="emergency stop by a command"),
-        pytest.param({}, (1, 0), None, id="speed 0"),
+        pytest.param({}, (1, 0), "speed_0", id="speed 0"),
     ],
 )
 def test_integration_names_each_stop_from_the_registers_the_unit_reports(
-    firmware: Version, fixed: dict[int, int], write: tuple[int, int] | None, cause: str | None
+    firmware: Version, fixed: dict[int, int], write: tuple[int, int] | None, cause: str
 ) -> None:
     """Every emergency stop also reads as speed 0, which the integration must not take for a stop by speed 0."""
     unit = _unit(firmware=firmware, model=min(airfi_simulator.MODELS_250), fixed_input_registers=fixed)
@@ -903,11 +903,11 @@ def test_integration_names_each_stop_from_the_registers_the_unit_reports(
     )
     monitor = ventilation.VentilationMonitor()
 
-    running = monitor.update(data_processing.AirfiDeviceData("", "", holdings, inputs), 0)
+    state = monitor.update(data_processing.AirfiDeviceData("", "", holdings, inputs), 0)
 
-    assert not running
-    assert monitor.unexplained_stop == cause
-    assert (monitor.stopped_since is None) is (cause is not None)
+    assert not state.running
+    assert state.stop_cause == cause
+    assert (monitor.stopped_since is None) is (cause != "speed_0")
 
 
 @pytest.mark.parametrize(

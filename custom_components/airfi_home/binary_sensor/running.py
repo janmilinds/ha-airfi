@@ -1,4 +1,4 @@
-"""Whether the unit ventilates: on while both fans turn."""
+"""Whether the unit ventilates: on while both fans turn, with the cause as an attribute while they do not."""
 
 from custom_components.airfi_home.entity import AirfiEntity
 from homeassistant.components.binary_sensor import (
@@ -6,6 +6,8 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
     BinarySensorEntityDescription,
 )
+
+ATTR_STOP_CAUSE = "stop_cause"
 
 ENTITY_DESCRIPTIONS: tuple[BinarySensorEntityDescription, ...] = (
     BinarySensorEntityDescription(
@@ -22,4 +24,9 @@ class AirfiRunningBinarySensor(BinarySensorEntity, AirfiEntity):
     @property
     def is_on(self) -> bool:
         """Return whether both fans turn."""
-        return self.coordinator.data.ventilation_running
+        return self.coordinator.data.ventilation.running
+
+    @property
+    def extra_state_attributes(self) -> dict[str, str | None]:
+        """Return why either fan stands, the same cause as the repair issue names; None while both turn."""
+        return {ATTR_STOP_CAUSE: self.coordinator.data.ventilation.stop_cause}

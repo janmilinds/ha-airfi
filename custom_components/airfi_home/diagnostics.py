@@ -4,7 +4,7 @@ Learn more about diagnostics:
 https://developers.home-assistant.io/docs/core/integration_diagnostics
 """
 
-from dataclasses import fields
+from dataclasses import asdict, fields
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.const import CONF_HOST
@@ -124,7 +124,7 @@ async def async_get_config_entry_diagnostics(
         data_sample = {
             "firmware_version": coordinator.data.firmware_version,
             "modbus_register_version": coordinator.data.modbus_register_version,
-            "ventilation_running": coordinator.data.ventilation_running,
+            "ventilation": asdict(coordinator.data.ventilation),
             "input_registers": _registers_by_address(RegisterTable.INPUT, coordinator.data.input_registers),
             "holding_registers": _registers_by_address(RegisterTable.HOLDING, coordinator.data.holding_registers),
         }

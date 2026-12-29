@@ -27,11 +27,13 @@ custom_components/airfi_home/
 │   ├── alarms.py            # Faults, alarms and error codes
 │   ├── filter.py            # Filter change reminder
 │   ├── register.py          # Register-backed binary sensor entity
-│   ├── running.py           # Whether both fans turn
+│   ├── running.py           # Whether both fans turn, and why not
 │   └── status.py            # Heat recovery bypass, defrost and cooker hood damper
 ├── button/                  # Button platform
 │   ├── __init__.py          # Platform setup
+│   ├── emergency_stop.py    # Turns the unit's emergency stop on
 │   ├── filter.py            # Filter reminder reset
+│   ├── release.py           # Releases the emergency stop
 │   └── stop.py              # Stops both fans until something sets a speed again
 ├── config_flow_handler/     # Config flow implementation
 │   ├── __init__.py          # Package exports
@@ -67,6 +69,7 @@ custom_components/airfi_home/
 ├── number/                  # Number platform
 │   ├── __init__.py          # Platform setup
 │   ├── boost.py             # Boost increase setting
+│   ├── bypass.py            # Bypass settings
 │   ├── register.py          # Register-backed number entity, CO2 boost limit
 │   └── temperature.py       # Temperature settings: supply air, away and minimum
 ├── select/                  # Select platform
@@ -143,7 +146,7 @@ and distributes updates to all entities. It is organized as a package with separ
 - `feature_manager.py` - Which firmware and Modbus map versions are supported, and how many registers a map has
 - `firmware.py` - `AirfiFirmwareCoordinator`, the daily check of the newest firmware version
 - `issues.py` - `UnitIssues`, which raises and resolves the repair issues, and the issue each stop cause gets
-- `ventilation.py` - `VentilationMonitor`, which judges over several polls whether both fans turn
+- `ventilation.py` - `VentilationMonitor`, which judges over several polls whether both fans turn, and why they do not
 
 **Core functionality:**
 
@@ -156,9 +159,12 @@ and distributes updates to all entities. It is organized as a package with separ
 - Data validation and transformation before distribution
 - A moved unit's new address comes from the discovery listener, which stores it in the entry and so reloads it; the
   coordinator never changes the address
-- `AirfiDeviceData.ventilation_running` is the one value that no single poll holds: `VentilationMonitor` judges a fan
-  by most of its readings within a window of the clock and by how long ago it first read low, and times a stop by a
-  command by the clock too, rather than by polls, because another Modbus client can make a poll fail and the user can poll at any interval
+- `AirfiDeviceData.ventilation` is the one part that no single poll holds: a frozen `VentilationState` with whether
+  both fans turn, the cause when they do not, and whether an alarm keeps them stopped. The repair issue, the running
+  sensor's `stop_cause` attribute and through it the panel card all name the cause from `VentilationMonitor`, which
+  remembers an alarm the unit holds after it has ended. It judges a fan by most of its readings within a window of the
+  clock and by how long ago it first read low, and times a stop by a command by the clock too, rather than by polls,
+  because another Modbus client can make a poll fail and the user can poll at any interval
 - Entities created by which registers the unit reports, as its Modbus map version decides
 
 **Key class:** `AirfiDataUpdateCoordinator` (exported from `coordinator/__init__.py`)

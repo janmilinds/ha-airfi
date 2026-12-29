@@ -790,6 +790,22 @@ describe("the notices", () => {
     expect(card.shadowRoot.querySelector(".sheet .notice.maintenance")).not.toBeNull();
   });
 
+  it("names the alarm that holds a stop after it has ended, and opens the sensor that shows the cause", async () => {
+    const card = await mount(
+      running(3, {
+        "binary_sensor.fire_risk_alarm": "off",
+        "binary_sensor.emergency_stop": "on",
+        "binary_sensor.ventilation_running": { state: "off", attributes: { stop_cause: "fire_risk_alarm" } },
+      })
+    );
+    expect(status(card)).toBe("Stopped");
+    await press(card, "More, 1 notice");
+    expect(text(card, ".sheet li")).toBe("Stopped by the fire risk alarm");
+    const opened = moreInfo(card);
+    card.shadowRoot.querySelector<HTMLButtonElement>(".sheet .notice")?.click();
+    expect(opened).toHaveBeenCalledWith({ entityId: id("binary_sensor.ventilation_running") });
+  });
+
   it("opens an entity's dialog from its notice", async () => {
     const card = await mount(running(3, { "binary_sensor.error_e2": "on" }));
     await press(card, "More, 1 notice");
