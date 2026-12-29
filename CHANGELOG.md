@@ -5,6 +5,44 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.0](https://github.com/janmilinds/ha-airfi/compare/v2.3.0...v2.4.0) (2026-12-29)
+
+
+### 🎉 What's new
+
+* **binary_sensor:** show why the ventilation has stopped ([b2cf16a](https://github.com/janmilinds/ha-airfi/commit/b2cf16a6da0978b418b10d8ce7da0f59f0ce437d))
+* **button:** add buttons that activate and release the unit's emergency stop ([#240](https://github.com/janmilinds/ha-airfi/issues/240)) ([e1d365c](https://github.com/janmilinds/ha-airfi/commit/e1d365c5363c431f695559a215c3ec1575476fa5))
+* **frontend:** show the card's speeds, boost times and sensor values ([9dcf689](https://github.com/janmilinds/ha-airfi/commit/9dcf689bccf0c17e3eb7e7477f1efa07339f09d2))
+* **frontend:** show the end of a boost on the card as the time left ([9dcf689](https://github.com/janmilinds/ha-airfi/commit/9dcf689bccf0c17e3eb7e7477f1efa07339f09d2))
+* **frontend:** show the readings in the middle of the card with icons instead of names ([#228](https://github.com/janmilinds/ha-airfi/issues/228)) ([9dcf689](https://github.com/janmilinds/ha-airfi/commit/9dcf689bccf0c17e3eb7e7477f1efa07339f09d2))
+* **number:** add the bypass extract air threshold ([#213](https://github.com/janmilinds/ha-airfi/issues/213)) ([d4b4f51](https://github.com/janmilinds/ha-airfi/commit/d4b4f5199a3b94517c76b27b8bc643a606b06e9f))
+* **number:** add the bypass outdoor air threshold and adjustment delay ([#214](https://github.com/janmilinds/ha-airfi/issues/214)) ([31811a1](https://github.com/janmilinds/ha-airfi/commit/31811a145717febe9cbf4a7808c9651810ca107b))
+* **switch:** show whether boosted cooling is on in its icon ([d4b4f51](https://github.com/janmilinds/ha-airfi/commit/d4b4f5199a3b94517c76b27b8bc643a606b06e9f))
+
+
+### 🐛 Fixed
+
+* **button:** create Stop ventilation only where the unit accepts it ([#232](https://github.com/janmilinds/ha-airfi/issues/232)) ([6e22aa4](https://github.com/janmilinds/ha-airfi/commit/6e22aa42a6f2053e158a4c3d225e90e91c241cc5))
+* **config-flow:** add a unit that moved since it was offered, and catch a wrong serial number ([#248](https://github.com/janmilinds/ha-airfi/issues/248)) ([1872809](https://github.com/janmilinds/ha-airfi/commit/18728094b204d6aeec61fd85f3a62783a2d021a5))
+* **config-flow:** drop spaces around a typed address ([1872809](https://github.com/janmilinds/ha-airfi/commit/18728094b204d6aeec61fd85f3a62783a2d021a5))
+* **config-flow:** refuse a new serial number for a unit already set up ([1872809](https://github.com/janmilinds/ha-airfi/commit/18728094b204d6aeec61fd85f3a62783a2d021a5))
+* **coordinator:** count only time without a response towards the issue about an unreachable unit ([efea93b](https://github.com/janmilinds/ha-airfi/commit/efea93bcfb861a01df83a218e514dc7fff67e274))
+* **coordinator:** name a stop by the fire alarm or the emergency stop circuit ([#239](https://github.com/janmilinds/ha-airfi/issues/239)) ([499562d](https://github.com/janmilinds/ha-airfi/commit/499562dcd7180028608c2be7e37980908d6ee12e))
+* **coordinator:** offer the boost from register map 2.8 ([#221](https://github.com/janmilinds/ha-airfi/issues/221)) ([095588e](https://github.com/janmilinds/ha-airfi/commit/095588eef32312c3e905b55827b2fc44333aa0d4))
+* **coordinator:** raise no issue about unsupported software when the unit reports no version ([efea93b](https://github.com/janmilinds/ha-airfi/commit/efea93bcfb861a01df83a218e514dc7fff67e274))
+* **coordinator:** show a written value until a poll that started after the write reports it ([#238](https://github.com/janmilinds/ha-airfi/issues/238)) ([1e4a97f](https://github.com/janmilinds/ha-airfi/commit/1e4a97faad5fec82331f5976587f44983a057318))
+* **frontend:** dim the panel card's speed and boost columns while their keys are disabled ([e66e58a](https://github.com/janmilinds/ha-airfi/commit/e66e58a08e58b1d2f0f09efd182f7ca6d19aa5e9))
+* **frontend:** keep a carbon dioxide sensor when the panel card's unit is changed ([#241](https://github.com/janmilinds/ha-airfi/issues/241)) ([e66e58a](https://github.com/janmilinds/ha-airfi/commit/e66e58a08e58b1d2f0f09efd182f7ca6d19aa5e9))
+* **frontend:** name the same stop cause on the panel card as in the repair ([#251](https://github.com/janmilinds/ha-airfi/issues/251)) ([b2cf16a](https://github.com/janmilinds/ha-airfi/commit/b2cf16a6da0978b418b10d8ce7da0f59f0ce437d))
+* **frontend:** say that the unit is unavailable in the panel card's notices ([e66e58a](https://github.com/janmilinds/ha-airfi/commit/e66e58a08e58b1d2f0f09efd182f7ca6d19aa5e9))
+* **frontend:** say when the panel card's Ventilation entity is missing or disabled ([e66e58a](https://github.com/janmilinds/ha-airfi/commit/e66e58a08e58b1d2f0f09efd182f7ca6d19aa5e9))
+* **frontend:** show readings written as entity IDs in the panel card's editor ([e66e58a](https://github.com/janmilinds/ha-airfi/commit/e66e58a08e58b1d2f0f09efd182f7ca6d19aa5e9))
+* keep the entities available when the integration's entry is renamed ([#245](https://github.com/janmilinds/ha-airfi/issues/245)) ([efea93b](https://github.com/janmilinds/ha-airfi/commit/efea93bcfb861a01df83a218e514dc7fff67e274))
+* **repairs:** name a fan fault that comes soon after a freeze ([b2cf16a](https://github.com/janmilinds/ha-airfi/commit/b2cf16a6da0978b418b10d8ce7da0f59f0ce437d))
+* **repairs:** offer a Fix that releases an emergency stop no alarm explains ([499562d](https://github.com/janmilinds/ha-airfi/commit/499562dcd7180028608c2be7e37980908d6ee12e))
+* **repairs:** show the issue for the fire risk alarm and the emergency stop within about 20 seconds ([499562d](https://github.com/janmilinds/ha-airfi/commit/499562dcd7180028608c2be7e37980908d6ee12e))
+* **translations:** name the firmware an unsupported unit needs in its repair ([6bd39be](https://github.com/janmilinds/ha-airfi/commit/6bd39be7468e8dc10d0f4d74af9bb37e5e1bcb90))
+
 ## [2.3.0](https://github.com/janmilinds/ha-airfi/compare/v2.2.0...v2.3.0) (2026-12-21)
 
 
