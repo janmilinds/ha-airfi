@@ -265,6 +265,25 @@ actions:
 
 The first step waits for the buttons, and `mode: queued` keeps a warning that ends during the wait, as in the example under [Stop ventilation](#stop-ventilation). The release is automatic, because the end of the warning means that it is safe to ventilate again.
 
+#### Emergency stop in Apple Home
+
+With the emergency stop in Apple Home, you can stop the ventilation from your iPhone, also while you are away: for example when a public hazard warning is given for the area around your home. Apple Home needs a home hub, such as an Apple TV or a HomePod, to work away from home. If you can already open Home Assistant while away, you do not need this: use the buttons there.
+
+HomeKit Bridge leaves both buttons out until you include them yourself:
+
+1. Enable the button **Emergency stop** as described [above](#emergency-stop), and wait until **Release emergency stop** is enabled as well.
+2. Go to **Settings** > **Devices & services** > **HomeKit Bridge** and open the options of your bridge.
+3. Set **Inclusion mode** to **include**, and add **Button** to **Domains to include**. Keep the domains that are already selected.
+4. On the next page, add both buttons to **Entities**, and leave the entities that are already there. If you select nothing from a domain, the bridge includes the whole domain, except configuration and diagnostic entities. If the bridge was set to **exclude** before, the entities you had excluded come back: to keep them out, select the ones you want from their domain instead.
+5. Go through the remaining pages. The buttons then appear in the Home app as two switches.
+
+**In the Home app:** turn on the **Emergency stop** switch to stop the ventilation, and the **Release emergency stop** switch to start it again. Each switch turns itself off after about 10 seconds, because it only presses the button. This does not end the stop, and neither does turning the switch off yourself.
+
+**Check that the ventilation stopped:** the switch looks the same when the unit did not receive the command. Look at [**Ventilation running**](#ventilation-running) instead, which Apple Home shows as an occupancy sensor: when the fans have stopped, it no longer detects occupancy. Make sure that the bridge includes it too, and turn on its notifications to be alerted when the ventilation stops.
+
+> [!IMPORTANT]
+> The Home app does not ask for confirmation, Siri can turn on the switches too, and so can everyone who can control your home in the Home app. Test both switches once while you are at home, and once over mobile data with Wi-Fi turned off. The remote stop works only while your internet connection, the home hub, Home Assistant and the unit all work. Remember to release the stop when the danger is over.
+
 ### Temperature and bypass settings
 
 | Entity                                     | Type   | Range    | Description                                                               |
