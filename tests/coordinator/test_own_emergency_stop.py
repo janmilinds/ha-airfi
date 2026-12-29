@@ -81,7 +81,7 @@ async def test_own_stop_is_remembered_over_a_restart(
     await advance()
     await advance()
 
-    assert init_integration.runtime_data.coordinator.stop_cause is StopCause.OWN_EMERGENCY_STOP
+    assert init_integration.runtime_data.coordinator.data.ventilation.stop_cause is StopCause.OWN_EMERGENCY_STOP
     assert _issue_key(hass, init_integration) is None
 
 
@@ -144,7 +144,7 @@ async def test_repeated_stop_stays_the_integrations_own(
     await _stop(emergency_stop, init_integration)
     await _stop(emergency_stop, init_integration)
 
-    assert init_integration.runtime_data.coordinator.stop_cause is StopCause.OWN_EMERGENCY_STOP
+    assert init_integration.runtime_data.coordinator.data.ventilation.stop_cause is StopCause.OWN_EMERGENCY_STOP
 
 
 async def test_alarm_during_an_own_stop_is_shown_at_once(
@@ -165,7 +165,7 @@ async def test_alarm_during_an_own_stop_is_shown_at_once(
     await advance()
     await advance(UNEXPLAINED_STOP_ISSUE_SECONDS)
     assert _issue_key(hass, init_integration) is None
-    assert init_integration.runtime_data.coordinator.stop_cause is StopCause.OWN_EMERGENCY_STOP
+    assert init_integration.runtime_data.coordinator.data.ventilation.stop_cause is StopCause.OWN_EMERGENCY_STOP
 
 
 async def test_removing_the_entry_deletes_what_is_stored(
@@ -200,7 +200,7 @@ async def test_stop_made_during_an_alarm_is_the_integrations_own_once_the_alarm_
     await advance()
     await advance()
 
-    assert init_integration.runtime_data.coordinator.stop_cause is StopCause.OWN_EMERGENCY_STOP
+    assert init_integration.runtime_data.coordinator.data.ventilation.stop_cause is StopCause.OWN_EMERGENCY_STOP
 
 
 async def test_poll_between_two_attempts_does_not_make_the_stop_someone_elses(
@@ -219,4 +219,4 @@ async def test_poll_between_two_attempts_does_not_make_the_stop_someone_elses(
     await coordinator.async_set_emergency_stop(on=True)
     await coordinator.async_refresh()
 
-    assert coordinator.stop_cause is StopCause.OWN_EMERGENCY_STOP
+    assert coordinator.data.ventilation.stop_cause is StopCause.OWN_EMERGENCY_STOP

@@ -1,7 +1,19 @@
 [
-  { "entity": ["binary_sensor", "fire_risk_alarm"], "level": "fault" },
-  { "entity": ["binary_sensor", "freezing_risk_alarm"], "level": "fault" },
-  { "entity": ["binary_sensor", "emergency_stop"], "level": "fault", "causes": ["fire_risk_alarm"] },
+  {
+    "entity": ["binary_sensor", "fire_risk_alarm"],
+    "level": "fault",
+    "stopCauses": { "fire_risk_alarm": "fireRiskStop" }
+  },
+  {
+    "entity": ["binary_sensor", "freezing_risk_alarm"],
+    "level": "fault",
+    "stopCauses": { "freezing_risk": "freezeProtectionStop" }
+  },
+  {
+    "entity": ["binary_sensor", "emergency_stop"],
+    "level": "fault",
+    "causes": ["fire_risk_alarm", "freezing_risk_alarm"]
+  },
   { "entity": ["binary_sensor", "error_e3"], "code": "E3", "level": "fault" },
   { "entity": ["binary_sensor", "error_e4"], "code": "E4", "level": "fault" },
   { "entity": ["binary_sensor", "fan_fault"], "level": "fault", "causes": ["error_e3", "error_e4"] },
@@ -10,6 +22,7 @@
     "state": "off",
     "text": "ventilationStopped",
     "level": "fault",
+    "stopCauses": { "fan_problem": "fanProblem" },
     "causes": [
       "fire_risk_alarm",
       "freezing_risk_alarm",
@@ -31,7 +44,7 @@
     "entity": ["binary_sensor", "error_e1"],
     "code": "E1",
     "level": "fault",
-    "causes": ["fire_risk_alarm", "emergency_stop"]
+    "causes": ["fire_risk_alarm", "freezing_risk_alarm", "emergency_stop"]
   },
   { "entity": ["binary_sensor", "error_e0"], "code": "E0", "level": "fault", "causes": ["fire_risk_alarm"] },
   { "entity": ["binary_sensor", "filter_change_due"], "level": "maintenance" },

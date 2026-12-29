@@ -196,7 +196,7 @@ class EmergencyStopRepairFlow(VentilationStoppedRepairFlow):
         """Return the error to show when the last poll failed, or alarm_error when it shows an alarm, or None."""
         if not coordinator.last_update_success:
             return "start_failed"
-        return alarm_error if coordinator.held_by_alarm else None
+        return alarm_error if coordinator.data.ventilation.held_by_alarm else None
 
     async def _async_write(self, coordinator: AirfiDataUpdateCoordinator, speed: int) -> None:
         """Release the stop first, and leave the unit the time to turn it on again."""

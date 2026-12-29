@@ -16,6 +16,7 @@ from custom_components.airfi_home.api.registers import (
     RegisterTable,
 )
 from custom_components.airfi_home.api.version import version_tuple
+from custom_components.airfi_home.coordinator.ventilation import VentilationState
 from homeassistant.util import dt as dt_util
 
 
@@ -27,8 +28,8 @@ class AirfiDeviceData:
     modbus_register_version: str
     holding_registers: list[int]
     input_registers: list[int]
-    ventilation_running: bool = True
-    """Whether both fans turn, which takes more than one poll to tell; the coordinator fills it in."""
+    ventilation: VentilationState = field(default_factory=VentilationState)
+    """Whether both fans turn, and why not, which takes more than one poll to tell; the coordinator fills it in."""
     polled_at: datetime = field(default_factory=dt_util.utcnow)
     """When the poll read the unit; a value written since then does not change it."""
 

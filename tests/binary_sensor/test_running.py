@@ -10,11 +10,11 @@ from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.airfi_home.api.client import AirfiApiClientConnectionError
 from custom_components.airfi_home.api.version import version_string
-from custom_components.airfi_home.const import DOMAIN, UPDATE_INTERVAL
+from custom_components.airfi_home.const import DOMAIN, ISSUE_VENTILATION_FAULT, UPDATE_INTERVAL
 from custom_components.airfi_home.coordinator.ventilation import FAN_STANDS_SECONDS
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 
 RUNNING_INPUT = {11: 50, 12: 50, 21: 1500, 22: 1400}
 
@@ -97,21 +97,31 @@ async def test_running_sensor_is_a_primary_entity(
 @pytest.mark.integration
 @pytest.mark.parametrize("map_version", [290, 300])
 @pytest.mark.parametrize(
-    ("inputs", "holdings", "expected"),
+    ("inputs", "holdings", "expected", "cause"),
     [
-        pytest.param({}, {1: 0}, STATE_OFF, id="speed 0"),
-        pytest.param({}, {2: 1}, STATE_OFF, id="forced emergency stop"),
-        pytest.param({17: 1}, {}, STATE_OFF, id="emergency stop flag"),
-        pytest.param({18: 1}, {}, STATE_OFF, id="freezing risk flag"),
-        pytest.param({19: 1}, {}, STATE_OFF, id="fan fault flag"),
-        pytest.param({}, {1: 1, 2: 2, 12: 1}, STATE_ON, id="away mode"),
+        pytest.param({}, {1: 0}, STATE_OFF, "speed_0", id="speed 0"),
+        pytest.param({}, {2: 1}, STATE_OFF, "emergency_stop", id="forced emergency stop"),
+        pytest.param({17: 1}, {}, STATE_OFF, "emergency_stop", id="emergency stop flag"),
+        pytest.param({18: 1}, {}, STATE_OFF, "freezing_risk", id="freezing risk flag"),
+        pytest.param({19: 1}, {}, STATE_OFF, "fan_fault", id="fan fault flag"),
+        pytest.param({}, {1: 1, 2: 2, 12: 1}, STATE_ON, None, id="away mode"),
     ],
 )
 async def test_reported_stop_shows_at_once_on_every_map(
-    poll: Poll, inputs: dict[int, int], holdings: dict[int, int], expected: str
+    hass: HomeAssistant,
+    poll: Poll,
+    entity_id_of: Callable[[str, str], str],
+    inputs: dict[int, int],
+    holdings: dict[int, int],
+    expected: str,
+    cause: str | None,
 ) -> None:
-    """A stop the unit itself reports needs no time to confirm, and away mode is not a stop."""
+    """A stop the unit itself reports needs no time to confirm and names its cause, and away mode is not a stop."""
     assert await poll(inputs, holdings) == expected
+
+    state = hass.states.get(entity_id_of("binary_sensor", "ventilation_running"))
+    assert state is not None
+    assert state.attributes["stop_cause"] == cause
 
 
 @pytest.mark.integration
@@ -159,3 +169,28 @@ async def test_fans_have_two_minutes_to_start_after_a_stop(poll: Poll) -> None:
     assert await poll(after=2 * FAN_STANDS_SECONDS) == STATE_OFF
     assert await poll({}, {1: 3}) == STATE_ON
     assert await poll(after=FAN_STANDS_SECONDS) == STATE_OFF
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(("alarm", "cause"), [(39, "fire_risk_alarm"), (18, "freezing_risk")])
+async def test_stop_cause_is_the_one_the_repair_issue_names(
+    hass: HomeAssistant,
+    poll: Poll,
+    config_entry: MockConfigEntry,
+    emergency_stop: Callable[..., None],
+    entity_id_of: Callable[[str, str], str],
+    alarm: int,
+    cause: str,
+) -> None:
+    """The unit can hold the stop after the alarm has ended, and the card then shows what the repair issue says."""
+    emergency_stop(on=True)
+    await poll({alarm: 1}, {27: 1})
+    for _ in range(3):
+        assert await poll({alarm: 0}, after=300) == STATE_OFF
+
+    state = hass.states.get(entity_id_of("binary_sensor", "ventilation_running"))
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, f"{ISSUE_VENTILATION_FAULT}_{config_entry.entry_id}")
+    assert state is not None
+    assert issue is not None
+    assert issue.data is not None
+    assert state.attributes["stop_cause"] == issue.data["cause"] == cause

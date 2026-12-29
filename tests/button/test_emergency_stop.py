@@ -15,6 +15,8 @@ from custom_components.airfi_home.api.registers import (
     FAN_SPEED,
     FIRE_RISK_ALARM,
     FORCED_CONTROL,
+    FREEZING_RISK_ALARM,
+    Register,
 )
 from custom_components.airfi_home.const import DOMAIN
 from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, SERVICE_PRESS
@@ -204,6 +206,33 @@ async def test_release_leaves_the_stop_of_an_alarm_to_the_unit(hass: HomeAssista
 
     assert error.value.translation_key == "emergency_stop_alarm"
     unit.api.write_holding_register.assert_not_awaited()
+
+
+@pytest.mark.usefixtures("entity_registry_enabled_by_default", "init_integration")
+@pytest.mark.parametrize(
+    ("alarm", "held"),
+    [
+        pytest.param(FREEZING_RISK_ALARM, False, id="freeze protection"),
+        pytest.param(FIRE_RISK_ALARM, True, id="fire risk alarm"),
+    ],
+)
+async def test_release_fails_when_an_alarm_takes_over(
+    hass: HomeAssistant, unit: Unit, alarm: Register[bool], held: bool
+) -> None:
+    """The freeze protection stops the fans without the emergency stop, so the stop flag alone does not show it."""
+    unit.held = held
+    unit.stop(on=True)
+
+    async def release_into_an_alarm(address: int, value: int) -> None:
+        await unit.write(address, value)
+        unit.inputs[alarm.address - 1] = 1
+
+    unit.api.write_holding_register.side_effect = release_into_an_alarm
+
+    with pytest.raises(HomeAssistantError) as error:
+        await _press(hass, RELEASE)
+
+    assert error.value.translation_key == "emergency_stop_alarm_after_release"
 
 
 @pytest.mark.usefixtures("entity_registry_enabled_by_default", "init_integration")

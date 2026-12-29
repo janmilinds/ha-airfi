@@ -22,6 +22,9 @@ interface Strings {
   noFan: string;
   updateAvailable: string;
   ventilationStopped: string;
+  fireRiskStop: string;
+  freezeProtectionStop: string;
+  fanProblem: string;
   more: string;
   moreWith: (count: number) => string;
   close: string;
@@ -65,6 +68,9 @@ const en: Strings = {
   noFan: "The device's Ventilation entity is missing or disabled",
   updateAvailable: "Update available",
   ventilationStopped: "Ventilation stopped",
+  fireRiskStop: "Stopped by the fire risk alarm",
+  freezeProtectionStop: "Stopped by the freeze protection",
+  fanProblem: "A fan has a problem",
   more: "More",
   moreWith: (n) => `More, ${n} ${n === 1 ? "notice" : "notices"}`,
   close: "Close",
@@ -111,6 +117,9 @@ const fi: Strings = {
   noFan: "Laitteen Ilmanvaihto-entiteetti puuttuu tai on poissa käytöstä",
   updateAvailable: "Päivitys saatavilla",
   ventilationStopped: "Ilmanvaihto pysäytetty",
+  fireRiskStop: "Palovaarahälytys pysäytti puhaltimet",
+  freezeProtectionStop: "Jäätymissuoja pysäytti puhaltimet",
+  fanProblem: "Puhaltimessa on ongelma",
   more: "Lisää",
   moreWith: (n) => `Lisää, ${n} ${n === 1 ? "ilmoitus" : "ilmoitusta"}`,
   close: "Sulje",
@@ -155,6 +164,9 @@ const sv: Strings = {
   noFan: "Enhetens entitet Ventilation saknas eller är inaktiverad",
   updateAvailable: "Uppdatering tillgänglig",
   ventilationStopped: "Ventilationen är stoppad",
+  fireRiskStop: "Stoppad av brandrisklarmet",
+  freezeProtectionStop: "Stoppad av frostvakten",
+  fanProblem: "En fläkt har ett problem",
   more: "Mer",
   moreWith: (n) => `Mer, ${n} ${n === 1 ? "avisering" : "aviseringar"}`,
   close: "Stäng",
@@ -199,6 +211,9 @@ const pl: Strings = {
   noFan: "Brakuje encji Wentylacja tego urządzenia lub jest ona wyłączona",
   updateAvailable: "Dostępna aktualizacja",
   ventilationStopped: "Wentylacja zatrzymana",
+  fireRiskStop: "Zatrzymana przez alarm zagrożenia pożarem",
+  freezeProtectionStop: "Zatrzymana przez funkcję przeciwzamrożeniową",
+  fanProblem: "Problem z wentylatorem",
   more: "Więcej",
   moreWith: (n) => `Więcej, powiadomienia: ${n}`,
   close: "Zamknij",

@@ -49,6 +49,10 @@ startup, and browsers keep each URL for a month.
   `tests/test_frontend.py` ties to the key. A new diagnostic binary sensor needs an entry there; `tests/test_frontend.py` fails without one. The exception is
   `binary_sensor/status.py`: defrost, the heat recovery bypass and the cooker hood damper show normal operation and get
   no notice.
+- Why the fans stand comes from the running sensor's `stop_cause` attribute, which names the same cause as the repair
+  issue; the card never works out a cause that the entities' current states do not show. `stopCauses` in `notices.json`
+  gives the causes a notice also stands for while its own entity is off or disabled, each with its text in
+  `strings.ts`: the unit can hold the stop of an alarm that has ended. That notice opens the running sensor.
 - The notices open from the key in the card's top corner, which is always there; a dot on it takes the most serious
   notice's color. A fault while the fans run replaces the usual status with "Fault E3", from the notice's
   `code`, and no option turns that off; a fault without a code never reaches the status line, and a stop keeps

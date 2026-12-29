@@ -10,6 +10,11 @@ function notices(states: Record<string, StateSpec>) {
   return activeNotices(makeHass({ states }).states, entityIds);
 }
 
+/** The running sensor while a fan stands, for the given cause. */
+function stopped(stopCause: string | null): StateSpec {
+  return { state: "off", attributes: { stop_cause: stopCause } };
+}
+
 describe("activeNotices", () => {
   it("lists nothing while every entity is in its normal state", () => {
     expect(notices({ "binary_sensor.error_e3": "off", "binary_sensor.ventilation_running": "on" })).toEqual([]);
@@ -68,6 +73,53 @@ describe("activeNotices", () => {
     expect(
       notices({ "binary_sensor.fan_fault": "on", "binary_sensor.error_e4": "on" }).map(({ code }) => code)
     ).toEqual(["E4"]);
+  });
+
+  it.each([
+    ["fire_risk_alarm", "fireRiskStop"],
+    ["freezing_risk", "freezeProtectionStop"],
+  ])("shows only the alarm the unit still holds the stop for after it has ended: %s", (cause, text) => {
+    const listed = notices({
+      "binary_sensor.fire_risk_alarm": "off",
+      "binary_sensor.freezing_risk_alarm": "off",
+      "binary_sensor.emergency_stop": "on",
+      "binary_sensor.error_e1": "on",
+      "binary_sensor.ventilation_running": stopped(cause),
+    });
+    expect(listed).toMatchObject([{ entityId: id("binary_sensor.ventilation_running"), level: "fault", text }]);
+    expect(listed).toHaveLength(1);
+  });
+
+  it("shows an alarm by its own sensor while that is on", () => {
+    const listed = notices({
+      "binary_sensor.freezing_risk_alarm": "on",
+      "binary_sensor.emergency_stop": "on",
+      "binary_sensor.error_e1": "on",
+      "binary_sensor.error_e5": "on",
+      "binary_sensor.ventilation_running": stopped("freezing_risk"),
+    });
+    expect(listed.map(({ entityId }) => entityId)).toEqual([id("binary_sensor.freezing_risk_alarm")]);
+    expect(listed[0].text).toBeUndefined();
+  });
+
+  it("names the freeze protection where its own sensor is disabled", () => {
+    const listed = notices({ "binary_sensor.ventilation_running": stopped("freezing_risk") });
+    expect(listed.map(({ text }) => text)).toEqual(["freezeProtectionStop"]);
+  });
+
+  it("says that a fan has a problem when it stands without an error code", () => {
+    const listed = notices({ "binary_sensor.ventilation_running": stopped("fan_problem") });
+    expect(listed.map(({ text }) => text)).toEqual(["fanProblem"]);
+  });
+
+  it.each(["speed_0", null])("shows a stop with no fault behind it as a stopped ventilation: %s", (cause) => {
+    const listed = notices({ "binary_sensor.ventilation_running": stopped(cause) });
+    expect(listed.map(({ text }) => text)).toEqual(["ventilationStopped"]);
+  });
+
+  it("does not go by the cause once the fans run", () => {
+    const running = { state: "on", attributes: { stop_cause: "fire_risk_alarm" } };
+    expect(notices({ "binary_sensor.ventilation_running": running })).toEqual([]);
   });
 
   it("names only causes that are entities in the list", () => {

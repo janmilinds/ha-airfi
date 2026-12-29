@@ -144,6 +144,9 @@
     "emergency_stop_alarm": {
       "message": "Nödstoppet hävdes inte, eftersom brandrisklarmet eller frostvakten håller fläktarna stoppade. Kontrollera larmet på enheten. Om fläktarna inte startar när larmet är över, stäng av enheten och slå på den igen."
     },
+    "emergency_stop_alarm_after_release": {
+      "message": "Nödstoppet hävdes, men brandrisklarmet eller frostvakten håller nu fläktarna stoppade. Kontrollera larmet på enheten. Fläktarna startar när larmet inte längre stoppar dem."
+    },
     "emergency_stop_held": {
       "message": "Nödstoppet slogs på igen, så något håller det fortfarande på: ett larm i enheten, eller en apparat eller ett system som är anslutet till enhetens nödstoppskrets. Ta reda på vad det är innan du startar ventilationen."
     },
@@ -342,7 +345,21 @@
         "name": "Värmeåtervinningsbypass"
       },
       "ventilation_running": {
-        "name": "Ventilationen är igång"
+        "name": "Ventilationen är igång",
+        "state_attributes": {
+          "stop_cause": {
+            "name": "Orsak till stoppet",
+            "state": {
+              "emergency_stop": "Nödstopp",
+              "fan_fault": "Fläktfel",
+              "fan_problem": "Fläktproblem",
+              "fire_risk_alarm": "Brandrisklarm",
+              "freezing_risk": "Frostvakt",
+              "own_emergency_stop": "Nödstopp från Home Assistant",
+              "speed_0": "Hastighet 0"
+            }
+          }
+        }
       }
     },
     "button": {

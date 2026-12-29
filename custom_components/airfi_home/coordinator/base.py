@@ -105,16 +105,6 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         if isinstance(cause, str):
             self._ventilation.restore_alarm(cause)
 
-    @property
-    def stop_cause(self) -> StopCause | None:
-        """Return why the fans stand although the speed is not 0, as of the last poll, or None while they do not."""
-        return self._ventilation.unexplained_stop
-
-    @property
-    def held_by_alarm(self) -> bool:
-        """Return whether an alarm of the unit keeps the fans stopped, as of the last poll."""
-        return self._ventilation.held_by_alarm
-
     async def async_initial_setup(self) -> None:
         """
         Perform the initial one-time device handshake.
@@ -260,16 +250,16 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         self._issues.resolve(ISSUE_DEVICE_UNREACHABLE)
 
     def _follow_ventilation(self, data: AirfiDeviceData) -> AirfiDeviceData:
-        """Add whether the fans run to the poll's data, and raise or resolve the issues about a stop."""
+        """Add whether the fans run, and why not, to the poll's data; raise or resolve the issues about a stop."""
         now = asyncio.get_running_loop().time()
-        running = self._ventilation.update(data, now)
+        ventilation = self._ventilation.update(data, now)
         stopped_since = self._ventilation.stopped_since
         if stopped_since is None:
             self._issues.resolve(ISSUE_VENTILATION_STOPPED)
         elif now - stopped_since >= STOPPED_ISSUE_SECONDS:
             self._issues.raise_issue(ISSUE_VENTILATION_STOPPED, is_fixable=True)
         self._follow_fault_issue(now)
-        return replace(data, ventilation_running=running)
+        return replace(data, ventilation=ventilation)
 
     def _follow_fault_issue(self, now: float) -> None:
         """Raise the issue that names why the fans stand without speed 0, or resolve it while they do not."""
@@ -404,6 +394,6 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
             HomeAssistantError: Translated, if the unit is unreachable or rejects the write.
         """
         # Decided before the write: a poll between the client's two attempts can already show the stop being made.
-        own = on and (self._ventilation.own_stop or self.stop_cause is not StopCause.EMERGENCY_STOP)
+        own = on and (self._ventilation.own_stop or self.data.ventilation.stop_cause is not StopCause.EMERGENCY_STOP)
         await self.async_write(FORCED_CONTROL, FORCED_CONTROL_STOP if on else FORCED_CONTROL_OFF)
         self._async_set_own_stop(on=own)
