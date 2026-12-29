@@ -83,6 +83,21 @@ function openCalls(hass: HomeAssistant): { finish: () => void; fail: () => void 
   return open;
 }
 
+/**
+ * How far the lowest key goes over the card's bottom edge, in pixels, at the fewest rows the card asks for.
+ *
+ * The width is a phone's, where the name and the status wrap; the line height is Home Assistant's.
+ */
+function keysOver(card: Card, width: number): number {
+  const section = document.createElement("div");
+  section.style.cssText = `width: ${width}px; height: ${card.getGridOptions().min_rows * 64 - 8}px; font: 14px/1.6 sans-serif`;
+  document.body.append(section);
+  section.append(card);
+  (card.shadowRoot.querySelector("ha-card") as HTMLElement).style.display = "block";
+  const bottoms = [...card.shadowRoot.querySelectorAll(".key")].map((key) => key.getBoundingClientRect().bottom);
+  return Math.max(...bottoms) - section.getBoundingClientRect().bottom;
+}
+
 const awayFan = { state: "off", attributes: { percentage: 0, percentage_step: 20, operating_mode: "away" } };
 const turnOn = ["fan", "turn_on", { entity_id: id("fan.fan") }];
 const turnOff = ["fan", "turn_off", { entity_id: id("fan.fan") }];
@@ -1114,16 +1129,34 @@ describe("the middle column", () => {
         ...config,
       });
       expect(card.getGridOptions(), shown).toMatchObject({ rows, min_rows: minRows });
-      // A phone's width, where the name and the status wrap, with Home Assistant's line height.
-      const section = document.createElement("div");
-      section.style.cssText = `width: 340px; height: ${minRows * 64 - 8}px; font: 14px/1.6 sans-serif`;
-      document.body.append(section);
-      section.append(card);
-      (card.shadowRoot.querySelector("ha-card") as HTMLElement).style.display = "block";
-      const bottoms = [...card.shadowRoot.querySelectorAll(".key")].map((key) => key.getBoundingClientRect().bottom);
-      expect(Math.max(...bottoms), shown).toBeLessThanOrEqual(section.getBoundingClientRect().bottom);
+      expect(keysOver(card, 340), shown).toBeLessThanOrEqual(0);
     }
   });
+
+  it.each(["en", "fi", "sv", "pl"])(
+    "keeps the lowest keys on the card under the longest status, in %s",
+    async (language) => {
+      document.documentElement.style.fontSize = "14px";
+      const ids = Array.from({ length: 6 }, (_, index) => `sensor.reading_${index}`);
+      const hass = {
+        ...running(3, {
+          "select.boost_timer": boost("120"),
+          "switch.fireplace_function": "on",
+          "switch.sauna_function": "on",
+          ...Object.fromEntries(ids.map((entity) => [entity, "21.5"])),
+        }),
+        language,
+      };
+      for (const style of ["panel", "minimal"] as const) {
+        for (const count of [0, 2, 4, 6]) {
+          const readouts = ids.slice(0, count).map((entity) => ({ entity }));
+          const card = await mount(hass, { name: "Airfi Model 60 R", readouts, style });
+          const over = keysOver(card, 330);
+          expect(over, `${count} readings, ${style}`).toBeLessThanOrEqual(0);
+        }
+      }
+    }
+  );
 
   it("opens a reading's dialog when it is pressed", async () => {
     const hass = running(3, { "sensor.humidity": { state: "41", attributes: { friendly_name: "Humidity" } } });
