@@ -118,7 +118,7 @@
     },
     "button": {
       "activate_emergency_stop": {
-        "default": "mdi:hand-back-right"
+        "default": "mdi:alert-octagon"
       },
       "release_emergency_stop": {
         "default": "mdi:restore"
