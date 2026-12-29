@@ -489,3 +489,36 @@ def test_fan_that_stops_after_a_long_freeze_is_the_cause_from_then_on() -> None:
 
     assert monitor.unexplained_stop is StopCause.FAN_PROBLEM
     assert monitor.unexplained_since == ended + 100
+
+
+@pytest.mark.unit
+def test_short_freeze_does_not_restart_the_time_of_a_fan_that_stood_all_along() -> None:
+    """The unit keeps the fan fault on until the fan turns, so the repair issue about it has to stay due."""
+    monitor = VentilationMonitor()
+    long = UNEXPLAINED_STOP_ISSUE_SECONDS + 100
+    for now in range(0, long, 10):
+        monitor.update(_data(0, fan_fault=1), now)
+    for now in range(long, long + 50, 10):
+        monitor.update(
+            _data(0, extract_rpm=0, supply_output=0, extract_output=0, fan_fault=1, freezing_risk=1),
+            now,
+        )
+    assert monitor.unexplained_stop is StopCause.FREEZING_RISK
+
+    monitor.update(_data(0, fan_fault=1), long + 50)
+
+    assert monitor.unexplained_stop is StopCause.FAN_FAULT
+    assert monitor.unexplained_since == 0
+
+
+@pytest.mark.unit
+def test_state_names_no_cause_for_a_fan_set_to_0_percent_soon_after_a_long_freeze() -> None:
+    """The freeze is over, and another system keeps the fan stopped."""
+    monitor = VentilationMonitor()
+    ended = UNEXPLAINED_STOP_ISSUE_SECONDS + 100
+    _freezing(monitor, 0, ended, on=True)
+    for now in range(ended, ended + FAN_STANDS_SECONDS + 10, 10):
+        state = monitor.update(_data(0, supply_output=0), now)
+
+    assert monitor.unexplained_stop is StopCause.FREEZING_RISK
+    assert state == VentilationState(running=False)
