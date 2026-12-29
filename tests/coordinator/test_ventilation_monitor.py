@@ -468,3 +468,24 @@ def test_state_names_no_cause_while_the_fans_run_between_two_freezes() -> None:
 
     assert monitor.unexplained_stop is StopCause.FREEZING_RISK
     assert state == VentilationState(running=True)
+
+
+@pytest.mark.unit
+def test_fan_that_stops_after_a_long_freeze_is_the_cause_from_then_on() -> None:
+    """The freeze is only remembered in case the coil freezes again, and the fans have run since it ended."""
+    monitor = VentilationMonitor()
+    ended = UNEXPLAINED_STOP_ISSUE_SECONDS + 100
+    _freezing(monitor, 0, ended, on=True)
+    _freezing(monitor, ended, ended + 100, on=False)
+    assert monitor.unexplained_stop is StopCause.FREEZING_RISK
+
+    state = monitor.update(_data(0, fan_fault=1), ended + 100)
+
+    assert state == VentilationState(running=False, stop_cause=StopCause.FAN_FAULT)
+    assert monitor.unexplained_since == ended + 100
+
+    for now in range(ended + 110, ended + 110 + FAN_STANDS_SECONDS, 10):
+        monitor.update(_data(0), now)
+
+    assert monitor.unexplained_stop is StopCause.FAN_PROBLEM
+    assert monitor.unexplained_since == ended + 100

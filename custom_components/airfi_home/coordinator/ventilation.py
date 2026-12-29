@@ -56,6 +56,9 @@ class StopCause(StrEnum):
 ALARM_CAUSES = frozenset({StopCause.FIRE_RISK_ALARM, StopCause.FREEZING_RISK})
 """Causes that protect the building or the unit, whose stop Home Assistant does not release."""
 
+FAN_CAUSES = frozenset({StopCause.FAN_FAULT, StopCause.FAN_PROBLEM})
+"""Causes that lie in a fan itself."""
+
 
 @dataclass(frozen=True, slots=True)
 class VentilationState:
@@ -162,30 +165,37 @@ class VentilationMonitor:
         ]
         freezing = self._freezing_stops(data, now)
         self._follow_alarms(data)
-        if data.emergency_stop:
-            freezing = StopCause.FREEZING_RISK in self._alarms
         cause = self._unexplained_cause(data, freezing=freezing, standing=bool(standing_since))
+        if cause in FAN_CAUSES and self.unexplained_stop is StopCause.FREEZING_RISK:
+            # The fans ran after the freeze, so its start is not the fan's.
+            self.unexplained_since = None
         if cause is None:
             self._clear_unexplained()
             return
         if cause is StopCause.OWN_EMERGENCY_STOP and self.unexplained_stop is not cause:
             self.unexplained_since = now
         else:
-            starts = (now, *standing_since, self._freezing_since if freezing else None, self.unexplained_since)
+            freezing_since = self._freezing_since if cause is StopCause.FREEZING_RISK else None
+            starts = (now, *standing_since, freezing_since, self.unexplained_since)
             self.unexplained_since = min(since for since in starts if since is not None)
         self.unexplained_stop = cause
 
     def _unexplained_cause(self, data: AirfiDeviceData, *, freezing: bool, standing: bool) -> StopCause | None:
-        """Return the most specific cause of a stop without speed 0, or None while there is no such stop."""
+        """Return the most specific cause of a stop without speed 0, or None while there is no such stop.
+
+        A freeze that is only remembered, in case the coil freezes again, gives way to what stops a fan now.
+        """
         if StopCause.FIRE_RISK_ALARM in self._alarms:
             return StopCause.FIRE_RISK_ALARM
-        if freezing:
+        if StopCause.FREEZING_RISK in self._alarms:
             return StopCause.FREEZING_RISK
         if data.emergency_stop:
             return StopCause.OWN_EMERGENCY_STOP if self.own_stop else StopCause.EMERGENCY_STOP
         if data.is_on(FAN_FAULT):
             return StopCause.FAN_FAULT
-        return StopCause.FAN_PROBLEM if standing else None
+        if standing:
+            return StopCause.FAN_PROBLEM
+        return StopCause.FREEZING_RISK if freezing else None
 
     def _follow_alarms(self, data: AirfiDeviceData) -> None:
         """Find the alarms that explain an emergency stop.
