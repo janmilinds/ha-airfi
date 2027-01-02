@@ -88,6 +88,7 @@ export interface Card extends HTMLElement {
   getCardSize(): number;
   getGridOptions(): { columns: number; min_columns: number; rows: number; min_rows: number };
   updateComplete: Promise<boolean>;
+  requestUpdate(name?: PropertyKey, oldValue?: unknown): void;
   shadowRoot: ShadowRoot;
 }
 

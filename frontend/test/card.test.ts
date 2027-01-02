@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "../src/airfi-home-panel-card";
 import { CARD_TYPE } from "../src/config";
 import type { HassEntity, HomeAssistant } from "../src/hass";
-import { REPORT_TIMEOUT_MS, SEND_DELAY_MS } from "../src/pending";
+import { SEND_DELAY_MS } from "../src/pending";
 import {
   DEVICE,
   DEVICE_NAME,
@@ -216,7 +216,7 @@ describe("a series of key presses", () => {
     expect(calls(hass)).toEqual([setSpeed(100)]);
   });
 
-  it("keeps showing the chosen speed over an old reading, until the fan has reported it", async () => {
+  it("keeps showing the chosen speed over an old reading, until the call has finished", async () => {
     fakeTimers();
     const hass = running(3);
     const open = openCalls(hass);
@@ -234,17 +234,6 @@ describe("a series of key presses", () => {
     await report(card, "fan.fan", fan(2));
     expect(status(card)).toBe("Speed 2");
     expect(vi.getTimerCount()).toBe(0);
-  });
-
-  it("follows the fan again when it reports the speed after the call has finished", async () => {
-    fakeTimers();
-    const card = await mount(running(3));
-    await press(card, "Speed up");
-    await pass(card, SEND_DELAY_MS);
-    expect(status(card)).toBe("Speed 4");
-    await report(card, "fan.fan", fan(4));
-    await report(card, "fan.fan", fan(1));
-    expect(status(card)).toBe("Speed 1");
   });
 
   it("keeps the later choice when an earlier call finishes or fails", async () => {
@@ -277,16 +266,6 @@ describe("a series of key presses", () => {
     await pass(card, 0);
     expect(status(card)).toBe("Speed 3");
     expect(vi.getTimerCount()).toBe(0);
-  });
-
-  it("shows the fan's speed again when the fan never reports the chosen one", async () => {
-    fakeTimers();
-    const card = await mount(running(3));
-    await press(card, "Speed up");
-    await pass(card, SEND_DELAY_MS + REPORT_TIMEOUT_MS - 1);
-    expect(status(card)).toBe("Speed 4");
-    await pass(card, 1);
-    expect(status(card)).toBe("Speed 3");
   });
 
   it("sends the chosen speed when the view closes before the delay is over, and only once", async () => {
@@ -333,28 +312,35 @@ describe("a series of key presses", () => {
     expect(calls(hass)).toEqual([setSpeed(40)]);
   });
 
-  it("keeps showing the chosen speed while a slow command is under way", async () => {
+  it("keeps showing the chosen speed while a slow command is under way, and then what the fan reports", async () => {
     fakeTimers();
     const hass = running(3);
     const open = openCalls(hass);
     const card = await mount(hass);
     await press(card, "Speed up");
-    await pass(card, SEND_DELAY_MS + 2 * REPORT_TIMEOUT_MS);
+    await pass(card, SEND_DELAY_MS + 60_000);
     expect(status(card)).toBe("Speed 4");
     open[0].finish();
-    await pass(card, REPORT_TIMEOUT_MS);
+    await pass(card, 0);
     expect(status(card)).toBe("Speed 3");
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("shows the fan's speed again also when another entity changes in the same update", async () => {
     fakeTimers();
     const hass = running(3);
+    const open = openCalls(hass);
     const card = await mount(hass);
     await press(card, "Speed up");
     await pass(card, SEND_DELAY_MS);
-    vi.advanceTimersByTime(REPORT_TIMEOUT_MS);
-    card.hass = { ...hass, states: { ...hass.states, "light.kitchen": { state: "on", attributes: {} } } };
-    await card.updateComplete;
+    const requestUpdate = card.requestUpdate.bind(card);
+    vi.spyOn(card, "requestUpdate").mockImplementationOnce((...change) => {
+      requestUpdate(...change);
+      card.hass = { ...hass, states: { ...hass.states, "light.kitchen": { state: "on", attributes: {} } } };
+    });
+    open[0].finish();
+    await pass(card, 0);
+    expect(card.hass).not.toBe(hass);
     expect(status(card)).toBe("Speed 3");
   });
 
@@ -407,7 +393,7 @@ describe("a series of key presses", () => {
     expect(status(card)).toBe("Speed 3");
   });
 
-  it("shows no boost once one still starting is cancelled, until its end time is gone", async () => {
+  it("shows no boost once one still starting is cancelled", async () => {
     fakeTimers();
     const hass = running(3, { "sensor.boost_end": "unknown" });
     const open = openCalls(hass);
@@ -425,11 +411,13 @@ describe("a series of key presses", () => {
       attributes: {},
     });
     open[0].finish();
-    await report(card, "select.boost_timer", boost("0"));
-    open[1].finish();
     await pass(card, 0);
     expect(status(card)).toBe("Speed 3");
+    await report(card, "select.boost_timer", boost("0"));
+    expect(status(card)).toBe("Speed 3");
     await report(card, "sensor.boost_end", { state: "unknown", attributes: {} });
+    open[1].finish();
+    await pass(card, 0);
     expect(status(card)).toBe("Speed 3");
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -440,12 +428,16 @@ describe("a series of key presses", () => {
       state: new Date(Date.now() + minutes * 60_000).toISOString(),
       attributes: {},
     });
-    const card = await mount(running(3, { "select.boost_timer": boost("30"), "sensor.boost_end": endIn(29) }));
+    const hass = running(3, { "select.boost_timer": boost("30"), "sensor.boost_end": endIn(29) });
+    const open = openCalls(hass);
+    const card = await mount(hass);
     await press(card, "Boost");
     await pass(card, SEND_DELAY_MS);
     await report(card, "select.boost_timer", boost("60"));
     expect(status(card)).toBe("Speed 3 · Boost 60 min");
     await report(card, "sensor.boost_end", endIn(59));
+    open[0].finish();
+    await pass(card, 0);
     expect(status(card)).toBe("Speed 3 · Boost 59 min");
   });
 });
@@ -681,7 +673,7 @@ describe("status line", () => {
     const card = await mount(hass);
     await press(card, "Speed up");
     card.remove();
-    await pass(card, SEND_DELAY_MS + REPORT_TIMEOUT_MS);
+    await pass(card, SEND_DELAY_MS + 60_000);
     expect(vi.getTimerCount()).toBe(0);
   });
 
