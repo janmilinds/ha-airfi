@@ -944,12 +944,15 @@ The integration reads the ventilation unit's values over Modbus TCP every 10 sec
 
 All entity states are updated together in a single update. Each update opens a Modbus TCP connection, reads all registers and closes the connection. An update and a change made in Home Assistant are never sent to the unit at the same time; one waits for the other to finish.
 
-**Other systems that use Modbus:** the unit serves one Modbus TCP connection at a time, and a new connection replaces the older one. A building automation system, or another program that reads the unit over Modbus TCP, can connect between the updates. If the two connect at the same moment, either one can be interrupted:
+**Other systems that use Modbus:** the unit serves one Modbus TCP connection at a time, the newest one. A building automation system, or another program that reads the unit over Modbus TCP, can connect between the updates. If the two connect at the same moment, either one can be interrupted:
 
 - **An interrupted update** makes the entities unavailable, usually for a few seconds. The next update follows after 3 seconds instead of 10, which also moves the later updates to another moment, so that the other system does not interrupt every update. If you have turned off the automatic updates, the entities stay unavailable until your automation updates them again.
 - **An interrupted change** is sent once more after a second. If that fails too, Home Assistant shows an error and you have to make the change again.
 
-If the unit leaves an interrupted request without a response, both take about 8 seconds longer. A system that keeps its connection open loses it at the next update from Home Assistant and has to reconnect.
+If the unit leaves an interrupted request without a response, both take about 8 seconds longer. A system that keeps its connection open has to reconnect after the next update from Home Assistant. Firmware 4.3.3 closes the older connection; firmware 4.1.0 or older leaves it open but no longer responds to it.
+
+> [!WARNING]
+> On firmware 4.1.0 or older, two systems that use Modbus TCP can make the unit stop responding on the network until it is restarted. The risk is greatest when the other system keeps its connection open. [Update the unit's firmware](#firmware-updates) to 4.3.3 or newer, or let only Home Assistant use Modbus TCP.
 
 **Updating on your own schedule:** turn off the automatic updates and update the values from an automation instead.
 

@@ -315,7 +315,7 @@ version 160.
 
 [^read-limit]: Reads of 30 registers work. Seen on a unit, software 2.6.2–4.3.3. Software 4.3.3 refuses a longer read with exception 3; software 2.7.0–4.1.0 returns only the first 30 registers, and software 2.6.2 returns them all.
 
-[^one-client]: Software 4.3.3 closes the older connection when a new client connects. Seen on a unit, software 4.3.3. Software 2.6.2–4.1.0 leaves the older connection open. While the newer client is connected, the unit carries out the older client's requests but sends the responses to the newer one, and closes the newer connection when the older one closes. After the newer client has left, the unit ignores the older client's requests until that client reconnects.
+[^one-client]: Software 4.3.3 closes the older connection when a new client connects. Seen on a unit, software 4.3.3. Software 2.6.2–4.1.0 leaves the older connection open. While the newer client is connected, the unit carries out the older client's requests but sends the responses to the newer one, and closes the newer connection when the older one closes. After the newer client has left, the unit ignores the older client's requests until that client reconnects. It does not free the network buffer of a request it ignores, so enough of them can use up the buffers, after which the unit would not respond on the network at all, ping included, until it is restarted. Software 2.6.2–4.1.0; not seen on a unit.
 
 [^announcement]: Address, port, serial number and model code: seen on a unit, software 4.3.3. Byte 10 and the numbering of the other models: software 4.3.3.
 
