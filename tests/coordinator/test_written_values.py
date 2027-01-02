@@ -8,13 +8,14 @@ from typing import Any
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.typing import WebSocketGenerator
 
 from homeassistant.components.fan import ATTR_PERCENTAGE, DOMAIN as FAN_DOMAIN, SERVICE_SET_PERCENTAGE
 from homeassistant.components.number import ATTR_VALUE, DOMAIN as NUMBER_DOMAIN, SERVICE_SET_VALUE
 from homeassistant.components.select import ATTR_OPTION, DOMAIN as SELECT_DOMAIN, SERVICE_SELECT_OPTION
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
 from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN
-from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_ON, STATE_OFF, STATE_ON, STATE_UNKNOWN
+from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_OFF, SERVICE_TURN_ON, STATE_OFF, STATE_ON, STATE_UNKNOWN
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
 
@@ -216,3 +217,64 @@ async def test_boost_end_follows_the_boost_time_as_soon_as_it_is_written(
     await stale_poll
 
     assert shown_before_the_poll_ended != STATE_UNKNOWN
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("domain", "key", "service", "data", "shown_by"),
+    [
+        pytest.param(
+            FAN_DOMAIN, "fan", SERVICE_SET_PERCENTAGE, {ATTR_PERCENTAGE: 100}, [(FAN_DOMAIN, "fan")], id="speed"
+        ),
+        pytest.param(FAN_DOMAIN, "fan", SERVICE_TURN_OFF, {}, [(FAN_DOMAIN, "fan")], id="away"),
+        pytest.param(
+            SELECT_DOMAIN,
+            "boost_timer",
+            SERVICE_SELECT_OPTION,
+            {ATTR_OPTION: "30"},
+            [(SELECT_DOMAIN, "boost_timer"), (SENSOR_DOMAIN, "boost_end")],
+            id="boost",
+        ),
+    ],
+)
+async def test_frontend_gets_the_written_value_before_the_result_of_the_action(
+    hass: HomeAssistant,
+    api: SimpleNamespace,
+    hass_ws_client: WebSocketGenerator,
+    set_up_with_holding_registers: SetUp,
+    entity_id_of: Callable[[str, str], str],
+    domain: str,
+    key: str,
+    service: str,
+    data: dict[str, Any],
+    shown_by: list[tuple[str, str]],
+) -> None:
+    """The panel card shows a chosen value only until its action finishes, so the entities must have it by then."""
+    await set_up_with_holding_registers({1: 3, 12: 0, 50: 14, 62: 0})
+    # Starts the refresh cooldown, so that no read follows the action under test and shows the value in its place.
+    await hass.services.async_call(
+        NUMBER_DOMAIN,
+        SERVICE_SET_VALUE,
+        {ATTR_ENTITY_ID: entity_id_of(NUMBER_DOMAIN, "supply_air_minimum_temperature_setting"), ATTR_VALUE: 20},
+        blocking=True,
+    )
+    client = await hass_ws_client(hass)
+    entity_ids = {entity_id_of(*entity) for entity in shown_by}
+    await client.send_json_auto_id({"type": "subscribe_entities", "entity_ids": sorted(entity_ids)})
+    assert (await client.receive_json())["success"]
+    assert (await client.receive_json())["event"]["a"].keys() == entity_ids
+
+    await client.send_json_auto_id(
+        {
+            "type": "call_service",
+            "domain": domain,
+            "service": service,
+            "service_data": {ATTR_ENTITY_ID: entity_id_of(domain, key), **data},
+        }
+    )
+    changed: set[str] = set()
+    while (message := await client.receive_json())["type"] == "event":
+        changed |= message["event"]["c"].keys()
+
+    assert message["success"]
+    assert changed == entity_ids

@@ -21,9 +21,6 @@ import { cardStyles } from "./styles";
 
 const BOOST_OFF = "0";
 
-/** How far a new boost's end time can be from its option: the unit reports whole minutes, the sensor evens them out. */
-const BOOST_END_TOLERANCE_MS = 120_000;
-
 /** What the unit's own panel shows, for keys whose entity cannot say: an unavailable fan, a unit without boost. */
 const PANEL_SPEED_COUNT = 5;
 const PANEL_BOOST_OPTIONS = [BOOST_OFF, "30", "60", "90", "120"];
@@ -111,18 +108,9 @@ class AirfiPanelCard extends LitElement {
   private _wasStopped = false;
   private _entityIds: EntityIds = new Map();
   private _entityIdsFrom?: { entities: HomeAssistant["entities"]; device?: string };
-  private readonly _fanTarget = new PendingValue<FanTarget>(
-    this,
-    (target) => this._sendFanTarget(target),
-    (target) => {
-      if (target === "away") return this._reportedAway;
-      return target === "on" ? this._state("fan")?.state === "on" : this._reportedSpeed === target;
-    }
-  );
-  private readonly _boostTarget = new PendingValue<string>(
-    this,
-    (option) => this._call("select_option", "boost", { option }),
-    (option) => this._state("boost")?.state === option && this._boostEndFits(option)
+  private readonly _fanTarget = new PendingValue<FanTarget>(this, (target) => this._sendFanTarget(target));
+  private readonly _boostTarget = new PendingValue<string>(this, (option) =>
+    this._call("select_option", "boost", { option })
   );
 
   static async getConfigElement(): Promise<HTMLElement> {
@@ -338,12 +326,6 @@ class AirfiPanelCard extends LitElement {
     const end = this._state("boostEnd");
     const time = end ? Date.parse(end.state) : NaN;
     return Number.isNaN(time) ? null : time;
-  }
-
-  /** Whether the end time belongs to the option: the new states of the select and the end time arrive one by one. */
-  private _boostEndFits(option: string): boolean {
-    const endsAt = this._boostEndsAt();
-    return endsAt === null || Math.abs(endsAt - Date.now() - Number(option) * 60_000) <= BOOST_END_TOLERANCE_MS;
   }
 
   /**
