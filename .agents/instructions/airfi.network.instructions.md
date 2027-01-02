@@ -26,6 +26,9 @@ The unit serves one Modbus client at a time, so a connection can be lost to anot
 
 - ✅ `AirfiApiClient` sends a lost write once more. This departs from `haci.coordinator`'s "do not implement retry logic
   in the client" on purpose: that rule leaves retries to the coordinator, which never repeats a write.
+- ✅ Before a register can be written, check what the unit does with a second write of the same value: a lost or late
+  response repeats it, and pymodbus resends on its own too. Where that is not harmless, as for `AWAY_MODE`, add the
+  register to `WRITTEN_ONLY_TO_CHANGE` in `api/client.py`.
 - ❌ Do not retry a poll, the version lookup or the connection checks in the client. The coordinator's next poll, Home
   Assistant's setup retry or the user repeats those.
 - ✅ Polls that lose their connection in a row alternate between `UpdateFailed(retry_after=POLL_RETRY_SECONDS)` and the
