@@ -907,7 +907,7 @@ def test_integration_names_each_stop_from_the_registers_the_unit_reports(
 
     assert not state.running
     assert state.stop_cause == cause
-    assert (monitor.stopped_since is None) is (cause != "speed_0")
+    assert monitor.stop_cause == cause
 
 
 @pytest.mark.parametrize(
