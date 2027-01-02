@@ -225,6 +225,36 @@ async def test_fan_fault_raises_an_issue_after_the_time(
 
 
 @pytest.mark.integration
+async def test_stop_by_speed_0_and_a_fan_fault_close_each_others_issue(
+    advance: Callable[..., Coroutine[None, None, None]],
+    issue_registry: ir.IssueRegistry,
+    mock_api: SimpleNamespace,
+    holding_registers: list[int],
+    init_integration: MockConfigEntry,
+) -> None:
+    """The issue for one kind of stop closes as soon as the other takes over, which is timed from its own start."""
+    inputs = mock_api.get_data.return_value["input_registers"]
+    inputs[FAN_FAULT - 1] = 1
+    await advance()
+    await advance(UNEXPLAINED_STOP_ISSUE_SECONDS)
+    assert _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT) is not None
+
+    holding_registers[SPEED - 1] = 0
+    await advance()
+    assert _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT) is None
+    assert _issue(issue_registry, init_integration) is None
+    await advance(STOPPED_ISSUE_SECONDS)
+    assert _issue(issue_registry, init_integration) is not None
+
+    holding_registers[SPEED - 1] = 3
+    await advance()
+    assert _issue(issue_registry, init_integration) is None
+    assert _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT) is None
+    await advance(UNEXPLAINED_STOP_ISSUE_SECONDS)
+    assert _issue(issue_registry, init_integration, ISSUE_VENTILATION_FAULT) is not None
+
+
+@pytest.mark.integration
 async def test_fault_issue_from_before_a_reload_closes_once_the_fans_turn(
     hass: HomeAssistant,
     advance: Callable[..., Coroutine[None, None, None]],

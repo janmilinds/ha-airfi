@@ -110,12 +110,10 @@ class VentilationMonitor:
 
     def __init__(self) -> None:
         """Start with no fan standing and no stop."""
+        self.stop_cause: StopCause | None = None
+        """Why a fan stands, also a freeze that is only remembered, or None while there is no stop."""
         self.stopped_since: float | None = None
-        """When the fans were first seen stopped by speed 0, or None while they are not."""
-        self.unexplained_stop: StopCause | None = None
-        """Why a fan stands although the speed is not 0, or None while nothing but speed 0 stops them."""
-        self.unexplained_since: float | None = None
-        """When the fans were first seen standing for the reasons in unexplained_stop, or None."""
+        """When the stop was first seen, also if its cause has changed since, or None while there is no stop."""
         self.own_stop = False
         """Whether this integration made the emergency stop that is on; the coordinator keeps it."""
         self._alarms: frozenset[StopCause] = frozenset()
@@ -130,25 +128,27 @@ class VentilationMonitor:
         """Take in a poll and return what is known about the fans after it."""
         running = self._follow(data, now)
         held_by_alarm = bool(self._alarms)
-        cause = StopCause.SPEED_0 if data.stopped_by_speed else self.unexplained_stop
-        only_remembered = cause is StopCause.FREEZING_RISK and not held_by_alarm
+        only_remembered = self.stop_cause is StopCause.FREEZING_RISK and not held_by_alarm
         return VentilationState(
-            running=running, stop_cause=None if running or only_remembered else cause, held_by_alarm=held_by_alarm
+            running=running,
+            stop_cause=None if running or only_remembered else self.stop_cause,
+            held_by_alarm=held_by_alarm,
         )
 
     def _follow(self, data: AirfiDeviceData, now: float) -> bool:
         """Follow the stops and the fans' readings, and return whether both fans turn."""
         if data.stopped_by_speed:
-            if self.stopped_since is None:
-                self.stopped_since = now
-            self._clear_unexplained()
-            self._freezing_since = self._freezing_last = None
-            for fan in (*self._running.values(), *self._driven.values()):
-                fan.forget()
+            if self.stop_cause is not StopCause.SPEED_0:
+                self._clear_stop()
+                self.stop_cause, self.stopped_since = StopCause.SPEED_0, now
+                self._freezing_since = self._freezing_last = None
+                for fan in (*self._running.values(), *self._driven.values()):
+                    fan.forget()
             return False
-        self.stopped_since = None
+        if self.stop_cause is StopCause.SPEED_0:
+            self._clear_stop()
         excused = EXTRACT_FAN_ROTATION_SPEED if data.is_on(OVERPRESSURE) else None
-        self._follow_unexplained(data, excused, now)
+        self._follow_other_stop(data, excused, now)
         if data.emergency_stop or any(data.is_on(flag) for flag in STOP_FLAGS):
             for fan in self._running.values():
                 fan.forget()
@@ -159,7 +159,7 @@ class VentilationMonitor:
         ]
         return not any(standing)
 
-    def _follow_unexplained(self, data: AirfiDeviceData, excused: Register[int] | None, now: float) -> None:
+    def _follow_other_stop(self, data: AirfiDeviceData, excused: Register[int] | None, now: float) -> None:
         """Find why the fans stand without speed 0, and since when, keeping the start over a change of cause."""
         standing_since = [
             fan.low_since
@@ -168,27 +168,27 @@ class VentilationMonitor:
         ]
         freezing = self._freezing_stops(data, now)
         self._follow_alarms(data)
-        cause = self._unexplained_cause(data, freezing=freezing, standing=bool(standing_since))
+        cause = self._other_cause(data, freezing=freezing, standing=bool(standing_since))
         if data.is_on(FAN_FAULT) or standing_since:
             if self._fan_since is None:
                 self._fan_since = min(since for since in (now, *standing_since) if since is not None)
         elif not data.is_on(FREEZING_RISK_ALARM):
             self._fan_since = None
-        if cause in FAN_CAUSES and self.unexplained_stop is StopCause.FREEZING_RISK:
+        if cause in FAN_CAUSES and self.stop_cause is StopCause.FREEZING_RISK:
             # The fans may have run since the freeze began, so its start is not the fan's.
-            self.unexplained_since = self._fan_since
+            self.stopped_since = self._fan_since
         if cause is None:
-            self._clear_unexplained()
+            self._clear_stop()
             return
-        if cause is StopCause.OWN_EMERGENCY_STOP and self.unexplained_stop is not cause:
-            self.unexplained_since = now
+        if cause is StopCause.OWN_EMERGENCY_STOP and self.stop_cause is not cause:
+            self.stopped_since = now
         else:
             freezing_since = self._freezing_since if cause is StopCause.FREEZING_RISK else None
-            starts = (now, *standing_since, freezing_since, self.unexplained_since)
-            self.unexplained_since = min(since for since in starts if since is not None)
-        self.unexplained_stop = cause
+            starts = (now, *standing_since, freezing_since, self.stopped_since)
+            self.stopped_since = min(since for since in starts if since is not None)
+        self.stop_cause = cause
 
-    def _unexplained_cause(self, data: AirfiDeviceData, *, freezing: bool, standing: bool) -> StopCause | None:
+    def _other_cause(self, data: AirfiDeviceData, *, freezing: bool, standing: bool) -> StopCause | None:
         """Return the most specific cause of a stop without speed 0, or None while there is no such stop.
 
         A freeze that is only remembered, in case the coil freezes again, gives way to what stops a fan now.
@@ -250,10 +250,10 @@ class VentilationMonitor:
         if cause in ALARM_CAUSES:
             self._alarms |= {StopCause(cause)}
 
-    def _clear_unexplained(self) -> None:
-        """Forget the unexplained stop, which has ended or turned into one by speed 0."""
-        self.unexplained_stop = None
-        self.unexplained_since = None
+    def _clear_stop(self) -> None:
+        """Forget the stop, which has ended, or which speed 0 took over or no longer causes."""
+        self.stop_cause = None
+        self.stopped_since = None
         self._fan_since = None
         self._alarms = self._last_active_alarms = frozenset()
 

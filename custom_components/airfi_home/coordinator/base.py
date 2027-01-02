@@ -5,10 +5,9 @@ This module contains the main coordinator class that manages data fetching
 and updates for all entities in the integration. It handles refresh cycles,
 and error handling.
 
-A unit that stays unreachable for RECOVERY_ISSUE_SECONDS raises a repairs issue,
-which the first response resolves, also an error. Fans stopped by speed 0 for STOPPED_ISSUE_SECONDS
-raise another, which the first poll without the stop resolves. A fan that stands for any other reason raises a third,
-which names the cause and closes once the fans turn or speed 0 stops them, after the delay STOP_ISSUES gives.
+A unit that stays unreachable for RECOVERY_ISSUE_SECONDS raises a repairs issue, which the first response resolves, also
+an error. Fans that stand raise the issue STOP_ISSUES gives for the cause, after its delay: one for speed 0, and another
+that names any other cause. Each closes once the fans turn or the other kind of stop takes over.
 An emergency stop this integration made is remembered over a restart, so that its issue waits as long as one by speed 0.
 
 A written value takes the place of the polled one until a poll that started after the write has read the unit, because
@@ -35,7 +34,6 @@ from custom_components.airfi_home.const import (
     LOGGER,
     POLL_RETRY_SECONDS,
     RECOVERY_ISSUE_SECONDS,
-    STOPPED_ISSUE_SECONDS,
     UPDATE_INTERVAL,
 )
 from custom_components.airfi_home.coordinator.data_processing import AirfiDeviceData
@@ -44,7 +42,7 @@ from custom_components.airfi_home.coordinator.feature_manager import (
     AirfiFeatureManager,
     UnsupportedFirmwareError,
 )
-from custom_components.airfi_home.coordinator.issues import STOP_ISSUES, UnitIssues, fault_issue_key
+from custom_components.airfi_home.coordinator.issues import STOP_ISSUES, UnitIssues, stop_issue_key
 from custom_components.airfi_home.coordinator.ventilation import StopCause, VentilationMonitor
 from custom_components.airfi_home.utils import has_water_coil, masked_serial, unit_device
 from homeassistant.const import CONF_HOST
@@ -254,33 +252,30 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         """Add whether the fans run, and why not, to the poll's data; raise or resolve the issues about a stop."""
         now = asyncio.get_running_loop().time()
         ventilation = self._ventilation.update(data, now)
-        stopped_since = self._ventilation.stopped_since
-        if stopped_since is None:
-            self._issues.resolve(ISSUE_VENTILATION_STOPPED)
-        elif now - stopped_since >= STOPPED_ISSUE_SECONDS:
-            self._issues.raise_issue(ISSUE_VENTILATION_STOPPED, is_fixable=True)
-        self._follow_fault_issue(now)
+        self._follow_stop_issue(now)
         return replace(data, ventilation=ventilation)
 
-    def _follow_fault_issue(self, now: float) -> None:
-        """Raise the issue that names why the fans stand without speed 0, or resolve it while they do not."""
-        cause, since = self._ventilation.unexplained_stop, self._ventilation.unexplained_since
+    def _follow_stop_issue(self, now: float) -> None:
+        """Raise the issue for what stops the fans, and resolve the one for the other kind of stop, or both."""
+        cause, since = self._ventilation.stop_cause, self._ventilation.stopped_since
+        for kind in (ISSUE_VENTILATION_STOPPED, ISSUE_VENTILATION_FAULT):
+            if cause is None or kind != STOP_ISSUES[cause].kind:
+                self._issues.resolve(kind)
         if cause is None or since is None:
-            self._issues.resolve(ISSUE_VENTILATION_FAULT)
             return
-        translation_key = fault_issue_key(cause, water_coil=has_water_coil(self.config_entry))
-        issue = self._issues.find(ISSUE_VENTILATION_FAULT)
+        stop_issue = STOP_ISSUES[cause]
+        translation_key = stop_issue_key(cause, water_coil=has_water_coil(self.config_entry))
+        issue = self._issues.find(stop_issue.kind)
         if issue is not None and issue.active and issue.translation_key != translation_key:
             # Updating an issue keeps its dismissal, which would hide a new cause the user has not seen. The issue also
             # closes when the new cause's delay is not over.
-            self._issues.resolve(ISSUE_VENTILATION_FAULT)
-        stop_issue = STOP_ISSUES[cause]
+            self._issues.resolve(stop_issue.kind)
         if now - since >= stop_issue.delay:
             self._issues.raise_issue(
-                ISSUE_VENTILATION_FAULT,
+                stop_issue.kind,
                 translation_key=translation_key,
                 is_fixable=stop_issue.is_fixable,
-                is_persistent=True,
+                is_persistent=stop_issue.kind == ISSUE_VENTILATION_FAULT,
                 learn_more_url=stop_issue.learn_more_url,
                 data={ISSUE_DATA_CAUSE: cause},
             )

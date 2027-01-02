@@ -7,6 +7,7 @@ from custom_components.airfi_home.const import (
     DOMAIN,
     EMERGENCY_STOP_ISSUE_SECONDS,
     ISSUE_VENTILATION_FAULT,
+    ISSUE_VENTILATION_STOPPED,
     STOPPED_ISSUE_SECONDS,
     UNEXPLAINED_STOP_ISSUE_SECONDS,
     VENTILATION_FAULT_DOCS_URL,
@@ -22,14 +23,18 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class StopIssue:
-    """How long a stop lasts before its issue, and what the issue offers."""
+    """How long a stop lasts before its issue, which issue that is, and what it offers."""
 
     delay: float
+    kind: str = ISSUE_VENTILATION_FAULT
     is_fixable: bool = False
     learn_more_url: str | None = VENTILATION_FAULT_DOCS_URL
 
 
 STOP_ISSUES: dict[StopCause, StopIssue] = {
+    StopCause.SPEED_0: StopIssue(
+        STOPPED_ISSUE_SECONDS, kind=ISSUE_VENTILATION_STOPPED, is_fixable=True, learn_more_url=None
+    ),
     StopCause.FIRE_RISK_ALARM: StopIssue(EMERGENCY_STOP_ISSUE_SECONDS),
     StopCause.FREEZING_RISK: StopIssue(UNEXPLAINED_STOP_ISSUE_SECONDS),
     # As long as one by speed 0: whoever made it knows about it.
@@ -41,8 +46,10 @@ STOP_ISSUES: dict[StopCause, StopIssue] = {
 """The issue for each cause: soon for a flag that is certain, later for what a passing reading can look like."""
 
 
-def fault_issue_key(cause: StopCause, *, water_coil: bool) -> str:
+def stop_issue_key(cause: StopCause, *, water_coil: bool) -> str:
     """Return the translation key of the issue that names the cause, with its own text for freezing without a coil."""
+    if cause is StopCause.SPEED_0:
+        return ISSUE_VENTILATION_STOPPED
     if cause is StopCause.FREEZING_RISK and not water_coil:
         return f"{ISSUE_VENTILATION_FAULT}_{cause}_no_water_coil"
     return f"{ISSUE_VENTILATION_FAULT}_{cause}"
