@@ -291,7 +291,7 @@ Entities show "Unavailable" when Home Assistant cannot reach or read the unit. I
 
 1. Check that the ventilation unit is powered on and on the network
 2. If the unit's IP address has changed, for example because the router assigned a new one, the integration searches for the unit automatically
-3. If another system, such as building automation, reads the unit over Modbus TCP, the two can interrupt each other, because the unit serves one Modbus connection at a time. Set the other system to read less often, for example once a minute, and to close its connection after each read
+3. If another system, such as building automation, reads the unit over Modbus TCP, the two can interrupt each other, because the unit serves one Modbus connection at a time. Set the other system to read less often, for example once a minute, and to close its connection after each read. On firmware 4.1.0 or older the two can also make the unit stop responding until it is restarted: see [Data Update Mechanism](./CONFIGURATION.md#data-update-mechanism)
 4. Review logs: **Settings** > **System** > **Logs**
 5. Try reloading the integration
 
