@@ -6,6 +6,7 @@ What the registers mean, their ranges and how each is known: `docs/development/R
 type MapVersion = tuple[int, int, int]
 
 REGISTER_LENGTHS_BY_MAP_VERSION: tuple[tuple[MapVersion, tuple[int, int]], ...] = (
+    ((3, 6, 0), (52, 68)),
     ((3, 4, 0), (50, 68)),
     ((2, 9, 0), (47, 65)),
     ((2, 8, 0), (44, 63)),
