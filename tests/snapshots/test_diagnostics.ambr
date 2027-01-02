@@ -9,6 +9,8 @@
         'input_registers',
         'ventilation',
         'polled_at',
+        'home_speed',
+        'polled_in_away_mode',
       ]),
       'last_update_success': True,
       'update_interval': '0:00:10',
