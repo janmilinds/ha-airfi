@@ -317,7 +317,7 @@ version 160.
 
 [^one-client]: Software 4.3.3 closes the older connection when a new client connects. Seen on a unit, software 4.3.3. Software 2.6.2–4.1.0 leaves the older connection open. While the newer client is connected, the unit carries out the older client's requests but sends the responses to the newer one, and closes the newer connection when the older one closes. After the newer client has left, the unit ignores the older client's requests until that client reconnects. It does not free the network buffer of a request it ignores, so enough of them can use up the buffers, after which the unit would not respond on the network at all, ping included, until it is restarted. Software 2.6.2–4.1.0; not seen on a unit.
 
-[^announcement]: Address, port, serial number and model code: seen on a unit, software 4.3.3. Byte 10 and the numbering of the other models: software 4.3.3.
+[^announcement]: The layout, byte 10 included, is the same in software 2.6.2–4.3.3. Address, port, serial number and model code: seen on a unit, software 4.3.3. The numbering of the other models: software 4.3.3.
 
 [^unpublished]: Airfi has not published map 2.2. Its map 2.3 names software 2.9.1, which reports map 2.1. Software 2.9.1 and 2.9.2.
 
