@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.1](https://github.com/janmilinds/ha-airfi/compare/v2.4.0...v2.4.1) (2027-01-02)
+
+
+### 🐛 Fixed
+
+* **diagnostics:** include the measured pressures on register map 3.6 ([#260](https://github.com/janmilinds/ha-airfi/issues/260)) ([21e4221](https://github.com/janmilinds/ha-airfi/commit/21e4221567434312d21e5642382e27136e4cfdfb))
+* **fan:** set and show the right speed when away mode ends ([#263](https://github.com/janmilinds/ha-airfi/issues/263)) ([627b4bc](https://github.com/janmilinds/ha-airfi/commit/627b4bc7d25e37caeeb81ff599f7314b7287564c))
+
+
+### 📦 Updated dependencies
+
+* **frontend:** update lit to 3.3.3 ([31ed102](https://github.com/janmilinds/ha-airfi/commit/31ed102dc0fc3a9e60431199bd1e600e7304c358))
+
 ## [2.4.0](https://github.com/janmilinds/ha-airfi/compare/v2.3.0...v2.4.0) (2026-12-29)
 
 
