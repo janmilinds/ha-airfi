@@ -73,6 +73,9 @@ filterwarnings = [
     # backoff, pinned by Core through aiogithubapi for the frontend, calls a helper Python 3.14 deprecates; it fires
     # on import of homeassistant.components.frontend, before any test runs.
     "ignore:'asyncio\\.iscoroutinefunction' is deprecated:DeprecationWarning:backoff\\._decorator",
+    # acme, pinned by Core through hass-nabucasa for the http component, still names cryptography's deprecated DSA
+    # keys; it fires on import of pytest-homeassistant's plugin, before any test runs.
+    "ignore:DSA is deprecated:cryptography.utils.CryptographyDeprecationWarning:acme\\.crypto_util",
 ]
 
 # Added to script/spell's --skip, not replacing it: the bundle is built from frontend/src/, where its text is spelled.
