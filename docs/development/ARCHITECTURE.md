@@ -187,6 +187,8 @@ Handles all communication with the Airfi ventilation unit via Modbus TCP. Implem
   not get one
 - Noticing a closed connection at once; on one that stays open without a response, pymodbus's own timeouts and retries
   run first, about 8 seconds
+- Writing home and away mode only when the unit is in the other one, and sending that write once per attempt, with the
+  same 8 seconds to wait: the unit saves or restores a fan speed at each write, also one of the mode it is already in
 - Modbus register reading (holding registers for config, input registers for sensors)
 - Modbus register writing (fan speed, settings)
 - Connection management and error translation to custom exceptions
