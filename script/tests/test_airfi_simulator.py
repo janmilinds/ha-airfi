@@ -46,6 +46,14 @@ def _values(response: bytes) -> list[int]:
     return list(struct.unpack(f">{count}H", response[9 : 9 + 2 * count]))
 
 
+def _input(unit: Any, register: int) -> int:
+    return unit.input_registers[register - 1]
+
+
+def _holding(unit: Any, register: int) -> int:
+    return unit.holding_registers[register - 1]
+
+
 def test_reads_the_version_registers() -> None:
     """Input registers 1-3 hold the hardware version, the firmware and the register map it reports."""
     response = _unit().handle(_request(4, 1, 3))
@@ -100,7 +108,7 @@ def test_short_request_is_an_illegal_data_value() -> None:
 
 
 def test_unknown_function_is_an_illegal_function() -> None:
-    """A function the unit lacks answers with exception 1."""
+    """A function the simulator does not serve, such as the unit's own 16, answers with exception 1."""
     response = _unit().handle(_request(16, 1, 1))
 
     assert isinstance(response, bytes)
@@ -455,23 +463,38 @@ def test_sensor_values_drift_only_after_the_interval(monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(airfi_simulator.random, "randint", lambda _low, high: high)
     now = [0.0]
     unit = _unit(clock=lambda: now[0])
-    before = list(unit.input_registers)
-    humidity = airfi_simulator.INPUT_REGISTER_RELATIVE_HUMIDITY - 1
+    sensors = {4: 52, 5: 64916, 6: 215, 7: 83, 8: 200, 9: 64916, 23: 45}
 
     unit.handle(_request(4, 1, 30))
-    assert unit.input_registers == before
+    assert {register: _input(unit, register) for register in sensors} == sensors
 
     now[0] = 5.0
     unit.handle(_request(4, 1, 30))
-    missing = {
-        airfi_simulator.registers.SUPPLY_AIR_AFTER_HEAT_RECOVERY_TEMPERATURE.address,
-        airfi_simulator.registers.WATER_COIL_TEMPERATURE.address,
+    assert {register: _input(unit, register) for register in sensors} == {
+        4: 54,
+        5: 64916,
+        6: 217,
+        7: 85,
+        8: 202,
+        9: 64916,
+        23: 46,
     }
-    fitted = set(airfi_simulator.TEMPERATURE_REGISTERS) - missing
-    assert fitted
-    assert all(unit.input_registers[r - 1] == before[r - 1] + 2 for r in fitted)
-    assert all(unit.input_registers[r - 1] == before[r - 1] for r in missing)
-    assert unit.input_registers[humidity] == before[humidity] + 1
+
+
+@pytest.mark.parametrize("direction", [-1, 1])
+def test_sensor_values_stay_near_their_start(monkeypatch: pytest.MonkeyPatch, direction: int) -> None:
+    """However long the simulator runs, a temperature stays within 2 °C of its start and humidity within 5 %."""
+    monkeypatch.setattr(airfi_simulator.random, "randint", lambda _low, high: direction * high)
+    now = [0.0]
+    unit = _unit(clock=lambda: now[0])
+
+    for now[0] in range(0, 1000, 10):
+        unit.handle(_request(4, 1, 30))
+
+    assert [_input(unit, register) for register in (4, 6, 7, 8)] == [
+        start + 20 * direction for start in (52, 215, 83, 200)
+    ]
+    assert _input(unit, 23) == 45 + 5 * direction
 
 
 def test_announcement_is_read_by_the_integration() -> None:
@@ -544,10 +567,7 @@ def test_unit_id_option_sets_the_id_the_unit_answers(monkeypatch: pytest.MonkeyP
 
 
 def _fan_control(unit: Any) -> tuple[int, int]:
-    return (
-        unit.input_registers[airfi_simulator.INPUT_REGISTER_EXHAUST_FAN_CONTROL - 1],
-        unit.input_registers[airfi_simulator.INPUT_REGISTER_SUPPLY_FAN_CONTROL - 1],
-    )
+    return _input(unit, 11), _input(unit, 12)
 
 
 async def _connected(port: int) -> tuple[asyncio.StreamReader, asyncio.StreamWriter]:
@@ -653,43 +673,59 @@ def test_boost_counts_down_once_a_minute_and_zero_stops_it() -> None:
     """A new boost drops one minute at once and one per minute after that; writing 0 stops it."""
     now = [0.0]
     unit = _unit(clock=lambda: now[0])
-    boost_time = airfi_simulator.HOLDING_REGISTER_BOOST_TIME
 
-    unit.handle(_request(6, boost_time, 30))
-    assert unit.holding_registers[boost_time - 1] == 29
+    unit.handle(_request(6, 62, 30))
+    assert _holding(unit, 62) == 29
 
     now[0] = 59.0
-    unit.handle(_request(3, boost_time, 1))
-    assert unit.holding_registers[boost_time - 1] == 29
+    unit.handle(_request(3, 62, 1))
+    assert _holding(unit, 62) == 29
 
     now[0] = 180.0
-    unit.handle(_request(3, boost_time, 1))
-    assert unit.holding_registers[boost_time - 1] == 26
+    unit.handle(_request(3, 62, 1))
+    assert _holding(unit, 62) == 26
 
-    unit.handle(_request(6, boost_time, 0))
+    unit.handle(_request(6, 62, 0))
     now[0] = 600.0
-    unit.handle(_request(3, boost_time, 1))
-    assert unit.holding_registers[boost_time - 1] == 0
+    unit.handle(_request(3, 62, 1))
+    assert _holding(unit, 62) == 0
+
+
+@pytest.mark.parametrize("minutes", [1, 3])
+def test_boost_runs_through_its_last_minute(minutes: int) -> None:
+    """The fans stay raised until the time is up, although 4x62 reads 0 for the last minute."""
+    now = [0.0]
+    unit = _unit(clock=lambda: now[0])
+    unit.handle(_request(6, 62, minutes))
+
+    now[0] = 60.0 * minutes - 1
+    assert _values(unit.handle(_request(3, 62, 1))) == [0]
+    assert _fan_control(unit) == (71, 81)
+
+    now[0] = 60.0 * minutes
+    unit.handle(_request(3, 62, 1))
+    assert _fan_control(unit) == (55, 63)
 
 
 @pytest.mark.parametrize(
-    ("speed", "away", "expected"),
+    ("speed", "percent", "writes", "expected"),
     [
-        pytest.param(3, 0, (82, 94), id="speed 3 boosted by half"),
-        pytest.param(4, 0, (66, 75), id="speed 4 would pass 100 %, no boost"),
-        pytest.param(5, 1, (40, 45), id="away runs speed 1, boosted"),
+        pytest.param(3, 50, [], (82, 94), id="speed 3 boosted by half"),
+        pytest.param(4, 50, [], (66, 75), id="speed 4 would pass 100 %, no boost"),
+        pytest.param(4, 33, [], (87, 99), id="speed 4 just under 100 %"),
+        pytest.param(4, 25, [(38, 80)], (82, 100), id="speed 4 at exactly 100 %"),
+        pytest.param(4, 34, [], (66, 75), id="speed 4 would be 100.5 %, no boost"),
+        pytest.param(5, 50, [(12, 1)], (40, 45), id="away runs speed 1, boosted"),
     ],
 )
 def test_boost_raises_the_fan_control_unless_a_fan_would_pass_100(
-    speed: int, away: int, expected: tuple[int, int]
+    speed: int, percent: int, writes: list[tuple[int, int]], expected: tuple[int, int]
 ) -> None:
     """A boost multiplies both fans by the boost speed, and does nothing if either would go above 100 %."""
     unit = _unit()
-    unit.handle(_request(6, airfi_simulator.HOLDING_REGISTER_BOOST_SPEED, 50))
-    unit.handle(_request(6, airfi_simulator.HOLDING_REGISTER_FAN_SPEED, speed))
-    unit.handle(_request(6, airfi_simulator.HOLDING_REGISTER_FAN_ACTIVE, away))
 
-    unit.handle(_request(6, airfi_simulator.HOLDING_REGISTER_BOOST_TIME, 30))
+    for write in [(63, percent), (1, speed), *writes, (62, 30)]:
+        unit.handle(_request(6, *write))
 
     assert _fan_control(unit) == expected
 
@@ -701,34 +737,53 @@ def test_fan_control_follows_the_speed_without_a_boost() -> None:
     assert _fan_control(unit) == (55, 63)
 
 
-def _input(unit: Any, register: int) -> int:
-    return unit.input_registers[register - 1]
-
-
 def _fan_rpm(unit: Any) -> tuple[int, int]:
-    return _input(unit, airfi_simulator.INPUT_REGISTER_SUPPLY_FAN_RPM), _input(
-        unit, airfi_simulator.INPUT_REGISTER_EXHAUST_FAN_RPM
-    )
+    return _input(unit, 21), _input(unit, 22)
 
 
 def test_away_runs_speed_1_and_home_puts_the_previous_speed_back() -> None:
     """Away mode sets the speed to 1 and forced control to away; returning home restores the speed."""
     unit = _unit()
-    speed, forced = airfi_simulator.HOLDING_REGISTER_FAN_SPEED, airfi_simulator.HOLDING_REGISTER_FORCED_CONTROL
-    unit.handle(_request(6, speed, 4))
+    unit.handle(_request(6, 1, 4))
 
-    unit.handle(_request(6, airfi_simulator.HOLDING_REGISTER_FAN_ACTIVE, 1))
-    unit.handle(_request(6, airfi_simulator.HOLDING_REGISTER_FAN_ACTIVE, 1))
+    unit.handle(_request(6, 12, 1))
+    assert _modes(unit) == [1, 2, 1, 1, 1, 2]
 
-    assert (unit.holding_registers[speed - 1], unit.holding_registers[forced - 1]) == (1, 2)
-    assert _input(unit, airfi_simulator.INPUT_REGISTER_FAN_SPEED) == 1
-    assert _input(unit, airfi_simulator.INPUT_REGISTER_FORCED_CONTROL) == 2
+    unit.handle(_request(6, 12, 0))
+    assert _modes(unit) == [4, 0, 0, 0, 4, 0]
 
-    unit.handle(_request(6, airfi_simulator.HOLDING_REGISTER_FAN_ACTIVE, 0))
 
-    assert (unit.holding_registers[speed - 1], unit.holding_registers[forced - 1]) == (4, 0)
-    assert _input(unit, airfi_simulator.INPUT_REGISTER_FAN_SPEED) == 4
-    assert _input(unit, airfi_simulator.INPUT_REGISTER_FORCED_CONTROL) == 0
+@pytest.mark.parametrize(
+    ("writes", "speed"),
+    [
+        pytest.param([(1, 4), (12, 1), (12, 1), (12, 0)], 1, id="away twice"),
+        pytest.param([(1, 4), (12, 1), (2, 2), (12, 0)], 1, id="away by both registers"),
+        pytest.param([(1, 2), (12, 1), (12, 0), (1, 4), (12, 0)], 2, id="home twice"),
+        pytest.param([(1, 4), (12, 0)], 1, id="home before any away"),
+        pytest.param([(1, 2), (12, 1), (12, 0), (1, 4), (2, 0)], 4, id="forced control off at home"),
+    ],
+)
+def test_each_away_saves_the_speed_and_each_home_puts_the_saved_one_back(
+    writes: list[tuple[int, int]], speed: int
+) -> None:
+    """The unit does not look at the mode it is in, except for 4x02 = 0, which changes nothing at home."""
+    unit = _unit()
+
+    for write in writes:
+        unit.handle(_request(6, *write))
+
+    assert _modes(unit) == [speed, 0, 0, 0, speed, 0]
+
+
+@pytest.mark.parametrize(("model", "speed"), [(3, 1), (9, 0), (16, 0), (30, 1), (31, 0), (38, 0), (39, 1)])
+def test_only_models_250_and_350_return_to_a_stop_by_speed_0(model: int, speed: int) -> None:
+    """Away mode starts fans that speed 0 has stopped; at home again, most models keep them running at speed 1."""
+    unit = _unit(model=model)
+
+    for write in [(1, 0), (12, 1), (12, 0)]:
+        unit.handle(_request(6, *write))
+
+    assert _modes(unit) == [speed, 0, 0, 0, speed, 0]
 
 
 def test_boost_leaves_the_fan_speed_and_raises_the_rpm() -> None:
@@ -736,9 +791,9 @@ def test_boost_leaves_the_fan_speed_and_raises_the_rpm() -> None:
     unit = _unit()
     before = _fan_rpm(unit)
 
-    unit.handle(_request(6, airfi_simulator.HOLDING_REGISTER_BOOST_TIME, 30))
+    unit.handle(_request(6, 62, 30))
 
-    assert _input(unit, airfi_simulator.INPUT_REGISTER_FAN_SPEED) == 3
+    assert _input(unit, 24) == 3
     assert all(boosted > running for boosted, running in zip(_fan_rpm(unit), before, strict=True))
 
 
@@ -754,10 +809,10 @@ def test_fan_rpm_follows_the_control(speed: int, expected: tuple[int, int]) -> N
     """Each fan turns at the rpm measured at its control %, and stands at 0 %."""
     unit = _unit()
 
-    unit.handle(_request(6, airfi_simulator.HOLDING_REGISTER_FAN_SPEED, speed))
+    unit.handle(_request(6, 1, speed))
 
     assert _fan_rpm(unit) == expected
-    assert _input(unit, airfi_simulator.INPUT_REGISTER_FAN_SPEED) == speed
+    assert _input(unit, 24) == speed
 
 
 def test_fan_control_follows_the_unit_settings() -> None:
@@ -785,7 +840,7 @@ def test_fan_readings_follow_the_firmware(firmware: Version, *, has_control: boo
 
     assert all(_fan_control(unit)) is has_control
     assert all(_fan_rpm(unit)) is has_rpm
-    assert _input(unit, airfi_simulator.INPUT_REGISTER_FAN_SPEED) == 3
+    assert _input(unit, 24) == 3
 
 
 @pytest.mark.parametrize(("x", "expected"), [(0, 0), (35, 959), (100, 2668), (120, 2668)])
@@ -796,9 +851,9 @@ def test_interpolate(x: int, expected: int) -> None:
 
 def _alarms(unit: Any) -> tuple[int, int, int]:
     return (
-        _input(unit, airfi_simulator.INPUT_REGISTER_EMERGENCY_STOP),
-        _input(unit, airfi_simulator.INPUT_REGISTER_FAN_FAULT),
-        _input(unit, airfi_simulator.ERROR_REGISTER),
+        _input(unit, 17),
+        _input(unit, 19),
+        _input(unit, 32),
     )
 
 
@@ -806,11 +861,11 @@ def test_emergency_stop_stops_the_fans_and_sets_e1_until_released() -> None:
     """4x02 = 1 stops both fans and sets 3x17 and E1; 4x02 = 0 lets them run again."""
     unit = _unit()
     running = (_fan_control(unit), _fan_rpm(unit))
-    forced = airfi_simulator.HOLDING_REGISTER_FORCED_CONTROL
+    forced = 2
 
-    unit.handle(_request(6, forced, airfi_simulator.FORCED_CONTROL_STOP))
+    unit.handle(_request(6, forced, 1))
 
-    assert _alarms(unit) == (1, 0, airfi_simulator.ERROR_EXTERNAL_STOP)
+    assert _alarms(unit) == (1, 0, 0b10)
     assert (_fan_control(unit), _fan_rpm(unit)) == ((0, 0), (0, 0))
 
     unit.handle(_request(6, forced, 0))
@@ -856,6 +911,78 @@ def test_away_mode_does_not_end_a_stop() -> None:
     assert _modes(unit) == [3, 0, 0, 0, 3, 0]
 
 
+@pytest.mark.parametrize("release", [(2, 0), (27, 0)], ids=["forced control off", "acknowledgement off"])
+def test_acknowledgement_keeps_a_stop_whose_cause_has_ended(release: tuple[int, int]) -> None:
+    """With 4x27 = 1 a stop outlives the fire risk alarm, and 4x02 = 2, until 4x02 = 0 or 4x27 = 0."""
+    unit = _unit(fixed_input_registers={39: 1})
+    unit.handle(_request(6, 27, 1))
+
+    unit.handle(_request(6, *release))
+    assert _alarms(unit)[0] == 1
+    unit.handle(_request(6, 27, 1))
+
+    unit.fixed_input_registers[39] = 0
+    unit.handle(_request(6, 2, 2))
+    assert _alarms(unit) == (1, 0, 0b10)
+    assert _modes(unit) == [0, 1, 1, 1, 0, 1]
+
+    unit.handle(_request(6, *release))
+    assert _alarms(unit) == (0, 0, 0)
+
+
+def test_ending_the_acknowledgement_keeps_a_stop_by_forced_control() -> None:
+    """4x27 = 0 releases only a held stop; one started with 4x02 = 1 stays on."""
+    unit = _unit()
+    unit.handle(_request(6, 27, 1))
+    unit.handle(_request(6, 2, 1))
+
+    unit.handle(_request(6, 27, 0))
+
+    assert _alarms(unit) == (1, 0, 0b10)
+    assert _modes(unit) == [0, 1, 0, 0, 0, 1]
+
+
+def test_stop_ends_with_its_cause_without_acknowledgement() -> None:
+    """With 4x27 = 0 the fans start again as soon as the fire risk alarm ends."""
+    unit = _unit(fixed_input_registers={39: 1})
+
+    unit.fixed_input_registers[39] = 0
+    unit.handle(_request(4, 1, 1))
+
+    assert _alarms(unit) == (0, 0, 0)
+    assert _modes(unit) == [3, 0, 0, 0, 3, 0]
+
+
+@pytest.mark.parametrize(
+    ("model", "acknowledgement", "expected"),
+    [
+        pytest.param(11, 0, (0, 0, 0b100000), id="water coil"),
+        pytest.param(11, 1, (1, 0, 0b100010), id="water coil, acknowledgement on"),
+        pytest.param(9, 1, (0, 0, 0b100000), id="no water coil, acknowledgement on"),
+    ],
+)
+def test_freezing_risk_alarm_stops_the_fans_and_sets_e5(
+    model: int, acknowledgement: int, expected: tuple[int, int, int]
+) -> None:
+    """Freeze protection stops both fans and leaves the speed; only a held water coil alarm is an emergency stop."""
+    unit = _unit(model=model, fixed_input_registers={18: 1})
+
+    unit.handle(_request(6, 27, acknowledgement))
+
+    assert _alarms(unit) == expected
+    assert (_fan_control(unit), _fan_rpm(unit)) == ((0, 0), (0, 0))
+    assert _input(unit, 24) == (0 if acknowledgement and model == 11 else 3)
+
+
+@pytest.mark.parametrize("register", [35, 36])
+def test_pressure_alarm_sets_e9_and_leaves_the_fans_running(register: int) -> None:
+    """A constant pressure alarm is shown as E9 and stops nothing."""
+    unit = _unit(fixed_input_registers={register: 1})
+
+    assert _alarms(unit) == (0, 0, 0b1000000000)
+    assert _fan_control(unit) == (55, 63)
+
+
 def test_input_registers_repeat_settings() -> None:
     """3x28-31 repeat the temperature, AUX3 and AUX4 setpoints and the filter change interval."""
     unit = _unit()
@@ -887,6 +1014,7 @@ def test_fixed_stop_or_fire_risk_alarm_stops_the_fans(fixed: dict[int, int], exp
     [
         pytest.param({17: 1}, None, "emergency_stop", id="hardwired stop"),
         pytest.param({39: 1}, None, "fire_risk_alarm", id="fire risk alarm"),
+        pytest.param({18: 1}, None, "freezing_risk", id="freezing risk alarm"),
         pytest.param({}, (2, 1), "emergency_stop", id="emergency stop by a command"),
         pytest.param({}, (1, 0), "speed_0", id="speed 0"),
     ],
@@ -912,11 +1040,11 @@ def test_integration_names_each_stop_from_the_registers_the_unit_reports(
 
 @pytest.mark.parametrize(
     ("errors", "stopped_fan"),
-    [(airfi_simulator.ERROR_SUPPLY_FAN, 0), (airfi_simulator.ERROR_EXTRACT_FAN, 1)],
+    [(0b1000, 0), (0b10000, 1)],
 )
 def test_fan_error_sets_the_fan_fault_and_stands_that_fan(errors: int, stopped_fan: int) -> None:
     """E3 or E4 turns 3x19 on and that fan reads 0 rpm at its usual control %, while the other keeps turning."""
-    unit = _unit(fixed_input_registers={airfi_simulator.ERROR_REGISTER: errors})
+    unit = _unit(fixed_input_registers={32: errors})
 
     assert _alarms(unit) == (0, 1, errors)
     assert 0 not in _fan_control(unit)
@@ -932,7 +1060,7 @@ def test_fixed_input_register_holds_its_value() -> None:
 
     clock[0] = 120.0
     unit.handle(_request(4, 1, 40))
-    unit.handle(_request(6, airfi_simulator.HOLDING_REGISTER_FAN_SPEED, 5))
+    unit.handle(_request(6, 1, 5))
 
     assert (_input(unit, 37), _input(unit, 4)) == (3, 65000)
 
@@ -952,9 +1080,9 @@ def test_input_register_option(
     assert airfi_simulator.parse_args().input_register == expected
 
 
-@pytest.mark.parametrize("text", ["39", "a=1", "19=1", "3=300", "0=1", "39=65536", "39=-1"])
+@pytest.mark.parametrize("text", ["39", "a=1", "19=1", "17=0", "17=2", "3=300", "0=1", "39=65536", "39=-1"])
 def test_invalid_input_register_is_refused(text: str) -> None:
-    """A malformed pair, a version register, the derived fan fault or an out-of-range value is refused."""
+    """A malformed pair, a version register, a derived flag or an out-of-range value is refused."""
     with pytest.raises(argparse.ArgumentTypeError):
         airfi_simulator.parse_input_register(text)
 

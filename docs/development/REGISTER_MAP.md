@@ -185,7 +185,7 @@ to.[^start-speed]
 | `4x00009`      | Constant pressure control mode                  | 0–2       |                | 0 not in use, 1 at speeds 1–2, 2 at speeds 1–5                                                                    | 2.0   |
 | `4x00010`      | Supply fan direct control                       | 25–100    | %              | Model 250: at most 75 %                                                                                           | 2.0   |
 | `4x00011`      | Extract fan direct control                      | 25–100    | %              | Model 250: at most 75 %                                                                                           | 2.0   |
-| `4x00012`      | Home / away                                     | 0–1       |                | 0 home, 1 away[^fan-speed]                                                                                        | 2.0   |
+| `4x00012`      | Home / away                                     | 0–1       |                | 0 home, 1 away[^fan-speed][^home-speed]                                                                           | 2.0   |
 | `4x00013`–`17` | Constant pressure setpoint, supply, speeds 1–5  | 0–500     | Pa             |                                                                                                                   | 2.0   |
 | `4x00018`–`22` | Constant pressure setpoint, extract, speeds 1–5 | 0–500     | Pa             |                                                                                                                   | 2.0   |
 | `4x00023`      | Constant pressure deviation alarm threshold     | 5–300     | Pa             | default 10                                                                                                        | 2.0   |
@@ -257,7 +257,6 @@ When the codes are on, in software 4.3.3:
 
 ## Open questions
 
-- `4x00001`: whether software 3.7.0 and 3.8.0 accept 0 on models other than 250 and 350.
 - `3x00005`: what it reads on a unit with the T2 sensor fitted.
 - `3x00018`: whether each of its causes turns it on, on a unit.
 - `3x00045`–`46`: what they read outside the C series, and which of the two the software fills with the supply airflow.
@@ -290,6 +289,8 @@ version 160.
 [^fan-percent]: The control percentage the unit commands, equal to the fan's speed setting (`4x00035`–`44`), raised by a running boost; 0 at speed 0. Reads 0 on software 2.6.2. Seen on a unit, software 2.6.2–4.3.3. Reads 0 up to software 2.7.1 and is filled from 2.8.0 on, although 2.8.0–2.9.2 report maps 2.1 and 2.2; the integration goes by the reported map and uses it from map 2.4. Software 2.7.0–2.9.2.
 
 [^fan-speed]: The speed step the unit runs at: 1 in away mode, when `4x00001` also reads 1 and `4x00002` and `3x00025` read 2; a running boost leaves it at the selected step. Away mode started during a stop by speed 0 starts the fans at 1. Seen on a unit, software 4.3.3.
+
+[^home-speed]: Each 1, like each `4x00002` = 2, saves the current speed as the one to return to, also while away mode is on already. The speed then reads 1, so after a second 1 the unit returns home at speed 1. While an electronic cooker hood on the RS485 bus reports its damper open, the speed from before it opened is saved instead. Each 0 puts the saved speed back, also at home, where `4x00002` = 0 changes nothing. Only models 250 and 350 and, from software 3.8.1, their ENT models return to speed 0; the others stay at 1. Software 2.8.0–4.3.3; the hood: 4.3.3.
 
 [^rpm]: Reads 0 on software 3.4.0 and older. About 600 rpm at the lowest speed setting, about 2 700 rpm at 100 %, 0 or a few dozen rpm when stopped. Seen on a unit, software 2.6.2–4.3.3.
 
@@ -325,7 +326,7 @@ version 160.
 
 [^start-speed]: The start at the set speed: Airfi's instructions, from software 3.4.0. A speed set in the app is used even when the SPEED inputs are wired to another one: seen on a unit, software 4.3.3. `4x00001` itself is not kept, and writing a new speed to it also clears the stored start speed: software 3.4.0–4.3.3. Older software stores no speed at all: software 2.6.2–3.2.0. A unit stopped by `4x00001` = 0 started at its wired speed: seen on a unit, software 4.3.3.
 
-[^speed-zero]: Seen on a unit, software 4.3.3. Software 2.6.2–3.4.0 refuses 0 with exception 3 on every model but 250 and 350; it refuses it on their ENT models too. Software 3.8.1–4.3.3 accepts it on every model. The refusal: seen on a unit, software 3.4.0. Not known for 3.7.0 and 3.8.0; the changelog lists only bug fixes for 3.8.1, so the integration offers the stop on every model from 3.8.0.
+[^speed-zero]: Seen on a unit, software 4.3.3. Software 2.6.2–3.4.0 refuses 0 with exception 3 on every model but 250 and 350; it refuses it on their ENT models too. Software 3.8.1–4.3.3 accepts it on every model. The refusal: seen on a unit, software 3.4.0. No published build of 3.7.0 or 3.8.0 has been found; the changelog lists only bug fixes for 3.8.1, so the integration offers the stop on every model from 3.8.0.
 
 [^whole-degrees]: Decimals are dropped. Software 4.3.3.
 

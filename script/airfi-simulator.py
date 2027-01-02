@@ -54,25 +54,33 @@ Behaviour
   older one's requests.
 - A read of more than 30 registers returns the first 30, all of them on firmware 2.6.2, and is refused from firmware
   4.3.3.
-- Requests for a Modbus ID other than the unit's own (--unit-id) or 0 get no answer, and every
-  other such request also closes the connection 3 s later, as on the unit.
+- Requests for a Modbus ID other than the unit's own (--unit-id) or 0 get no answer, and every other such request also
+  closes the connection 3 s later. A unit has shown both reactions; what decides between them is not known.
+- Only the functions the integration uses work: reads (3, 4) and single writes (6). The unit also has function 16.
 - Firmware 3.2.0 hides input register 10: any read covering it fails.
-- Temperatures and humidity drift slightly.
+- Temperatures drift by up to 2 °C and humidity by up to 5 % around their start values.
 - T2 (3x05) and T6 (3x09) read about -62 °C, as inputs with no sensor do, and do not drift; fit one with
   --input-register=5=180.
-- A boost (4x62) counts down once a minute, one minute at once when it starts; 0 stops it.
+- A boost (4x62) reads the whole minutes left, so 0 during its last minute; writing 0 stops it.
   The fan control % (3x11, 3x12) follows the speed and is raised by the boost speed
   (4x63, 30 %) unless either fan would go above 100 %, in which case the unit does not boost.
-- Away mode (4x12 = 1) runs speed 1 as the unit does: 4x01 reads 1 and 4x02 and 3x25 read 2,
-  and returning home (4x12 = 0) puts the previous speed back.
+- Away mode (4x12 = 1) runs speed 1 as the unit does: 4x01 reads 1 and 4x02 and 3x25 read 2. Each 4x12 = 1 saves the
+  speed it finds and each 4x12 = 0 puts the saved one back, whatever mode the unit is in, so a second 4x12 = 1 makes
+  the unit return home at speed 1, as does a 4x12 = 0 before any away mode. Only models 250 and 350, ENT included,
+  return to speed 0; the others stay at 1.
 - The fan speed 3x24 shows the speed the unit runs at; a boost leaves it at the selected speed.
 - The fan rpm (3x21, 3x22) follows each fan's control %, as measured on a unit.
 - An emergency stop (4x02 = 1), a fixed hardwired stop (--input-register=17=1), a fixed E1 (32=2) or a
   fixed fire risk alarm (39=1) stops both fans and sets 3x17 and E1, as the unit does; fire also sets E0.
   Meanwhile 4x01 and 3x24 read 0, and the speed comes back when the stop ends.
 - 4x02 = 2 starts away mode as 4x12 = 1 does, and 4x02 = 0 ends both a stop and away mode.
+- While 4x27 is 1, a stop stays on after its cause has ended, until 4x02 = 0 or 4x27 = 0.
+- A fixed freezing risk alarm (18=1) stops both fans and sets E5. With 4x27 = 1, a model with a water coil also turns
+  its emergency stop on.
+- A fixed constant pressure alarm (35 or 36) sets E9.
 - 3x19 is on while E3 or E4 is, and a fan with E3 (supply) or E4 (extract) reads 0 rpm at its usual control %.
-- --input-register fixes any other input register at a value; fixed bits of 3x32 add to the derived ones.
+- --input-register fixes an input register at a value, except 3x01-03 and 3x19; 3x17 takes only 1, and fixed bits of
+  3x32 add to the derived ones.
 - The filter reminder (4x34) accepts only 0, which resets it, and a filter change interval (4x08) over 6 is stored as 6.
   The unit's count to the next reminder is not simulated.
 - The filter guard (4x24) reads 1 whatever is written, as on a unit without the guard. 4x55 reads 2 while neither 4x53 nor
@@ -93,6 +101,7 @@ import errno
 import ipaddress
 import itertools
 import logging
+import math
 from pathlib import Path
 import random
 import signal
@@ -115,9 +124,7 @@ from custom_components.airfi_home.const import (
     MODBUS_ID_MAX,
     MODBUS_ID_MIN,
 )
-from custom_components.airfi_home.sensor.register import ENTITY_DESCRIPTIONS as SENSOR_DESCRIPTIONS
 from custom_components.airfi_home.utils.discovery import get_model_name
-from homeassistant.components.sensor import SensorDeviceClass
 
 logging.basicConfig(
     level=logging.INFO,
@@ -163,6 +170,7 @@ HOLDING_REGISTER_AUX3_SETPOINT = 6
 HOLDING_REGISTER_AUX4_SETPOINT = 7
 HOLDING_REGISTER_CONSTANT_PRESSURE_MODE = 9
 HOLDING_REGISTER_FILTER_GUARD = 24
+HOLDING_REGISTER_ALARM_ACKNOWLEDGEMENT = registers.ALARM_ACKNOWLEDGEMENT.address
 HOLDING_REGISTER_COOLING_LIMIT = 53
 HOLDING_REGISTER_PREHEATING_LIMIT = 54
 HOLDING_REGISTER_AUX2_CONTROL = 55
@@ -177,30 +185,28 @@ LOW_BYTE_REGISTERS = frozenset(
         HOLDING_REGISTER_FILTER_INTERVAL,
         HOLDING_REGISTER_FAN_ACTIVE,
         HOLDING_REGISTER_FILTER_GUARD,
-        27,
+        HOLDING_REGISTER_ALARM_ACKNOWLEDGEMENT,
     }
 )
 WHOLE_DEGREE_REGISTERS = frozenset({HOLDING_REGISTER_TARGET_TEMPERATURE, HOLDING_REGISTER_AWAY_TEMPERATURE})
 FILTER_INTERVAL_MAX = 6
 ERROR_REGISTER = registers.ERROR_INFO.address
-SENSOR_ADDRESSES = {description.key: description.register.address for description in SENSOR_DESCRIPTIONS}
-SENSOR_START_VALUES = {
-    "outdoor_air_temperature": 52,
-    "extract_air_temperature": 215,
-    "exhaust_air_temperature": 83,
-    "supply_air_temperature": 200,
-    "supply_air_after_heat_recovery_temperature": registers.tenths(-62.0),
-    "water_coil_temperature": registers.tenths(-62.0),
-    "relative_humidity": 45,
+TEMPERATURE_START_VALUES = {
+    registers.OUTDOOR_AIR_TEMPERATURE.address: 52,
+    registers.EXTRACT_AIR_TEMPERATURE.address: 215,
+    registers.EXHAUST_AIR_TEMPERATURE.address: 83,
+    registers.SUPPLY_AIR_TEMPERATURE.address: 200,
 }
-TEMPERATURE_REGISTERS = tuple(
-    description.register.address
-    for description in SENSOR_DESCRIPTIONS
-    if description.device_class is SensorDeviceClass.TEMPERATURE
-)
 INPUT_REGISTER_RELATIVE_HUMIDITY = registers.RELATIVE_HUMIDITY.address
+SENSOR_START_VALUES = {
+    **TEMPERATURE_START_VALUES,
+    registers.SUPPLY_AIR_AFTER_HEAT_RECOVERY_TEMPERATURE.address: registers.tenths(-62.0),
+    registers.WATER_COIL_TEMPERATURE.address: registers.tenths(-62.0),
+    INPUT_REGISTER_RELATIVE_HUMIDITY: 45,
+}
+TEMPERATURE_DRIFT_LIMIT = 20
+HUMIDITY_DRIFT_LIMIT = 5
 DRIFT_INTERVAL_SECONDS = 5.0
-BOOST_TICK_SECONDS = 60.0
 INPUT_REGISTER_EXHAUST_FAN_CONTROL = registers.EXTRACT_FAN_OUTPUT.address
 INPUT_REGISTER_SUPPLY_FAN_CONTROL = registers.SUPPLY_FAN_OUTPUT.address
 INPUT_REGISTER_SUPPLY_FAN_RPM = registers.SUPPLY_FAN_ROTATION_SPEED.address
@@ -218,13 +224,18 @@ SETTING_COPIES = {
 FORCED_CONTROL_AWAY = 2
 FORCED_CONTROL_STOP = registers.FORCED_CONTROL_STOP
 AWAY_SPEED = 1
+HOME_SPEED_AT_POWER_UP = 1
 INPUT_REGISTER_EMERGENCY_STOP = registers.EMERGENCY_STOP.address
 INPUT_REGISTER_FAN_FAULT = registers.FAN_FAULT.address
 INPUT_REGISTER_FIRE_RISK_ALARM = registers.FIRE_RISK_ALARM.address
+INPUT_REGISTER_FREEZING_RISK_ALARM = registers.FREEZING_RISK_ALARM.address
+INPUT_REGISTERS_PRESSURE_ALARM = (35, 36)
 ERROR_GENERAL_ALARM = 1 << 0
 ERROR_EXTERNAL_STOP = 1 << 1
 ERROR_SUPPLY_FAN = 1 << 3
 ERROR_EXTRACT_FAN = 1 << 4
+ERROR_FREEZE_PROTECTION = 1 << 5
+ERROR_CONSTANT_PRESSURE = 1 << 9
 DERIVED_INPUT_REGISTERS = frozenset({INPUT_REGISTER_EMERGENCY_STOP, ERROR_REGISTER})
 UNFIXABLE_INPUT_REGISTERS = frozenset({1, 2, 3, INPUT_REGISTER_FAN_FAULT})
 FAN_CONTROL_BY_SPEED: dict[int, tuple[int, int]] = {
@@ -260,6 +271,7 @@ ANNOUNCE_INTERVAL_SECONDS = 2.0
 MODELS_250 = frozenset(range(9, 13))
 MODELS_350 = frozenset(range(13, 17))
 MODELS_250_ENT = frozenset(range(31, 35))
+MODELS_350_ENT = frozenset(range(35, 39))
 MODELS_WITH_WATER_COIL = frozenset({11, 12, 15, 16, 19, 20, 33, 34, 37, 38})
 
 
@@ -371,7 +383,7 @@ ACCEPTED_VALUES: dict[int, Container[int]] = {
     HOLDING_REGISTER_CONSTANT_PRESSURE_MODE: range(3),
     HOLDING_REGISTER_FAN_ACTIVE: range(2),
     HOLDING_REGISTER_FILTER_GUARD: range(3),
-    27: range(2),
+    HOLDING_REGISTER_ALARM_ACKNOWLEDGEMENT: range(2),
     28: range(101),
     29: range(1, 6),
     **dict.fromkeys(range(30, 33), range(100)),
@@ -475,6 +487,8 @@ def parse_input_register(text: str) -> tuple[int, int]:
     if address in UNFIXABLE_INPUT_REGISTERS:
         hint = "; set E3 or E4 instead (32=8 or 32=16)" if address == INPUT_REGISTER_FAN_FAULT else ""
         raise argparse.ArgumentTypeError(f"input register {address} cannot be fixed{hint}")
+    if address == INPUT_REGISTER_EMERGENCY_STOP and value != 1:
+        raise argparse.ArgumentTypeError("input register 17 takes only 1, a stop by the hardwired input")
     if address < 1 or not 0 <= value <= 0xFFFF:
         raise argparse.ArgumentTypeError(f"invalid input register or value: {text}")
     return address, value
@@ -551,8 +565,8 @@ def build_input_registers(profile: FirmwareProfile, firmware: MapVersion) -> lis
     _set(values, 1, HARDWARE_VERSION)
     _set(values, 2, version_to_register(firmware))
     _set(values, 3, version_to_register(profile.map_version))
-    for key, value in SENSOR_START_VALUES.items():
-        _set(values, SENSOR_ADDRESSES[key], value)
+    for register, value in SENSOR_START_VALUES.items():
+        _set(values, register, value)
     return values
 
 
@@ -583,13 +597,13 @@ class AirfiSimulator:
             _set(self.holding_registers, HOLDING_REGISTER_PREHEATING_LIMIT, 0xFFFC)
         self._aux2_control = 0
         self.fixed_input_registers = dict(fixed_input_registers or {})
-        self._home_speed = self._holding(HOLDING_REGISTER_FAN_SPEED)
+        self._home_speed = HOME_SPEED_AT_POWER_UP
         self._stopped_over_modbus = False
         self._stopped = False
+        self._boost_ends = clock()
         self.unit_id = unit_id
         self._clock = clock
         self._last_drift = clock()
-        self._last_boost_tick = clock()
         self._unanswered_for_other_ids = 0
         self._refresh_input_registers()
 
@@ -666,14 +680,15 @@ class AirfiSimulator:
         if address == HOLDING_REGISTER_FORCED_CONTROL:
             self._write_forced_control(value)
         elif address == HOLDING_REGISTER_FAN_ACTIVE:
-            self._switch_away(away=value == 1)
+            if value == 1:
+                self._start_away_mode()
+            else:
+                self._end_away_mode()
         elif address == HOLDING_REGISTER_AUX2_CONTROL:
             self._aux2_control = value
+        elif address == HOLDING_REGISTER_BOOST_TIME:
+            self._boost_ends = self._clock() + 60 * value
         elif address != HOLDING_REGISTER_FILTER_GUARD:
-            if address == HOLDING_REGISTER_BOOST_TIME and value > 0:
-                # The unit counts a new boost down by one minute at once, then once a minute.
-                value -= 1
-                self._last_boost_tick = self._clock()
             self.holding_registers[address - 1] = self._stored_value(address, value)
         self._refresh_input_registers()
 
@@ -682,17 +697,24 @@ class AirfiSimulator:
         if value > FORCED_CONTROL_AWAY:
             return
         self._stopped_over_modbus = value == FORCED_CONTROL_STOP
-        if value != FORCED_CONTROL_STOP:
-            self._switch_away(away=value == FORCED_CONTROL_AWAY)
+        if value == FORCED_CONTROL_AWAY:
+            self._start_away_mode()
+        elif value == 0:
+            self._stopped = False
+            if self._holding(HOLDING_REGISTER_FAN_ACTIVE) == 1:
+                self._end_away_mode()
 
-    def _switch_away(self, *, away: bool) -> None:
-        """Run speed 1 in away mode and put the previous speed back at home, as the unit does."""
-        if away == (self._holding(HOLDING_REGISTER_FAN_ACTIVE) == 1):
-            return
-        if away:
-            self._home_speed = self._holding(HOLDING_REGISTER_FAN_SPEED)
-        _set(self.holding_registers, HOLDING_REGISTER_FAN_ACTIVE, int(away))
-        _set(self.holding_registers, HOLDING_REGISTER_FAN_SPEED, AWAY_SPEED if away else self._home_speed)
+    def _start_away_mode(self) -> None:
+        """Save the speed and run speed 1; in away mode already, the unit saves that 1."""
+        self._home_speed = self._holding(HOLDING_REGISTER_FAN_SPEED)
+        _set(self.holding_registers, HOLDING_REGISTER_FAN_ACTIVE, 1)
+        _set(self.holding_registers, HOLDING_REGISTER_FAN_SPEED, AWAY_SPEED)
+
+    def _end_away_mode(self) -> None:
+        """Put the saved speed back, also at home already; most models do not return to speed 0."""
+        _set(self.holding_registers, HOLDING_REGISTER_FAN_ACTIVE, 0)
+        if self._home_speed > 0 or self.model in MODELS_250 | MODELS_350 | MODELS_250_ENT | MODELS_350_ENT:
+            _set(self.holding_registers, HOLDING_REGISTER_FAN_SPEED, self._home_speed)
 
     def _advance(self) -> None:
         """Bring the time-driven registers up to the clock."""
@@ -700,16 +722,10 @@ class AirfiSimulator:
         if now - self._last_drift >= DRIFT_INTERVAL_SECONDS:
             self._last_drift = now
             self._drift()
-        self._count_boost_down(now)
         self._refresh_input_registers()
 
-    def _count_boost_down(self, now: float) -> None:
-        if len(self.holding_registers) < HOLDING_REGISTER_BOOST_TIME:
-            return
-        while now - self._last_boost_tick >= BOOST_TICK_SECONDS:
-            self._last_boost_tick += BOOST_TICK_SECONDS
-            remaining = self.holding_registers[HOLDING_REGISTER_BOOST_TIME - 1]
-            self.holding_registers[HOLDING_REGISTER_BOOST_TIME - 1] = max(0, remaining - 1)
+    def _boost_seconds_left(self) -> float:
+        return max(0.0, self._boost_ends - self._clock())
 
     def _refresh_input_registers(self) -> None:
         """Derive the alarm flags, then the fan readings from them, then put back the fixed registers."""
@@ -722,7 +738,7 @@ class AirfiSimulator:
                 _set(self.input_registers, register, value)
 
     def _update_modes(self) -> None:
-        """Show a stop or away mode, and the settings the unit repeats among the input registers."""
+        """Show a stop or away mode, the boost time left, and the settings the unit repeats among the input registers."""
         away = self._holding(HOLDING_REGISTER_FAN_ACTIVE)
         forced_control = FORCED_CONTROL_STOP if self._stopped else FORCED_CONTROL_AWAY if away else 0
         _set(self.holding_registers, HOLDING_REGISTER_FORCED_CONTROL, forced_control)
@@ -731,6 +747,10 @@ class AirfiSimulator:
         limits = self._holding(HOLDING_REGISTER_COOLING_LIMIT), self._holding(HOLDING_REGISTER_PREHEATING_LIMIT)
         aux2_control = self._aux2_control if AUX2_LIMIT_OFF in limits else AUX2_NOT_CONTROLLED
         _set(self.holding_registers, HOLDING_REGISTER_AUX2_CONTROL, aux2_control)
+        # Rounded down once the first second has passed, so a new boost of 30 minutes reads 29.
+        _set(
+            self.holding_registers, HOLDING_REGISTER_BOOST_TIME, max(0, math.ceil(self._boost_seconds_left() / 60) - 1)
+        )
         for register, source in SETTING_COPIES.items():
             _set(self.input_registers, register, self._holding(source))
 
@@ -746,12 +766,11 @@ class AirfiSimulator:
     def _update_fan_control(self, errors: int) -> None:
         """Show the speed, each fan's control % and rpm; a boost raises the fans unless one would pass 100 %."""
         speed = 0 if self._stopped else self._holding(HOLDING_REGISTER_FAN_SPEED)
-        exhaust, supply = self._fan_control_at(speed)
-        if self._holding(HOLDING_REGISTER_BOOST_TIME) > 0:
-            factor = 1 + self._holding(HOLDING_REGISTER_BOOST_SPEED) / 100
-            boosted = (int(exhaust * factor), int(supply * factor))
-            if max(boosted) <= 100:
-                exhaust, supply = boosted
+        exhaust, supply = (0, 0) if self._freezing else self._fan_control_at(speed)
+        if self._boost_seconds_left() > 0:
+            percent = 100 + self._holding(HOLDING_REGISTER_BOOST_SPEED)
+            if max(exhaust, supply) * percent <= 100 * 100:
+                exhaust, supply = exhaust * percent // 100, supply * percent // 100
         _set(self.input_registers, INPUT_REGISTER_FAN_SPEED, speed)
         if self.profile.fills_fan_control:
             _set(self.input_registers, INPUT_REGISTER_EXHAUST_FAN_CONTROL, exhaust)
@@ -767,13 +786,19 @@ class AirfiSimulator:
         """Set the stop flag, the error bits and the fan fault as the unit derives them, and return the error bits."""
         fixed = self.fixed_input_registers
         fire = fixed.get(INPUT_REGISTER_FIRE_RISK_ALARM) == 1
+        acknowledged = self._holding(HOLDING_REGISTER_ALARM_ACKNOWLEDGEMENT) == 1
         errors = fixed.get(ERROR_REGISTER, 0)
         stopped = (
             self._stopped_over_modbus
             or fixed.get(INPUT_REGISTER_EMERGENCY_STOP) == 1
             or fire
             or bool(errors & ERROR_EXTERNAL_STOP)
+            or (acknowledged and (self._stopped or (self._freezing and self.model in MODELS_WITH_WATER_COIL)))
         )
+        if self._freezing:
+            errors |= ERROR_FREEZE_PROTECTION
+        if any(fixed.get(register) for register in INPUT_REGISTERS_PRESSURE_ALARM):
+            errors |= ERROR_CONSTANT_PRESSURE
         if stopped:
             errors |= ERROR_EXTERNAL_STOP
         if fire:
@@ -783,17 +808,22 @@ class AirfiSimulator:
         _set(self.input_registers, INPUT_REGISTER_FAN_FAULT, int(bool(errors & (ERROR_SUPPLY_FAN | ERROR_EXTRACT_FAN))))
         return errors
 
+    @property
+    def _freezing(self) -> bool:
+        return self.fixed_input_registers.get(INPUT_REGISTER_FREEZING_RISK_ALARM) == 1
+
     def _holding(self, register: int) -> int:
         return self.holding_registers[register - 1] if register <= len(self.holding_registers) else 0
 
     def _drift(self) -> None:
-        for register in TEMPERATURE_REGISTERS:
-            if registers.unless_no_sensor(self.input_registers[register - 1]) is None:
-                continue
-            value = self.input_registers[register - 1] + random.randint(-2, 2)
-            self.input_registers[register - 1] = max(0, min(65535, value))
-        humidity = self.input_registers[INPUT_REGISTER_RELATIVE_HUMIDITY - 1] + random.randint(-1, 1)
-        self.input_registers[INPUT_REGISTER_RELATIVE_HUMIDITY - 1] = max(20, min(80, humidity))
+        for register, start in TEMPERATURE_START_VALUES.items():
+            self._drift_one(register, start, step=2, limit=TEMPERATURE_DRIFT_LIMIT)
+        humidity = INPUT_REGISTER_RELATIVE_HUMIDITY
+        self._drift_one(humidity, SENSOR_START_VALUES[humidity], step=1, limit=HUMIDITY_DRIFT_LIMIT)
+
+    def _drift_one(self, register: int, start: int, *, step: int, limit: int) -> None:
+        value = self.input_registers[register - 1] + random.randint(-step, step)
+        self.input_registers[register - 1] = max(start - limit, min(start + limit, value))
 
 
 def _frame(transaction: int, unit_id: int, pdu: bytes) -> bytes:
