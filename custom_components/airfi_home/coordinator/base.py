@@ -173,7 +173,8 @@ class AirfiDataUpdateCoordinator(DataUpdateCoordinator[AirfiDeviceData]):
         try:
             raw_data = await self.config_entry.runtime_data.client.async_get_data()
             self._async_on_connection_restored()
-            payload = self._follow_ventilation(AirfiDeviceData(**raw_data))
+            home_speed = self.data.last_home_speed if self.data else None
+            payload = self._follow_ventilation(AirfiDeviceData(**raw_data, home_speed=home_speed))
             self._check_runtime_firmware(payload.firmware_version, payload.modbus_register_version)
         except AirfiApiClientError as exception:
             if isinstance(exception, AirfiApiClientConnectionError):

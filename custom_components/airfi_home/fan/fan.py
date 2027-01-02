@@ -110,7 +110,7 @@ class AirfiFan(FanEntity, AirfiEntity):
         """
         if self.is_on is False:
             return 0
-        speed = self.coordinator.data.value(FAN_SPEED)
+        speed = self.coordinator.data.fan_speed
         if self._requested is not None and self._requested.speed is not None:
             speed = self._requested.speed
         return None if speed is None else ranged_value_to_percentage(SPEED_RANGE, speed)
@@ -148,10 +148,8 @@ class AirfiFan(FanEntity, AirfiEntity):
         A command the unit already matches writes nothing. The unit is read again after any write that reached it,
         also when a later one failed.
         """
-        data = self.coordinator.data
-        write_away = requested.away != data.value(AWAY_MODE)
-        speed = None if requested.speed == data.value(FAN_SPEED) else requested.speed
-        if not write_away and speed is None:
+        write_away = requested.away != self.coordinator.data.value(AWAY_MODE)
+        if not write_away and not self._has_to_write(requested.speed):
             return
         self._requested = requested
         self.async_write_ha_state()
@@ -160,11 +158,16 @@ class AirfiFan(FanEntity, AirfiEntity):
             if write_away:
                 await self.coordinator.async_write(AWAY_MODE, requested.away)
                 reached_unit = True
-            if speed is not None:
-                await self.coordinator.async_write(FAN_SPEED, speed)
+            if requested.speed is not None and self._has_to_write(requested.speed):
+                await self.coordinator.async_write(FAN_SPEED, requested.speed)
                 reached_unit = True
         finally:
             self._requested = None
             self.async_write_ha_state()
             if reached_unit:
                 await self.coordinator.async_request_refresh()
+
+    def _has_to_write(self, speed: int | None) -> bool:
+        """Return whether the unit is not known to have the speed, as right after away mode, whose speed it reported."""
+        data = self.coordinator.data
+        return speed is not None and (data.speed_is_from_away_mode or speed != data.value(FAN_SPEED))

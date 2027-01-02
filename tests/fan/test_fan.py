@@ -231,6 +231,136 @@ async def test_fan_turned_on_between_two_polls_shows_the_speed_last_written(
     assert map_2_9_api.get_data.await_count == reads
 
 
+@pytest.fixture
+def unit_at_speed_4(map_2_9_api: SimpleNamespace) -> SimpleNamespace:
+    """Return a unit that runs and reports speed 1 in away mode and goes back to its own speed, 4, at home."""
+    registers = map_2_9_api.get_data.return_value["holding_registers"]
+    registers[FAN_SPEED.address - 1] = 4
+    home_speed = 4
+
+    async def _write(address: int, value: int) -> None:
+        nonlocal home_speed
+        if address == AWAY_MODE.address:
+            if value and not registers[address - 1]:
+                home_speed = registers[FAN_SPEED.address - 1]
+            registers[FAN_SPEED.address - 1] = 1 if value else home_speed
+        registers[address - 1] = value
+
+    map_2_9_api.write_holding_register.side_effect = _write
+    return map_2_9_api
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("polled_at_home", [True, False], ids=["speed polled", "speed only written"])
+async def test_fan_turned_on_shows_the_speed_the_unit_returns_to_from_away_mode(
+    hass: HomeAssistant,
+    unit_at_speed_4: SimpleNamespace,
+    poll_unit: Callable[[], Coroutine[None, None, None]],
+    fan_entity_id: str,
+    polled_at_home: bool,
+) -> None:
+    """The speed 1 that the last poll read in away mode never shows at home."""
+    await _call(hass, SERVICE_SET_PERCENTAGE, fan_entity_id, percentage=40)
+    await _call(hass, SERVICE_SET_PERCENTAGE, fan_entity_id, percentage=100)
+    if polled_at_home:
+        await poll_unit()
+    await _call(hass, SERVICE_TURN_OFF, fan_entity_id)
+    if not polled_at_home:
+        await poll_unit()
+    shown: list[int | None] = []
+
+    @callback
+    def _record(event: Event[EventStateChangedData]) -> None:
+        assert event.data["new_state"] is not None
+        shown.append(event.data["new_state"].attributes.get(ATTR_PERCENTAGE))
+
+    async_track_state_change_event(hass, fan_entity_id, _record)
+    await _call(hass, SERVICE_TURN_ON, fan_entity_id)
+    await poll_unit()
+
+    assert shown == [100]
+
+
+@pytest.mark.integration
+async def test_fan_turned_on_shows_no_speed_when_it_has_only_seen_away_mode(
+    hass: HomeAssistant,
+    unit_at_speed_4: SimpleNamespace,
+    poll_unit: Callable[[], Coroutine[None, None, None]],
+    fan_entity_id: str,
+    config_entry: MockConfigEntry,
+) -> None:
+    """After a restart in away mode, the speed the unit returns to is unknown until the next poll."""
+    await _call(hass, SERVICE_TURN_OFF, fan_entity_id)
+    await hass.config_entries.async_reload(config_entry.entry_id)
+    await hass.async_block_till_done()
+    # Starts the refresh cooldown, so that no read follows turning on.
+    await config_entry.runtime_data.coordinator.async_request_refresh()
+
+    await _call(hass, SERVICE_TURN_ON, fan_entity_id)
+    fan = _state(hass, fan_entity_id)
+    assert (fan.state, fan.attributes[ATTR_PERCENTAGE]) == (STATE_ON, None)
+
+    await poll_unit()
+    assert _percentage(hass, fan_entity_id) == 80
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("home_first", [False, True], ids=["in away mode", "just back from away mode"])
+async def test_fan_set_to_speed_1_from_away_mode_writes_the_speed(
+    hass: HomeAssistant,
+    unit_at_speed_4: SimpleNamespace,
+    poll_unit: Callable[[], Coroutine[None, None, None]],
+    fan_entity_id: str,
+    home_first: bool,
+) -> None:
+    """Speed 1, which the unit reports in away mode, is not the speed it returns to, so it has to be written."""
+    await _call(hass, SERVICE_TURN_OFF, fan_entity_id)
+    await poll_unit()
+    if home_first:
+        await _call(hass, SERVICE_TURN_ON, fan_entity_id)
+
+    await _call(hass, SERVICE_SET_PERCENTAGE, fan_entity_id, percentage=20)
+
+    assert unit_at_speed_4.write_holding_register.await_args_list == [
+        call(AWAY_MODE.address, 1),
+        call(AWAY_MODE.address, 0),
+        call(FAN_SPEED.address, 1),
+    ]
+    assert _percentage(hass, fan_entity_id) == 20
+    await poll_unit()
+    assert _percentage(hass, fan_entity_id) == 20
+
+
+@pytest.mark.integration
+async def test_fan_poll_that_read_away_mode_before_turning_on_does_not_show_its_speed(
+    hass: HomeAssistant,
+    unit_at_speed_4: SimpleNamespace,
+    poll_unit: Callable[[], Coroutine[None, None, None]],
+    fan_entity_id: str,
+    config_entry: MockConfigEntry,
+) -> None:
+    """A poll that started in away mode and ends at home read the speed of away mode."""
+    await poll_unit()
+    await _call(hass, SERVICE_TURN_OFF, fan_entity_id)
+    await poll_unit()
+    read = copy.deepcopy(unit_at_speed_4.get_data.return_value)
+    release = asyncio.Event()
+
+    async def _finish_later() -> dict[str, Any]:
+        unit_at_speed_4.get_data.side_effect = None
+        await release.wait()
+        return read
+
+    unit_at_speed_4.get_data.side_effect = _finish_later
+    stale_poll = hass.async_create_task(config_entry.runtime_data.coordinator.async_refresh())
+    await asyncio.sleep(0)
+    await _call(hass, SERVICE_TURN_ON, fan_entity_id)
+    release.set()
+    await stale_poll
+
+    assert _percentage(hass, fan_entity_id) == 80
+
+
 @pytest.mark.integration
 @pytest.mark.parametrize(
     ("speed", "away", "forced_control", "service", "data", "operating_mode"),

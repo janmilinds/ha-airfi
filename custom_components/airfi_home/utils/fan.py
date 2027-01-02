@@ -3,6 +3,9 @@
 SPEED_RANGE = (1, 5)
 """The lowest and highest ventilation speed the fans run at."""
 
+AWAY_MODE_SPEED = 1
+"""The speed the unit runs at and reports in away mode, whatever speed it returns to afterwards."""
+
 DEFAULT_SPEED = 3
 """The speed offered for starting stopped fans."""
 
